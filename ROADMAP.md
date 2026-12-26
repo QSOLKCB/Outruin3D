@@ -2,26 +2,20 @@
 
 [Play the current release](https://qsolkcb.github.io/Outruin3D/) · [Player guide](README.md) · [Engineering notes](docs/ENGINEERING.md)
 
-The garage currently offers six-car combat racing, optional on-foot supply raids and five weaponless Pursuit cases. The proposals below are future modes. Each should work offline with keyboard, touch and a standard gamepad.
+The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases and three solo time trials. Each mode works offline.
 
-## Next proposal · Single Car Time Trial — Flag Run
+## Implemented · Single Car Time Trial — Flag Run
 
-One car, a clock and a winding course marked by pairs of flags. The challenge is to carry speed through the gates while dodging walls and obstacles. No opponents, weapons or depot stops.
+[Flag Run](README.md#flag-run) opens with **T** in the garage. Select the route and car first. Seabird Sprint introduces the flag pairs on the coast. Mesa Slalom tightens the openings through the canyon. Night Circuit packs 22 pairs into 2.64 km.
 
-- **Read the line.** See the next flag pair and a preview of the turn beyond it. Give each flag an inward-pointing pennant so the opening reads without colour. Start with broad bends and build up to tight slaloms, crests and offset chicanes.
-- **Choose a risk.** A straight approach between concrete walls saves distance. A wide entry around a stack of tyres gives you a better angle into the next pair.
-- **Pay in time.** A wall strike scrubs speed and nudges the car away. A glancing scrape costs less than a head-on hit. Missed gates add a visible time penalty. Keep driving after a mistake.
-- **Race a better line.** Show split deltas and record raw time, penalties and adjusted time separately. Save a local best per course and chassis. Add an optional translucent best-run ghost after the solo run works.
+- Inward pennants, lane markings and a steering guide show the opening, obstacles and following direction.
+- A missed pair adds two seconds. Wall and tyre strikes reduce speed according to the overlap. The driver can recover without a restart.
+- The finish board separates driving time, penalties and adjusted time. A personal best saves the route, chassis, gate splits and a replay trace together. The translucent car is optional.
+- The [verification notes](docs/ENGINEERING.md#flag-run) cover the scripted clean lines, timing and replay checks.
 
-### First playable course
+The arcade reference is the flag threading and obstacle avoidance in *Buggy Boy* on the C64. [Gameplay reference](https://www.youtube.com/watch?v=ha7-1aBF9I0) · [Lemon64 entry](https://www.lemon64.com/game/buggy-boy). The courses, visuals and timing rules are original to Outruin.
 
-Start with one short coastal sprint. Reuse the road ribbon, steering, grip model and gate projection. Place the flag pairs, tyre stacks and wall segments from a fixed course seed. Check the swept car footprint against each opening, including at top speed, and count a miss or wall strike only once per encounter. Make the flag positions and collision edges agree in both renderers.
-
-A clean run should beat the same run with a missed gate. A wall hit should visibly reduce speed without trapping the car. Verify finish timing, pause, restart, storage denial and repeatable input playback across all three cars before adding a second course.
-
-The arcade reference is the flag threading and obstacle avoidance in *Buggy Boy* on the C64. [Gameplay reference](https://www.youtube.com/watch?v=ha7-1aBF9I0) · [Lemon64 entry](https://www.lemon64.com/game/buggy-boy). Design original routes, graphics and scoring for Outruin.
-
-## Other ideas for the garage
+## Future ideas for the garage
 
 | Proposal | Driving challenge | First experiment |
 | --- | --- | --- |

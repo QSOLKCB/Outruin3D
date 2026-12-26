@@ -231,10 +231,10 @@
     for(let i=0;i<r.enemies.length&&!r.result;i++)enemyStep(r,r.enemies[i],i,dt);
   }
   function available(g) {
-    return !g.pursuit && !g.raidUsed && !g.done && !g.cars[0].down && g.cars[0].s>=g.end*.35 && g.cars[0].s<g.end*.52;
+    return !g.pursuit && !g.trial && !g.raidUsed && !g.done && !g.cars[0].down && g.cars[0].s>=g.end*.35 && g.cars[0].s<g.end*.52;
   }
   function enter(g) {
-    if(g.pursuit || g.raidUsed || (g.clock>=0 && !available(g)))return null;
+    if(g.pursuit || g.trial || g.raidUsed || (g.clock>=0 && !available(g)))return null;
     g.raidUsed=true;
     return g.raid=createRaid(g.route,g.level);
   }

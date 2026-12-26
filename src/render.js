@@ -99,6 +99,12 @@
   uniform vec3 lampOrigin;
   uniform vec2 course,beacons;
   void main(){
+    if(mat>16.5){
+      float rim=1.-abs(dot(normalize(eye-world),normalize(normal)));
+      float scan=step(2.,mod(gl_FragCoord.y,4.));
+      gl_FragColor=vec4(colour+vec3(.38,.56,.62)*rim*rim,.46+.17*scan+.2*rim);
+      return;
+    }
     if(mat>15.5){
       gl_FragColor=vec4(.83,.94,1.,colour.r*(1.72-.83*local.z));
       return;
@@ -356,6 +362,13 @@
       attributes.forEach((id,i)=>gl.vertexAttribPointer(id,i===3?1:3,gl.FLOAT,false,40,i*12));
       gl.uniform3fv(p.origin,pos);gl.uniformMatrix3fv(p.model,false,basis?basis.flat():identity);
       gl.uniform1f(p.flash,flash);
+      // One depth prepass keeps the translucent replay from showing its
+      // interior and building up opacity across dozens of overlapping parts.
+      if(data[9]===17){
+        gl.colorMask(false,false,false,false);
+        gl.drawArrays(gl.TRIANGLES,0,data.length/10);
+        gl.colorMask(true,true,true,true);
+      }
       const shaft=data[9]===16;
       if(shaft)gl.depthMask(false);
       gl.drawArrays(gl.TRIANGLES,0,data.length/10);
