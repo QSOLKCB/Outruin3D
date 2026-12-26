@@ -2,11 +2,33 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Switchback Drift](#switchback-drift) · [Police career](#police-career) · [Blackout Rally](#blackout-rally) · [Slipstream Relay](#slipstream-relay) · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Last Car Running](#last-car-running) · [Switchback Drift](#switchback-drift) · [Police career](#police-career) · [Blackout Rally](#blackout-rally) · [Slipstream Relay](#slipstream-relay) · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
 This is an original single-player arcade combat racer from QSOL-IMC. It brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together in a new 3D game built with experiments from [GameTricks](https://github.com/QSOLKCB/GameTricks).
+
+## Last Car Running
+
+**Press L** in the garage, select **Last Car Running** or press **View / Back** on a gamepad. Pick any route, car and class. You start sixth in a rolling field. All six cars are unarmed. You have five checkpoints to get down to one survivor.
+
+![The Jackal GT is 7.3 metres behind Volt with 33 metres left to the first cut at Cinder Pass.](docs/last-car.webp)
+
+**Watch the lower left.** When you’re last, the red **To safety** panel names the car to beat and shows how many metres you need to gain. A chevron marks that driver ahead. Once you pass, the green **Cushion** shows your lead over last place. The signed speed tells you whether you’re gaining or losing ground against the named driver. Check the mirror before moving across.
+
+**Race the line.** The top right shows the distance to the next gantry. The first board reads **6 → 5**. The instant five cars cross, the remaining driver drops out. A driver who has already crossed is safe for that cut, even if someone passes them just beyond the line. The fifth gantry is a head-to-head finish.
+
+**Save some nitro.** Start with half a tank. Accelerate in a rival’s wake to recharge faster, then pull clear and use **Shift**, **pad X** or **Boost**. Each of the first four crossings gives you another 35% on Tour, 28% on Rival or 25% on Redline, up to a full tank. Bumper contact can ruin a pass. There are no weapons, supply stops or armour repairs.
+
+| Route | Distance between lines | Final duel ends at |
+| --- | ---: | ---: |
+| Cinder Pass | 960 m | 4.8 km |
+| Breaker Bay | 1,120 m | 5.6 km |
+| Neon Divide | 1,280 m | 6.4 km |
+
+![The Rampart V8 is fourth at Neon Divide with two rivals in its rear-view mirror.](docs/elimination.webp)
+
+The results list each elimination, the closing margin and your finishing place. **Only wins** set a fastest time. Records are separate for every route, car and class. Retry straight from the results to challenge the same field.
 
 ## Switchback Drift
 
@@ -299,6 +321,7 @@ Press **M** for master mute. Open **Controls** in the garage or pause with **P**
 | Pick route / car | Left and right / up and down | D-pad |
 | Change difficulty in garage | G | RB |
 | Start a race | Enter | A |
+| Start Last Car Running | L | View / Back |
 | Start Switchback Drift | X | RT |
 | Pull drift handbrake | Shift or Space | X |
 | Start Blackout Rally | B | R3 |
@@ -337,7 +360,7 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, drift courses, night stages, co-driver calls, convoy relays, night deliveries, solo trials, ghost replays, police careers, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
+Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The combat and elimination races, drift courses, night stages, co-driver calls, convoy relays, night deliveries, solo trials, ghost replays, police careers, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
 
 Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 

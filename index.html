@@ -8,6 +8,7 @@
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="style.css">
   <script defer src="src/race.js"></script>
+  <script defer src="src/last-car.js"></script>
   <script defer src="src/drift.js"></script>
   <script defer src="src/rally.js"></script>
   <script defer src="src/relay.js"></script>
@@ -30,6 +31,7 @@
   <script defer src="src/depot-view.js"></script>
   <script defer src="src/pyro.js"></script>
   <script defer src="src/flag-view.js"></script>
+  <script defer src="src/last-car-view.js"></script>
   <script defer src="src/drift-view.js"></script>
   <script defer src="src/rally-view.js"></script>
   <script defer src="src/relay-view.js"></script>
@@ -52,6 +54,7 @@
   <symbol id="keys" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h.5m3 0H9m3 0h.5m3 0h.5m3 0h.5M5 12h.5m3 0H9m3 0h.5m3 0h.5m3 0h.5M8 15.4h8"/></symbol>
   <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="elimination" viewBox="0 0 24 24"><path d="M3 22V3h17l-4 5 4 5H3M8 4v8m6-8v8M3 8h13M8 21h13m-4-4 4 4-4 3"/></symbol>
   <symbol id="skid" viewBox="0 0 24 24"><path d="M4 21c7-4-5-7 5-10M12 22c8-4-4-6 5-9"/><g transform="rotate(16 14 7)"><rect x="7" y="5" width="14" height="6" rx="1"/><path d="m9 5 2-4h6l2 4M9 11v2m10-2v2M10 8h1m6 0h1"/></g></symbol>
   <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 5 14h6l-1 8 9-13h-6z"/></symbol>
   <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
@@ -105,6 +108,7 @@
         <button id="relayStart" title="Slipstream Relay · Draft and pass the convoy (R)"><svg><use href="#wind"/></svg> Slipstream Relay <small id="relayBest"></small></button>
         <button id="rallyStart" title="Blackout Rally · Night stage (B)"><svg><use href="#lamps"/></svg> Blackout Rally <small id="rallyBest"></small></button>
         <button id="driftStart" title="Switchback Drift · Link the bends (X)"><svg><use href="#skid"/></svg> Switchback Drift <small id="driftBest"></small></button>
+        <button id="lastStart" title="Last Car Running · Five elimination lines (L)"><svg><use href="#elimination"/></svg> Last Car Running <small id="lastBest"></small></button>
       </div>
       <div id="best"></div>
     </section>
@@ -131,6 +135,24 @@
       <div class="meter"><i id="heat"></i></div>
       <div id="special"><span id="loadout"></span><span id="ready"></span></div>
     </div>
+    <section id="lastHud" aria-label="Last Car Running instruments" hidden>
+      <div id="cutPosition">
+        <div class="tiny">Position</div><b id="cutRank"></b><em id="cutField"></em>
+        <ol id="runningOrder" aria-label="Running order"></ol>
+      </div>
+      <div id="packMirror" role="img" aria-label="Race rear-view mirror"></div>
+      <div id="cutBoard">
+        <div class="tiny" id="cutNumber"></div><b id="cutRange"></b>
+        <div id="cutSteps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <span id="cutTime"></span>
+      </div>
+      <div id="safetyPanel">
+        <div class="split"><span id="gapLabel"></span><span id="gapTrend"></span></div>
+        <b id="safetyGap"></b>
+        <div id="safetyScale" aria-hidden="true"><i></i></div>
+        <strong id="safetyCue"></strong>
+      </div>
+    </section>
     <section id="driftHud" aria-label="Switchback Drift instruments" hidden>
       <div id="driftTotal"><span id="driftRoute"></span><b id="driftScore"></b><span id="driftTarget"></span></div>
       <div id="bendCard">
@@ -300,6 +322,7 @@
         <span>Nitro</span><b>Shift</b><span>Camera / pause</span><b>C / Esc</b>
         <span>Sound / fullscreen</span><b>M / F</b>
       </div>
+      <p><b>Last Car Running · L / pad View</b> is a weaponless six-car race. Five gantries each eliminate one driver. Cross before the last qualifying slot closes. When last, pass the marked rival to reach safety. Once ahead, the gauge shows your lead over last place. Draft behind a rival to recharge nitro. Use Shift, pad X or Boost to pass. Crossing the first four lines earns extra nitro. Win the final duel to save a time.</p>
       <p><b>Switchback Drift · X / pad RT</b> starts a solo score run. Accelerate past 65 km/h. At the pink line, steer into the bend and pull Shift, Space, pad X or Drift together for about half a second. Release both. Aim for 32° of slip and keep the centre of the car between the pink edges. Straighten by the amber bars and cross the mint strip near the centre for a 500-point bonus. Qualify on the next bend before the chain meter drains to multiply both rewards up to ×5. A spin, stop or excursion costs the current bend and the chain.</p>
       <p><b>Blackout Rally · B / pad R3</b> starts a night stage. Follow your co-driver and the reflective chevrons. The pace card shows the distance to the apex and a suggested speed. Tap Space, gamepad X or Lights to change beams. Dip them in fog. Each rail strike costs two seconds and driving on the loose shoulder adds time. Beat the gold target on the stage clock.</p>
       <p><b>Slipstream Relay · R / pad LT</b> starts behind a rolling convoy. Clear the leader before time runs out. Accelerate in the blue wake to turn it mint and earn boost. Pull alongside, then hold Shift, pad X or Boost with at least 20% charge. Purple marks the following car. Clear each car completely to score once. Keep passing before the chain expires. Contact breaks it.</p>

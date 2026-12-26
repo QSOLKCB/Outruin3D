@@ -9,10 +9,10 @@
   const book=career.records(read,save);
   const bureau=Ruin.casebook(book,session=>start(false,session),()=>audio.play('select'));
   const trials=Ruin.flagRun.records(read,save);
-  const rallyBests=new Map();
-  function rallyBest(key){
+  const timeBests=new Map();
+  function timeBest(key){
     const t=Number(read(key));
-    return Math.min(rallyBests.get(key)||Infinity,Number.isSafeInteger(t)&&t>0?t:Infinity);
+    return Math.min(timeBests.get(key)||Infinity,Number.isSafeInteger(t)&&t>0?t:Infinity);
   }
   const pointBests=new Map();
   function pointBest(key){
@@ -97,7 +97,9 @@
     txt('courierBest',(points?points.toLocaleString('en-US')+' pts':'3 drops')+' · N');
     const drift=pointBest(Ruin.drift.key(route,model,level));
     txt('driftBest',(drift?drift.toLocaleString('en-US')+' pts':Ruin.drift.routes[route].turns.length+' bends')+' · X');
-    const fastest=rallyBest(Ruin.rally.key(route,model,level));
+    const win=timeBest(Ruin.lastCar.key(route,model,level));
+    txt('lastBest',(Number.isFinite(win)?format(win/100):'5 cuts')+' · L');
+    const fastest=timeBest(Ruin.rally.key(route,model,level));
     txt('rallyBest',(Number.isFinite(fastest)?format(fastest/100):Ruin.rally.stages[route].name)+' · B');
     const relay=pointBest(Ruin.relay.key(route,model,level));
     txt('relayBest',(relay?relay.toLocaleString('en-US')+' pts':Ruin.relay.size(route)+' cars')+' · R');
@@ -144,6 +146,8 @@
     $('hud').classList.toggle('trial',!!g.trial);
     $('flagHud').hidden=!g.trial;
     $('hud').classList.toggle('solo',!!(g.trial||g.courier||g.rally||g.drift));
+    $('hud').classList.toggle('eliminating',!!g.lastCar);
+    $('lastHud').hidden=!g.lastCar;
     $('hud').classList.toggle('drifting',!!g.drift);
     $('driftHud').hidden=!g.drift;
     $('hud').classList.toggle('rallying',!!g.rally);
@@ -154,6 +158,14 @@
     $('relayHud').hidden=!g.relay;
     $('notice').classList.remove('fault');
     $('notice').classList.remove('opening');
+    if(g.lastCar){
+      $('world').setAttribute('aria-label','Last Car Running · '+g.r.name);
+      $('stop').hidden=$('gateGuide').hidden=true;
+      txt('boostTouch','Boost');
+      $('runningOrder').replaceChildren(...g.cars.map(()=>document.createElement('li')));
+      lastHud();
+      return;
+    }
     if(g.drift){
       $('world').setAttribute('aria-label','Switchback Drift · '+g.r.name);
       $('stop').hidden=$('gateGuide').hidden=true;
@@ -232,6 +244,7 @@
     run.trial.hideGhost=!$('showTrace').checked;
     start(false,run);
   }
+  function startLast(){start(false,Ruin.lastCar.start(route,model,level));}
   function startDrift(){start(false,Ruin.drift.start(route,model,level));}
   function startRally(){start(false,Ruin.rally.start(route,model,level));}
   function startRelay(){start(false,Ruin.relay.start(route,model,level));}
@@ -307,6 +320,14 @@
       txt('action',!end?'Resume':lost?'Retry stage':c.stage===2?'Case files':'Next stage');
       txt('retry',end?'Replay stage':'Restart stage');$('retry').hidden=end&&lost;
       txt('quit',end?'Garage':'Case files');
+    }
+    if(g.lastCar && !help){
+      const won=g.lastCar.phase==='won';
+      txt('panelLabel','Last Car Running · '+g.r.name);
+      txt('heading',end?(won?'Last car running':'Eliminated'):'Race paused');
+      txt('action',end?(won?'Race again':'Retry race'):'Resume');
+      txt('retry','Restart race');$('retry').hidden=end;
+      txt('quit',end?'Garage':'End race');
     }
     if(g.drift && !help){
       txt('panelLabel','Switchback Drift · '+g.r.name);
@@ -416,6 +437,19 @@
     }
     return list;
   }
+  function lastResults(){
+    const q=g.lastCar,key=Ruin.lastCar.key(g.route,g.model,g.level);
+    const won=q.phase==='won',time=Math.round(100*q.time),record=won && time<timeBest(key);
+    if(record){timeBests.set(key,time);save(key,time);}
+    const cut=q.cuts.at(-1);
+    scoreRows([
+      [g.rules.name+' · '+garage[g.model].name,'Place '+g.cars[0].place+' / 6'],
+      ...q.cuts.map((c,i)=>['Line '+(i+1)+' · '+c.name+' out',format(c.time)]),
+      [won?'Winning margin':'Missed safety by',cut.margin.toFixed(1)+' m'],
+      [record?'Personal best':won?'Winning time':'Time survived',format(time/100)]
+    ]);
+    panel('end');
+  }
   function driftResults(){
     const q=g.drift,key=Ruin.drift.key(g.route,g.model,g.level);
     const record=q.score>pointBest(key);
@@ -434,8 +468,8 @@
   }
   function rallyResults(){
     const q=g.rally,key=Ruin.rally.key(g.route,g.model,g.level);
-    const time=Math.round(100*Ruin.rally.total(q)),record=time<rallyBest(key);
-    if(record){rallyBests.set(key,time);save(key,time);}
+    const time=Math.round(100*Ruin.rally.total(q)),record=time<timeBest(key);
+    if(record){timeBests.set(key,time);save(key,time);}
     scoreRows([
       [g.rules.name+' · '+garage[g.model].name,'Gold  '+format(q.target)],
       ['Split 1',format(q.splits[0])],['Split 2',format(q.splits[1])],
@@ -484,6 +518,7 @@
     panel('end');
   }
   function results() {
+    if(g.lastCar)return lastResults();
     if(g.drift)return driftResults();
     if(g.rally)return rallyResults();
     if(g.relay)return relayResults();
@@ -517,6 +552,7 @@
       if(stage===2)return openCareer();
       return start(false,book.launch(g.level,slot+1,unit));
     }
+    if(g.lastCar)return startLast();
     if(g.drift)return startDrift();
     if(g.rally)return startRally();
     if(g.relay)return startRelay();
@@ -531,6 +567,7 @@
   $('flagStart').onclick=startTrial;
   $('courierStart').onclick=startCourier;
   $('relayStart').onclick=startRelay;
+  $('lastStart').onclick=startLast;
   $('driftStart').onclick=startDrift;
   $('rallyStart').onclick=startRally;
   $('pursuitStart').onclick=startPatrol;
@@ -538,6 +575,7 @@
   $('raidStart').onclick=()=>start(true);
   $('stop').onclick=stop;$('pauseRaid').onclick=pause;
   $('retry').onclick=()=>{
+    if(g.lastCar)return startLast();
     if(g.drift)return startDrift();
     if(g.rally)return startRally();
     if(g.relay)return startRelay();
@@ -583,6 +621,7 @@
       if(k==='KeyR')startRelay();
       if(k==='KeyB')startRally();
       if(k==='KeyX')startDrift();
+      if(k==='KeyL')startLast();
       if(k==='KeyV')startPatrol();
       if(k==='KeyK')openCareer();
       if(k==='KeyQ')start(true);
@@ -662,6 +701,7 @@
       else if(tap(1))startCourier();
       else if(tap(6))startRelay();
       else if(tap(11))startRally();
+      else if(tap(8))startLast();
       else if(tap(10))openCareer();
       else if(tap(2))startPatrol();
       else if(tap(0)||tap(9))start();
@@ -784,6 +824,46 @@
     txt('count',g.clock<0?Math.ceil(-g.clock):g.clock<.68?'GO':'');
     txt('notice',g.noticeTime?g.notice:Math.abs(p.x)>8.1?'Loose shoulder':'');
     $('notice').classList.toggle('fault',!!g.noticeTime&&!!f.fault);
+    $('danger').style.opacity=g.damage*1.7;
+  }
+  function lastHud(){
+    const p=g.cars[0],q=g.lastCar;
+    if(g.done){
+      $('lastHud').hidden=true;
+      txt('notice','');
+      return;
+    }
+    const {rank,field,index,distance,locked,risk,rival,gap}=Ruin.lastCar.safety(g);
+    txt('cutRank',rank);txt('cutField',' / '+field.length);
+    const order=$('runningOrder').children;
+    for(let i=0;i<order.length;i++){
+      const c=field[i],row=order[i];
+      row.hidden=!c;
+      if(!c || row.dataset.driver===String(c.id))continue;
+      row.dataset.driver=c.id;row.textContent=c.name;
+      row.style.setProperty('--paint','#'+c.paint.toString(16).padStart(6,'0'));
+    }
+    txt('cutNumber',index>=4?'Final duel':'Line '+(index+1)+' / 5');
+    txt('cutRange',locked?'Clear':Math.ceil(distance)+' m');
+    txt('cutTime',format(Math.max(0,g.clock)));
+    for(const [i,bar] of Array.from($('cutSteps').children).entries()){
+      bar.className=i<p.passed?'passed':i===index?'active':'';
+    }
+    const trend=Math.round((p.v-rival.v)*3.6);
+    $('safetyPanel').classList.toggle('risk',risk);
+    txt('gapLabel',locked?'Qualified':risk?'To safety':'Cushion');
+    txt('gapTrend',locked?'':(trend>0?'+':'')+trend+' km/h');
+    txt('safetyGap',locked?format(q.splits.at(-1)):gap<.05?'Level':gap.toFixed(gap<10?1:0)+' m');
+    txt('safetyCue',locked?'Waiting for cut':(risk?'Pass ':'Ahead of ')+rival.name);
+    $('safetyScale').style.setProperty('--gap',locked?'100%':50+(risk?-1:1)*50*clamp(gap/45)+'%');
+    txt('speed',Math.round(p.v*3.6));meter('boost',p.boost);
+    txt('boostName',p.nitro?'Boosting':g.draft?'Drafting':'Nitro');
+    txt('boostValue',Math.floor(p.boost*100)+'%');
+    txt('count',g.clock<0?Math.ceil(-g.clock):g.clock<.68?'GO':'');
+    const hint=touch?'Boost':gamepad?'X':'Shift';
+    txt('notice',g.noticeTime?g.notice:g.clock<0?'Last at each line is out':
+      g.clock<2.6?hint+' · Nitro':risk && distance<160?'Pass '+rival.name+' now':'');
+    $('notice').classList.toggle('fault',risk && distance<160 && !g.noticeTime);
     $('danger').style.opacity=g.damage*1.7;
   }
   function driftHud(){
@@ -917,6 +997,7 @@
     $('danger').style.opacity=g.damage*1.7;
   }
   function hud(){
+    if(g.lastCar)return lastHud();
     if(g.drift)return driftHud();
     if(g.rally)return rallyHud();
     if(g.relay)return relayHud();

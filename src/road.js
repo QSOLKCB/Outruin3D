@@ -260,6 +260,10 @@
           [v[0]+plants()*2-1,v[1]+.27+plants()*h*.92,s+plants()*2-1],bay||forest?0x455b3c:0x96613a);
       }
     }
+    if(r.lines){
+      Ruin.lastView.mark(r,start,{quad,pt,pole,strip});
+      return finish();
+    }
     if(r.corners)Ruin.driftView.mark(r,start,{quad,pt,pole,strip});
     // Repeating gantries and a chequered finish gate.
     // Pursuits can run past the normal finish and have no chequered flag.
