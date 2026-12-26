@@ -2,7 +2,16 @@
 
 [Play the current release](https://qsolkcb.github.io/Outruin3D/) · [Player guide](README.md) · [Engineering notes](docs/ENGINEERING.md)
 
-The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases, three solo time trials and nine night deliveries. Each mode works offline.
+The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases, three solo time trials, nine night deliveries and three convoy relays. Each mode works offline.
+
+## Implemented · Slipstream Relay
+
+[Slipstream Relay](README.md#slipstream-relay) opens with **R** in the garage. Start at the back of a rolling convoy and clear the lead car before it reaches the finish. Cinder Pass has 10 convoy cars, Breaker Bay has 12 and Neon Divide has 14.
+
+- Follow the moving wake to earn boost. The guide shows range, lateral alignment and charge per second. A purple marker previews the next lane.
+- Pass cleanly to build a chain. Contact or timeout breaks the chain. The same car cannot pay out twice.
+- Tour, Rival and Redline change the convoy pace, spacing and time between passes. Winning scores are separate by route, car and difficulty.
+- [Engineering notes](docs/ENGINEERING.md#slipstream-relay) describe the drafting model, GameTricks rendering techniques and scripted checks.
 
 ## Implemented · Midnight Courier
 
@@ -28,7 +37,6 @@ The arcade reference is the flag threading and obstacle avoidance in *Buggy Boy*
 
 | Proposal | Driving challenge | First experiment |
 | --- | --- | --- |
-| **Slipstream Relay** | Leapfrog a convoy using only the boost earned in its wake. | Chain clean passes on one traffic seed. Show how much charge the next draft can provide. |
 | **Blackout Rally** | Navigate a night stage by headlights, reflective boards and short co-driver calls. | Reuse the searchlight shading and radio captions for one foggy forest descent. |
 | **Switchback Drift** | Link marked corners while balancing slip angle, entry speed and a clean exit. | Test whether the tyre-grip model rewards controlled slides and rejects stationary spins. |
 | **Last Car Running** | Survive a shrinking pack as the last driver at each checkpoint drops out. | Try a weaponless six-car heat with five elimination lines and a visible distance to safety. |

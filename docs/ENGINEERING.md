@@ -68,6 +68,30 @@ Run `bun tests/balance.js` for all 81 starts or `bun tests/balance.js 1` for Riv
 
 The held-input run won all nine races on [the merged PR #3 build](https://github.com/QSOLKCB/Outruin3D/tree/a019637e80c7efda5bd2cf5d62eb932a7ab6add0). For that baseline, run each route and car with `step(g,{gas:true,fire:true,rocket:true,boost:true})` from countdown to finish. These deterministic comparisons can reveal a dominant strategy. How quickly a person can learn a route needs playtesting.
 
+## Slipstream Relay
+
+[The relay simulation](../src/relay.js) starts the player and convoy at the same speed. The first car is 34 m ahead. A route seed selects spacing and small lateral movements about a repeating centre, outside, centre, opposite lane pattern. Every convoy car travels at the same fixed speed. Slower players can lose position. The formation can move aside on a return pass without pushing the player forward.
+
+| Class | Convoy speed below selected car’s maximum | Gap between convoy cars | Chain window |
+| --- | ---: | ---: | ---: |
+| Tour | 4.3 m/s | 42–46 m | 10 s |
+| Rival | 3.4 m/s | 44–48 m | 8 s |
+| Redline | 2.65 m/s | 46–50 m | 6 s |
+
+### Drafting and passes
+
+The player uses the shared 120 Hz chassis, steering and combined tyre demand from GameTricks Labs 04, 16 and 20. The next car to clear supplies the only wake. Its half-width in metres is `2.18 + 0.014 × gap` for centre separations from 4.95 to 54 m. This geometric model gives a predictable arcade slipstream without simulating air flow.
+
+Hold the accelerator at 70% of convoy speed or above to charge. The maximum is 52% of a tank per second. Charge tapers towards the edges of the wake and beyond 14 m. Braking and boosting suspend charging. Starting boost needs 20% charge. Holding it spends 54% of the tank per second and raises the speed limit by 19 m/s. No other refill path runs.
+
+A pass requires 4.95 m of longitudinal clearance. The final simulation step is clipped to the leader’s deadline. If the player has exactly enough clearance at that instant, the convoy wins the tie. First clean clearances award `100 × min(chain, 5)`. An impact breaks the chain and a struck car cannot pay a bonus. A successful relay adds the whole points earned at ten per remaining second. Only wins update `outruin3d.relay.v1.<route>.<model>.<level>`.
+
+### Rendering and verification
+
+[The wake renderer](../src/relay-view.js) reuses nine short sections of a unit mesh. Their transforms follow the road centre line and elevation. WebGL shades a translucent floor with brighter edges. The software renderer uses a darker backing under the same chevrons. Depth testing keeps the markings below the cars. Only the current wake and a preview of the following car are marked. The moving highlight respects reduced motion. The convoy reuses near and far body meshes, reflection probes and contact footprints from Labs 01, 05, 14 and 23.
+
+[The relay suite](../tests/relay.test.js) runs [a 20 Hz driver](../tests/relay-driver.js) twice for each of 27 route, vehicle and difficulty combinations. It checks identical results, boost accounting, repeat passes, collision penalties, deadline ties and both rendering paths. Separate Cinder Pass runs with boost disabled lose on all three difficulties. The driver can read exact gaps, speeds and curvature. These runs establish reachability with simulated inputs. Human difficulty and physical controller feel still need playtesting.
+
 ## Midnight Courier
 
 [The courier simulation](../src/courier.js) uses the same 120 Hz steering, braking, grip and road coordinates as combat racing. Each route has three fixed delivery bays. Traffic starts from a route seed, cruises at 22 m/s and merges away from the drop lanes. The selected difficulty changes spacing, damage and deadlines. All timing pauses with the simulation.

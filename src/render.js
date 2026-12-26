@@ -109,6 +109,11 @@
   uniform vec3 lampOrigin;
   uniform vec2 course,beacons;
   void main(){
+    if(mat>17.5){
+      // Slipstream tint rises towards the two edges of the ribbon.
+      gl_FragColor=vec4(colour,.085+.22*pow(min(1.,abs(local.x)),3.));
+      return;
+    }
     if(mat>16.5){
       float rim=1.-abs(dot(normalize(eye-world),normalize(normal)));
       float scan=step(2.,mod(gl_FragCoord.y,4.));
@@ -401,7 +406,7 @@
         gl.drawArrays(gl.TRIANGLES,0,data.length/10);
         gl.colorMask(true,true,true,true);
       }
-      const shaft=data[9]===16;
+      const shaft=data[9]===16 || data[9]===18;
       if(shaft)gl.depthMask(false);
       gl.drawArrays(gl.TRIANGLES,0,data.length/10);
       if(shaft)gl.depthMask(true);

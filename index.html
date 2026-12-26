@@ -8,6 +8,7 @@
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="style.css">
   <script defer src="src/race.js"></script>
+  <script defer src="src/relay.js"></script>
   <script defer src="src/courier.js"></script>
   <script defer src="src/flag-run.js"></script>
   <script defer src="src/pursuit.js"></script>
@@ -26,6 +27,7 @@
   <script defer src="src/depot-view.js"></script>
   <script defer src="src/pyro.js"></script>
   <script defer src="src/flag-view.js"></script>
+  <script defer src="src/relay-view.js"></script>
   <script defer src="src/courier-view.js"></script>
   <script defer src="src/view.js"></script>
   <script defer src="src/synth.js"></script>
@@ -46,6 +48,7 @@
   <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
   <symbol id="arrow" viewBox="0 0 34 20"><path stroke-width="4" d="m3 2 8 8-8 8m9-16 8 8-8 8m9-16 8 8-8 8"/></symbol>
   <symbol id="exit" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="wind" viewBox="0 0 24 24"><path d="M1 8h6m-4 4h7m-9 4h6M9 5l7 7-7 7m7-14 7 7-7 7"/></symbol>
   <symbol id="parcel" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12l9-5M3 7l9 5m-5-7 9 5v4"/></symbol>
   <symbol id="flags" viewBox="0 0 24 24"><path d="M3 21V3l7 4-7 4m18 10V3l-7 4 7 4M6 18h12"/></symbol>
   <symbol id="beacon" viewBox="0 0 24 24"><path d="M3 19h18M6 16l1-7q.2-2 2-2h6q1.8 0 2 2l1 7zM12 3V1M3 6 1 4m20 2 2-2M9 13l.5-3"/></symbol>
@@ -88,6 +91,7 @@
         <button id="pursuitStart" title="Weaponless pursuit · Five cases (V)"><svg><use href="#beacon"/></svg> Pursuit <small id="patrolBest">5 cases · V</small></button>
         <button id="flagStart" title="Solo time trial · T"><svg><use href="#flags"/></svg> Flag Run <small id="flagBest"></small></button>
         <button id="courierStart" title="Midnight Courier · Three timed deliveries (N)"><svg><use href="#parcel"/></svg> Midnight Courier <small id="courierBest"></small></button>
+        <button id="relayStart" title="Slipstream Relay · Draft and pass the convoy (R)"><svg><use href="#wind"/></svg> Slipstream Relay <small id="relayBest"></small></button>
       </div>
       <div id="best"></div>
     </section>
@@ -114,6 +118,20 @@
       <div class="meter"><i id="heat"></i></div>
       <div id="special"><span id="loadout"></span><span id="ready"></span></div>
     </div>
+    <section id="relayHud" aria-label="Slipstream Relay instruments" hidden>
+      <div id="field"><div class="tiny">Position</div><b id="relayRank"></b><em id="fieldSize"></em></div>
+      <div id="relayClock"><div class="tiny">Time left</div><b id="relayTime"></b></div>
+      <div id="tow">
+        <div class="split"><b id="towCue"></b><span id="towGap"></span></div>
+        <div id="towLane"><i id="towZone"></i><i id="towCar"></i></div>
+        <div class="split"><span id="towRate"></span><span id="towNext"></span></div>
+      </div>
+      <div id="streak">
+        <div class="split"><span>Chain <b id="links"></b></span><span id="linkTime"></span></div>
+        <div class="meter"><i id="linkBar"></i></div>
+        <div class="split"><span id="cleans"></span><span id="relayScore"></span></div>
+      </div>
+    </section>
     <section id="courierHud" aria-label="Courier instruments" hidden>
       <div id="deliveryClock"><span class="tiny">Time left</span><b id="due"></b><span id="dropNumber"></span></div>
       <div id="waybill">
@@ -200,6 +218,7 @@
         <span>Nitro</span><b>Shift</b><span>Camera / pause</span><b>C / Esc</b>
         <span>Sound / fullscreen</span><b>M / F</b>
       </div>
+      <p><b>Slipstream Relay · R / pad LT</b> starts behind a rolling convoy. Clear the leader before time runs out. Accelerate in the blue wake to turn it mint and earn boost. Pull alongside, then hold Shift, pad X or Boost with at least 20% charge. Purple marks the following car. Clear each car completely to score once. Keep passing before the chain expires. Contact breaks it.</p>
       <p><b>Midnight Courier · N / pad B</b> gives you three fragile cases. Get to each named bay before its timer expires. Follow the turquoise marker, brake to 60 km/h or slower and stay in the marked lane for 0.6 seconds to unload. A stop inside the bay works too. Impacts, loose shoulders and prolonged hard turns damage cargo. Ease off when the load gauge turns amber. Deliver all three for a best score. Retry a failed stop from the previous delivery.</p>
       <p><b>Flag Run · T / pad Y</b> starts a solo time trial on the selected route. Steer the whole car through each pair of pennants. A miss adds two seconds. Walls and tyre stacks cut your speed. The white pointer shows your car. Steer into the opening and avoid striped sections on the bar. Beat your adjusted best for this car and course to save a new ghost. Press G or pad X during a run to hide or show it. Touch drivers can use the pause menu.</p>
       <p><b>Pursuit · V / pad X</b> starts a five-case patrol in the selected car. Catch the marked car, then bump its rear repeatedly to stop it. The clock resets and the siren fades in inside 150 m. Watch the mirror if you overshoot. Follow the blue arrows through roadblocks for 350 points. Hitting a barrier costs 8 armour. Backup units work the shoulder and slow the suspect when close. Follow the amber marker with your blue marker. Tap Shift, X or Turbo for a three-second burst. You get three per case. Avoid traffic to protect your armour and increase your score multiplier.</p>

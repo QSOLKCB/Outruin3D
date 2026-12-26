@@ -2,11 +2,29 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Slipstream Relay](#slipstream-relay) · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
 This is an original single-player arcade combat racer from QSOL-IMC. It brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together in a new 3D game built with experiments from [GameTricks](https://github.com/QSOLKCB/GameTricks).
+
+## Slipstream Relay
+
+Choose a route, car and difficulty. **Press R**, select **Slipstream Relay** or squeeze **LT** on a standard gamepad. You start at speed behind a convoy with an empty boost tank. Get your rear bumper clear of the leader before the convoy reaches the finish. Your clock shows how long you have left.
+
+![The Jackal GT charging in a slipstream after its fifth clean pass at Cinder Pass](docs/relay.webp)
+
+1. **Follow the blue arrows.** Accelerate behind the marked car. The wake turns mint when you line up. The top display shows the gap and how much of a tank you earn per second. You charge faster close to the centre and nearer the car.
+2. **Pull out before boosting.** Amber warns that you’re closing fast. Steer clear of the bumper, then hold **Shift**, gamepad **X** or the touch **Boost** button. You need at least **20%** to start. Release to save charge. Drafting is the only way to refill.
+3. **Aim for the purple marker.** It shows the following car. The wake switches over as soon as you clear the current one. Complete the next clean pass before the chain bar empties to increase your bonus.
+
+| Pull out at Breaker Bay | Chain passes on Neon Divide |
+| --- | --- |
+| ![The Mako XR spends earned boost beside the amber wake on the bridge](docs/relay-boost.webp) | ![The Rampart V8 builds an eight-car chain in the neon district](docs/relay-chain.webp) |
+
+**Start on Cinder Pass with Tour** for a ten-car convoy and ten seconds between passes. Breaker Bay has 12 cars and Neon Divide has 14. Rival cuts the chain window to eight seconds and Redline to six. The faster classes also give the convoy more pace and room between cars.
+
+Each clean pass pays 100 points more than the last, up to 500 per car. A collision with a car or guardrail breaks the chain. Touching a car forfeits its clean-pass points. Each car scores once, even if it gets back ahead of you. Clearing the convoy adds ten points per spare second and saves your best winning score for that route, car and difficulty. There are no weapons, pickups, raid stops or passive refills.
 
 ## Midnight Courier
 
@@ -202,6 +220,8 @@ Press **M** for master mute. Open **Controls** in the garage or pause with **P**
 | Pick route / car | Left and right / up and down | D-pad |
 | Change difficulty in garage | G | RB |
 | Start a race | Enter | A |
+| Start Slipstream Relay | R | LT |
+| Spend earned relay boost | Hold Shift | Hold X |
 | Start Midnight Courier | N | B |
 | Start Flag Run | T | Y |
 | Show / hide ghost during Flag Run | G | X |
@@ -230,7 +250,7 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, night deliveries, solo trials, ghost replays, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
+Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, convoy relays, night deliveries, solo trials, ghost replays, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
 
 Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 

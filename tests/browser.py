@@ -43,7 +43,7 @@ def check(browser, software):
     frame()
     assert page.locator('#course').inner_text().lower() == 'cinder pass'
     assert page.evaluate("!!document.querySelector('#world').getContext('2d')") == software
-    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#flagStart','#courierStart','#ride','#help','#course','#vehicle'].every(s=>{
+    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#flagStart','#courierStart','#relayStart','#ride','#help','#course','#vehicle'].every(s=>{
        const r=document.querySelector(s).getBoundingClientRect();
        return r.x>=0 && r.right<=innerWidth && r.y>=0 && r.bottom<=innerHeight;
     })""")
@@ -198,6 +198,50 @@ def check(browser, software):
         assert page.evaluate("localStorage.getItem('outruin3d.courier.v1.0.0.1')") is None
         click('#action')
         assert page.locator('#condition').text_content() == '100%'
+    click('#pauseGame')
+    click('#quit')
+    assert page.locator('#home').is_visible()
+    # Rolling start with an empty tank. The only charge comes from the wake.
+    if software:
+        page.locator('#relayStart').tap()
+    else:
+        page.keyboard.press('r')
+    frame()
+    assert page.locator('#relayHud').is_visible()
+    for selector in ['#weapons', '#flagHud', '#courierHud', '#stop', '#gateGuide', '#patrolHud']:
+        assert page.locator(selector).is_hidden()
+    assert page.locator('#relayRank').text_content() == '11'
+    assert page.locator('#boostValue').text_content() == '0%'
+    page.keyboard.press('q')
+    page.keyboard.down('w')
+    frame(20)
+    assert page.locator('#raidHud').is_hidden()
+    assert page.locator('#towRate').text_content().startswith('+')
+    charge = int(page.locator('#boostValue').text_content()[:-1])
+    assert charge >= 20
+    if software:
+        assert page.locator('#touch button:visible').count() == 4
+        bounds = page.locator('[data-drive="boost"]').bounding_box()
+        relay_touch = page.context.new_cdp_session(page)
+        relay_touch.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[
+            dict(id=1,x=bounds['x']+10,y=bounds['y']+10)]))
+    else:
+        page.keyboard.down('Shift')
+    frame(2)
+    assert int(page.locator('#boostValue').text_content()[:-1]) < charge
+    if software:
+        relay_touch.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        relay_touch.detach()
+    else:
+        page.keyboard.up('Shift')
+    page.keyboard.up('w')
+    frozen = page.locator('#relayTime').text_content()
+    click('#pauseGame')
+    frame(4)
+    assert page.locator('#relayTime').text_content() == frozen
+    click('#retry')
+    assert page.locator('#boostValue').text_content() == '0%'
+    assert page.locator('#links').text_content() == '×0'
     click('#pauseGame')
     click('#quit')
     assert page.locator('#home').is_visible()
