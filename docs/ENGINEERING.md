@@ -83,6 +83,14 @@ One point of armour is lost per accumulated second above 25 m/s on the loose sho
 
 [Patrol equipment](../src/patrol.js) replaces the gun mounts with a push bar, checker markings and dual roof beacons. [The renderer](../src/render.js) projects two pools of light along the local road tangent and grades each case separately. The cases reuse the three road profiles with different scenery, lighting and traffic. Pine Ridge places GameTricks-style tree silhouettes on both shoulders. Stormfront adds rain streaks over wet bridge reflections. Reduced motion keeps the lights steady and omits rain streaks. The CPU path retains the cars, lights and terrain with simpler materials.
 
+### Rear-view mirror and damage
+
+The mirror applies the separate-camera idea from GameTricks Lab 11 to a second view of the same road. Its optical axis follows the reverse road tangent. Flipping just the right vector keeps a car on the driver's left on the left of the glass. WebGL reuses the mesh buffers and clears depth only in a scissored viewport. The software renderer writes a smaller colour and depth pass into the same canvas. The pass uses the current and previous two road sections, the existing 50 m traffic history and a simplified target out to 150 m. The amber arrow is a tracking aid and can point beyond the visible road. The chase camera lifts near contact.
+
+[The civilian meshes](../src/patrol.js) retain lights, tyres and silhouettes at distance. Near the camera, the extra geometry includes two-tone panels, taxi checks, roof rails, door hardware, mirrors, grille bars, lamp clusters and wheel hubs. The detail cutoffs are 48 m ahead and 19 m in the mirror or on the CPU. Variant selection uses existing paint and lane values. A struck car slides away on the impact side visually, then returns to the traffic lane in the mirror. Collision and avoidance still use its lane.
+
+Patrol armour loss and completed suspect contacts each map to four damage stages above the intact mesh. A mesh copy bends the corners and bumper, scuffs paint and extinguishes lamps. Shadows, the light bar and axle positions stay anchored. The same damage stage renders in the mirror. A civilian takes a single damage state on impact. Repairs and retries use the existing case state, so no second damage counter can drift.
+
 [The pursuit tests](../tests/pursuit.test.js) cover weapons and depot exclusion, turbo edges, timeouts, overtakes, repeat contacts, failure, recovery, score rollback, geometry and five sequential stops. [The test driver](../tests/patrol-driver.js) reads exact simulation state and supplies ordinary analogue inputs at 20 Hz. It takes the outside lane in the heavy car on the final Redline approach. All nine chassis/class pairings finished the shift, totalling 45 case clears. These checks establish reachability with scripted controls.
 
 ## Depot design
@@ -94,6 +102,16 @@ One point of armour is lost per accumulated second above 25 m/s on the loose sho
 - A ray stops at the nearest wall, column, floor or ceiling. The carbine and SMG hit the first driver. Each of the nine scattergun rays resolves separately, with reduced spread when aiming. The rail rifle hits every driver along one ray before cover. The tracers and sparks are visual feedback for these instantaneous shots.
 - [The depot renderer](../src/depot-view.js) uses the same mesh data in WebGL and software. It skips a driver behind cover only when one full-height blocker hides every corner of its footprint, with extra clearance for articulated parts. An active warning beam still renders. WebGL adds bevel highlights, procedural floor reflections and light pools. The software path simplifies architectural details. Both paths use the same movement and combat simulation.
 - [On-foot input](../src/raid-input.js) supports relative mouse motion, drag fallback, touch, keyboard and a standard gamepad. Pointer capture consumes the initiating click. Leaving pointer lock pauses an active raid. Buttons held when changing modes must be released before their new actions can engage.
+
+## Procedural sound and defeat timing
+
+[The tracker](../src/synth.js) mixes a 16-bar pattern at 22,050 Hz. Each sixteenth is an integer number of samples. Note duration, pitch, pan, swing, echo taps, fills and noise seeds are independent of rendering and of the traffic generator. Note tails wrap before the first bar is limited. Web Audio caches three stereo loops, about 16.3 MB of Float32 samples in total when all have played. A short-lived local worker renders each on first use. Without workers the same generator yields between bars on the main thread, which can briefly slow rendering.
+
+The mixer starts on user input. A completed render only populates the cache. The live frame selects the score and starts it at the simulation time modulo loop length. Playback uses the audio clock until a transition, mute or pause. A later resume seeks to the current race or depot clock. Repeated synthesis is tested on the same runtime. Browser resampling, hardware latency and exact output across engines can differ.
+
+Both police tones integrate a cosine sweep with an integer number of cycles per loop. In the contact phase, planar separation controls gain and the crossfade between a three-second wail and a half-second yelp. The music ducks slightly while the siren is audible. The siren falls silent outside 150 m, on stopping or when leaving play.
+
+A lethal depot hit queues one cry on the transition to zero HP. The same 0.9 s interval drives the fall timer and a pitched glottal pulse with three damped vowel resonances, breath noise and half-rate quantisation. Each role has its own pitch. The rig reuses 13 deterministic phases of split bands and triangle dropout. A credited rival wreck triggers one cry by chassis and a reversible version of the breakup during the first 0.9 s of reboot. Reduced motion bypasses the geometry changes.
 
 ## Runtime
 
@@ -109,6 +127,8 @@ One point of armour is lost per accumulated second above 25 m/s on the loose sho
 From the repository root, run `bun test` with Bun 1.3.6. The GitHub Actions workflow runs these tests. No package installation is needed.
 
 The deterministic tests exercise the countdown, shoulder recovery, combined grip, weapon envelopes, cooling, hit and miss cases, wreck recovery, supplies, interpolated finishes, mesh data, 1,000 seeded handling cases and every vehicle on every route. Repeat runs of the Jackal GT check identical completion time, rank, disables and wrecks. The scripted racing line is in [the test file](../tests/race.test.js). The [depot suite](../tests/raid.test.js) tests steering, spawn and case access, cover, committed shots, ammunition, extraction and failure. A scripted walk uses perfect aim at visible targets and clears all three live encounters. This checks that each layout can be completed with every case and does not measure human difficulty.
+
+The [Signal Shift tests](../tests/signal.test.js) compare repeated stereo buffers, check levels and siren range, exercise multi-pellet and penetrating defeats, and verify mesh breakup, traffic deflection and damage stages. The browser checks also cover the mix controls and mirror layout.
 
 The [armoury suite](../tests/armoury.test.js) checks reloads and ammunition, switching during cooldown, scatter patterns, penetration and cover, animated joint transforms, geometry in both detail levels and the gap between neighbouring obstacles.
 

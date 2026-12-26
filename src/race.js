@@ -117,7 +117,8 @@ globalThis.Ruin = (() => {
     if(!c.id)c.wheel=c.steer=0;
     c.v*=.43;
     c.nitro=false;
-    event(g,'wreck',c);
+    c.disabledByPlayer=owner===0&&c.id!==0;
+    event(g,'wreck',c,{voice:c.disabledByPlayer?'down'+c.model:null});
     if(!c.id) {g.wrecks++; say(g,'Rebooting armour');}
     if(owner===0) {
       g.kills++;

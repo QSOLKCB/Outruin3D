@@ -102,11 +102,11 @@
       const gap=c.s-p.s;
       if(!c.hit && Math.abs(c.x-p.x)<2.1 &&
         (Math.abs(gap)<(c.van?5.05:4.48) || before*gap<=0)){
-        c.hit=true;
+        c.hit=true;c.deflect=p.x<c.x?1:-1;
         if(q.immune)continue;
         q.immune=.92;q.crashes++;q.chain=0;
         p.v*=.69;p.hp=Math.max(0,p.hp-q.rule.crash);p.hit=.23;p.pitchRate=-.36;
-        p.vx=p.x<c.x?-4.9:4.9;g.damage=.32;
+        p.vx=-4.9*c.deflect;g.damage=.32;
         event(g,'impact');notice(g,'Traffic  −'+q.rule.crash+' armour');
       }
       if(!c.passed && gap< -8){

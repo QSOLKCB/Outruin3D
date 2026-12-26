@@ -1,10 +1,66 @@
-// Original sound effects only. The audio graph starts on user input.
+// All playback stays behind the master gain and starts on user input.
 Ruin.audio = function(enabled) {
   let ctx,bus,motor,level,noise;
+  const {synth,clamp}=Ruin;
+  const buffers=new Map(),pending=new Set(),active=new Map();
+  const mix={music:.65,siren:.55,voice:.8};
+  function volume(name,value){mix[name]=clamp(value);}
+  function store(key,channels){
+    const buffer=ctx.createBuffer(channels.length,channels[0].length,synth.rate);
+    channels.forEach((data,i)=>buffer.getChannelData(i).set(data));
+    buffers.set(key,buffer);
+  }
+  function prepare(key){
+    if(buffers.has(key)||pending.has(key))return;
+    pending.add(key);
+    // A late worker reply only fills the cache. It cannot start stale music.
+    synth.render(key,channels=>{store(key,channels);pending.delete(key);});
+  }
+  function source(key,loop,offset,gain){
+    const node=ctx.createBufferSource(),amp=ctx.createGain();
+    node.buffer=buffers.get(key);node.loop=loop;
+    node.connect(amp);amp.connect(bus);amp.gain.value=gain;
+    const id=loop?key:node;
+    node.onended=()=>{
+      if(active.get(id)?.node===node)active.delete(id);
+      node.disconnect();amp.disconnect();
+    };
+    node.start(0,offset%node.buffer.duration);
+    const handle={node,amp};
+    active.set(id,handle);
+    return handle;
+  }
+  function fade(id){
+    const {node,amp}=active.get(id),t=ctx.currentTime;
+    amp.gain.setTargetAtTime(0,t,.012);
+    node.stop(t+.06);active.delete(id);
+  }
+  function silence(){
+    engine(null);
+    for(const id of active.keys())fade(id);
+  }
+  function loop(key,time,gain){
+    const handle=active.get(key)||source(key,true,time,0);
+    handle.amp.gain.setTargetAtTime(gain,ctx.currentTime,.075);
+  }
+  function update(g){
+    if(!enabled||!ctx)return;
+    const key=g.raid?'raid':g.pursuit?'pursuit':'road',time=g.raid?g.raid.t:g.clock;
+    const close=synth.proximity(g),alarm=close*mix.siren;
+    if(mix.music)prepare(key);
+    if(time>=0&&mix.music&&buffers.has(key))loop(key,time,mix.music*(1-.28*alarm));
+    if(alarm){
+      const fast=clamp((close-.62)*3.2);
+      loop('wail',time,.29*alarm*(1-fast));
+      loop('yelp',time,.26*alarm*fast);
+    }else{
+      for(const name of ['wail','yelp'])if(active.has(name))fade(name);
+    }
+  }
   function init() {
     if(!enabled || !window.AudioContext) return;
     if(!ctx) {
-      ctx=new AudioContext();
+      try{ctx=new AudioContext();}catch{return;}
       bus=ctx.createGain();bus.gain.value=.42;bus.connect(ctx.destination);
       level=ctx.createGain();level.gain.value=0;level.connect(bus);
       const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=370;filter.connect(level);
@@ -12,10 +68,13 @@ Ruin.audio = function(enabled) {
       noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
       const samples=noise.getChannelData(0),rng=Ruin.random(57);
       for(let i=0;i<samples.length;i++) samples[i]=rng()*2-1;
+      for(let role=0;role<3;role++)store('down'+role,[synth.scream(role)]);
+      store('wail',[synth.siren(false)]);store('yelp',[synth.siren(true)]);
     }
     if(ctx.state==='suspended') ctx.resume().catch(()=>{});
   }
   function enable(value) {
+    if(!value)silence();
     enabled=value;
     init();
     if(bus) bus.gain.setTargetAtTime(value?.42:0,ctx.currentTime,.015);
@@ -30,6 +89,10 @@ Ruin.audio = function(enabled) {
   }
   function play(kind) {
     if(!enabled || !ctx) return;
+    if(kind.startsWith('down')&&buffers.has(kind)){
+      if(mix.voice)source(kind,false,0,.61*mix.voice);
+      return;
+    }
     const spec={
       tick:[420,420,.1,.27],go:[870,870,.29,.27],select:[580,245,.09,.16],
       breach:[0,0,.34,.54],kite:[182,52,.063,.24],rail:[1640,85,.42,.23],
@@ -59,5 +122,5 @@ Ruin.audio = function(enabled) {
     }
     node.start();node.stop(t+length);
   }
-  return {init,enable,engine,play};
+  return {init,enable,engine,play,volume,update,silence};
 };

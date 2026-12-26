@@ -156,7 +156,7 @@ dialog .primary{height:54px;font-size:21px}
 #vitals{left:3.4%}#rounds{right:3.4%;text-align:right}
 #reserve{margin-left:6px}
 #footKeys{font-size:clamp(10px,.86vw,16px);width:56%;line-height:1.8;bottom:5%;text-wrap:balance}
-#aimPrefs{margin-bottom:20px;accent-color:var(--lime)}
+#audioPrefs,#aimPrefs{margin-bottom:20px;accent-color:var(--lime)}
 #raidPad{display:none;position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:3%;gap:6px}
 #raidPad button{font-size:11px;width:clamp(48px,8vw,76px);height:clamp(48px,8vw,76px);touch-action:none;background:#0a0d1abb}
 #raidPad button.pressed{background:var(--lime)}
@@ -231,7 +231,9 @@ dialog .primary{height:54px;font-size:21px}
 #phase,#gap,#hits{color:var(--amber)}
 #timeLeft{font-size:clamp(36px,4.9vw,92px);letter-spacing:-.06em;font-style:italic;font-variant-numeric:tabular-nums}
 #patrolClock.urgent #timeLeft{color:#ff5a42}
-#tracker{left:50%;transform:translateX(-50%);top:3.8%;width:clamp(285px,28vw,467px);padding:12px 18px;background:linear-gradient(#070e1cf5,#070e1c9e);border-top:2px solid var(--amber);clip-path:polygon(0 0,100% 0,100% 85%,96% 100%,4% 100%,0 85%)}
+#rear{position:absolute;left:50%;transform:translateX(-50%);top:3.8%;width:min(32%,65vh);aspect-ratio:4/1;box-shadow:0 0 0 3px #090e17,0 0 0 4px #a0abb980,0 4px 15px 4px #02081494,inset 0 0 15px 3px #04091491;background:linear-gradient(110deg,#d3fcff17 14%,transparent 15% 22%,#ddfaff0a 23% 25%,transparent 26%)}
+#rear.behind{box-shadow:0 0 0 3px #101319,0 0 0 5px var(--amber),inset 0 0 10px 1px #04091480}
+#tracker{right:calc(3.4% + 58px);top:3.8%;width:min(23vw,395px);padding:12px 18px;background:linear-gradient(#070e1cf5,#070e1c9e);border-top:2px solid var(--amber);clip-path:polygon(0 0,100% 0,100% 85%,96% 100%,4% 100%,0 85%)}
 #tracker h2{font-size:clamp(17px,1.65vw,29px);text-align:center;margin:6px 0 9px}
 #laneMap{position:relative;height:5px;background:repeating-linear-gradient(90deg,#8791ad99 0 calc(25% - 2px),#0008 calc(25% - 2px) 25%);margin:6px 0 10px}
 #laneMap i{position:absolute;transform:translateX(-50%);width:16px}
@@ -243,7 +245,7 @@ dialog .primary{height:54px;font-size:21px}
 #unit{bottom:6%;left:3.4%;width:clamp(160px,19%,340px)}
 #points,#chain,#caseNum{color:var(--blue)}
 #dispatch{bottom:5.7%;left:50%;transform:translateX(-50%);font:800 clamp(10px,1.05vw,15px) Arial;letter-spacing:.07em;text-align:center;line-height:1.45;max-width:43%;padding:7px 13px;background:#030914bf;border-left:3px solid var(--blue)}
-.pursuing #notice{top:calc(4% + 122px);font-size:clamp(12px,1.25vw,21px)}
+.pursuing #notice{top:calc(5% + min(8vw,16.25vh));font-size:clamp(12px,1.25vw,21px)}
 .pursuing #count{top:30%}
 .pursuing #boost{background:var(--cyan)}
 .touch #unit{bottom:calc(max(2vh,env(safe-area-inset-bottom)) + clamp(49px,9vw,86px) + 12px)}
@@ -251,7 +253,9 @@ dialog .primary{height:54px;font-size:21px}
 @media(max-height:640px) and (min-aspect-ratio:93/100){
   #pursuitStart,#raidStart{height:8.5vh;margin-top:1.2vh;font-size:12px}
   #launch{transform:translateY(-44%)}
-  #tracker{top:2%;padding:5px 12px;width:265px}
+  #tracker{top:2%;padding:5px 9px;width:27%;right:calc(3.4% + 43px)}
+  #tracker .split{font-size:9px;gap:3px;letter-spacing:.02em}
+  #rear{width:29%;left:44%;top:3%}
   #tracker h2{margin:3px 0;font-size:15px}
   .pursuing #notice{top:24%;font-size:11px;padding:4px 9px}
   #unit{width:24%}
@@ -265,11 +269,20 @@ dialog .primary{height:54px;font-size:21px}
   #pursuitStart{right:var(--side)}
   #pursuitStart small,#pursuitStart svg,#raidStart svg{display:none}
   #unit{width:39%}
-  #tracker{width:58%;padding:8px 9px;top:4.7%}
+  #tracker{width:58%;padding:6px 9px;top:3%;right:21%}
+  #rear{top:calc(3% + 91px);width:min(58%,44vh)}
+  .pursuing #count{top:34%}
   #tracker .split,#unit .split,#phase{font-size:9px;letter-spacing:.04em}
   #tracker h2{font-size:clamp(12px,3.6vw,20px)}
   #timeLeft{font-size:27px}
   #dispatch{max-width:90%;width:max-content;bottom:18%;font-size:10px}
   .touch #dispatch{bottom:24%}
-  .pursuing #notice{top:calc(5% + 94px);width:max-content;max-width:90%}
+  .pursuing #notice{top:calc(4% + 95px + min(14.5vw,11vh));width:max-content;max-width:90%}
+}
+
+@media(min-aspect-ratio:93/100) and (max-width:980px){
+  #tracker{padding:6px 8px;right:calc(3.4% + 48px);width:27%}
+  #tracker .split{font-size:9px;gap:3px;letter-spacing:.02em}
+  #tracker h2{font-size:clamp(11px,2vw,15px)}
+  #rear{left:41%;width:30%}
 }

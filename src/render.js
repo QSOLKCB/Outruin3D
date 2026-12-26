@@ -288,11 +288,17 @@
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.depthFunc(gl.LEQUAL);
     let tick=0;
-    function begin(cam,route,time,foreground=false,flare=[0,0,0,0],vehicle=[0,0,0,0],patrol=null) {
+    function begin(cam,route,time,foreground=false,flare=[0,0,0,0],vehicle=[0,0,0,0],patrol=null,rect=null) {
       tick++;
       for(const [data,b] of cache) if(tick-b.tick>90) {gl.deleteBuffer(b.buffer);cache.delete(data);}
-      gl.viewport(0,0,canvas.width,canvas.height);
+      if(rect){
+        const {x,y,w,h}=rect,bottom=canvas.height-y-h;
+        gl.viewport(x,bottom,w,h);
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(x,bottom,w,h);
+      }else gl.viewport(0,0,canvas.width,canvas.height);
       gl.clear(gl.DEPTH_BUFFER_BIT);
+      if(rect)gl.disable(gl.SCISSOR_TEST);
       const [top,fog,tint,sun,night]=palettes[patrol?6+patrol.index:route];
       for(const u of foreground?[p]:[sky,p]) {
         gl.useProgram(u.prog);

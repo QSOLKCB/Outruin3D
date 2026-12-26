@@ -23,6 +23,7 @@
   <script defer src="src/depot-view.js"></script>
   <script defer src="src/pyro.js"></script>
   <script defer src="src/view.js"></script>
+  <script defer src="src/synth.js"></script>
   <script defer src="src/audio.js"></script>
   <script defer src="src/game.js"></script>
 </head>
@@ -101,6 +102,7 @@
       <div id="special"><span id="loadout"></span><span id="ready"></span></div>
     </div>
     <section id="patrolHud" hidden aria-label="Pursuit instruments">
+      <div id="rear" role="img" aria-label="Rear-view mirror"></div>
       <div id="patrolClock"><div class="tiny" id="phase"></div><b id="timeLeft"></b></div>
       <div id="tracker">
         <div class="split"><span id="caseNum"></span><span id="gap"></span></div>
@@ -151,7 +153,7 @@
         <span>Nitro</span><b>Shift</b><span>Camera / pause</span><b>C / Esc</b>
         <span>Sound / fullscreen</span><b>M / F</b>
       </div>
-      <p><b>Pursuit · V / pad X</b> starts a five-case patrol in the selected car. Catch the marked car, then bump its rear repeatedly to stop it. The clock resets at 150 m. Follow the amber marker with your blue marker. Tap Shift, X or Turbo for a three-second burst. You get three per case. Avoid traffic to protect your armour and increase your score multiplier.</p>
+      <p><b>Pursuit · V / pad X</b> starts a five-case patrol in the selected car. Catch the marked car, then bump its rear repeatedly to stop it. The clock resets and the siren fades in inside 150 m. Watch the mirror if you overshoot. Follow the amber marker with your blue marker. Tap Shift, X or Turbo for a three-second burst. You get three per case. Avoid traffic to protect your armour and increase your score multiplier.</p>
       <p>Tour is the relaxed class. Rival and Redline add faster opponents and slalom gates. Steer through the green opening for 17% nitro. Hitting the striped panels slows you down and jams weapons. Release boost to recharge or draft behind a rival.</p>
       <p>Tap E once per shot. <b>1</b> Seeker tracks a target. <b>2</b> EMP jams nearby rivals and clears shots within 38 m for 30% nitro. <b>3</b> Mine catches pursuers. <b>4</b> Coil pierces cars in your lane up to 155 m.</p>
       <p>Line up the amber brackets for gunfire and release to cool. Seekers lock onto rivals up to 220 m ahead. Dodge red rounds. A red arrow warns of a shot from behind. Follow another car closely to charge nitro.</p>
@@ -168,6 +170,11 @@
     <div id="aimPrefs" class="keys" hidden>
       <label for="sensitivity">Look sensitivity</label><input id="sensitivity" type="range" min="25" max="250" step="5" value="100">
       <label for="invert">Invert vertical look</label><input id="invert" type="checkbox">
+    </div>
+    <div id="audioPrefs" class="keys" hidden>
+      <label for="musicLevel">Music</label><input id="musicLevel" type="range" min="0" max="100" step="5" value="65">
+      <label for="sirenLevel">Police siren</label><input id="sirenLevel" type="range" min="0" max="100" step="5" value="55">
+      <label for="voiceLevel">Driver cries</label><input id="voiceLevel" type="range" min="0" max="100" step="5" value="80">
     </div>
     <div id="results" hidden></div>
     <button class="primary" id="action"></button>

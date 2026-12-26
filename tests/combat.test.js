@@ -45,6 +45,7 @@ test('coil pierces the lane up to 155 m, never behind, out of lane or beyond ran
   expect(second.hp).toBe(second.spec.hp-104);
   expect([behind,wide,distant].every(c=>c.hp===c.spec.hp)).toBe(true);
   expect([p.coils,g.kills]).toEqual([2,1]);
+  expect(g.events.filter(e=>e.voice).map(e=>e.voice)).toEqual(['down'+first.model]);
   run(g,2);
   step(g,{rocket:true,ordnance:2});
   expect(p.mines).toBe(3);

@@ -21,6 +21,12 @@
     scene=view($('world'),$('effects'));
   }
   const audio=Ruin.audio(read('sound')!=='off');
+  for(const name of ['music','siren','voice']){
+    const slider=$(name+'Level'),stored=read(slider.id);
+    if(stored!==null&&Number.isFinite(Number(stored)))slider.value=stored;
+    audio.volume(name,slider.value/100);
+    slider.oninput=()=>{audio.volume(name,slider.value/100);save(slider.id,slider.value);};
+  }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let route=number('route',routes.length),model=number('car',garage.length);
   let sound=read('sound')!=='off',far=read('far')==='true';
@@ -96,7 +102,7 @@
     $('raidHud').hidden=mode==='menu'||!g.raid;
     $('home').hidden=mode!=='menu';
     if($('panel').open)$('panel').close();
-    if(mode!=='run'||g.raid)audio.engine(null);
+    audio.silence();
     document.activeElement?.blur();
   }
   function start(raid=false,patrol=null) {
@@ -178,7 +184,8 @@
       }
     }
     if(!end || !g.pursuit)$('retry').hidden=false;
-    audio.engine(null);
+    audio.silence();
+    $('audioPrefs').hidden=!help&&kind!=='paused';
     $('panel').showModal();$('action').focus({preventScroll:true});$('panel').scrollTop=0;
   }
   function pause(){if(mode==='run') panel('paused');}
@@ -443,6 +450,7 @@
     while(accum>=STEP && !g.done){step(g,input);accum-=STEP;}
     for(const e of g.events) {
       scene.effect(e);
+      if(e.voice)audio.play(e.voice);
       if(e.type==='tick' || Math.abs(e.s-g.cars[0].s)<62) audio.play(e.type==='tick' && g.clock>=0?'go':e.type);
     }
     g.events.length=0;
@@ -464,6 +472,7 @@
       accum+=dt;
       if(g.raid)raidFrame(input);
       else {time+=dt;roadFrame(input);}
+      audio.update(g);
       scene.draw(g,mode,time,dt,far,quality);
       if(g.raid?.result)panel('haul');
       else if(g.done)results();

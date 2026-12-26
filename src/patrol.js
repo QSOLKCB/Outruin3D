@@ -57,36 +57,132 @@
     }
     return finish();
   }
-  function trafficBody(col,van) {
-    const {box,quad,tube,finish}=mesh(),glass=0x172936;
+  // Pick a silhouette from existing spawn data. Rendering never advances AI RNG.
+  function variant(c){
+    if(c.van)return 'van';
+    return ['saloon','cab','estate','saloon'][(c.lane+c.paint)%4];
+  }
+  function trafficBody(col,van,type=van?'van':'saloon',lod=false){
+    const {box,quad,tube,finish}=mesh(),glass=0x132539,steel=0xa1b2be;
+    const taxi=type==='cab',wagon=type==='estate',paint=taxi?0xffb320:col;
     const l=van?2.56:2.163,w=van?1.07:.963;
-    box(0,.55,0,2*w,.61,2*l,col,1);
+    box(0,.55,0,2*w,.61,2*l,paint,1);
     box(0,.26,0,2*w,.17,2*l+.04,trim);
     if(van){
-      box(0,1.32,-.424,2*w,1.54,4.27,col,1);
-      box(0,1.211,1.931,2.09,.761,.57,col,1);
+      box(0,1.32,-.424,2*w,1.54,4.27,paint,1);
+      box(0,1.211,1.931,2.09,.761,.57,paint,1);
       box(0,1.672,1.98,2.03,.48,.62,glass,2);
+      box(0,1.977,1.92,2.09,.145,.75,paint,1);
       box(0,1.253,-l-.013,.036,1.62,.029,trim);
     }else{
-      const sections=[[-l,w,.84],[-1.55,w,.936],[-.79,.815,1.48],[.55,.793,1.48],[1.34,w,.94],[l,w,.816]];
+      const sections=[[-l,w,.845],wagon?[-2.13,w,1]:[-1.55,w,.936],
+        [wagon?-1.93:-.79,.815,1.48],[.55,.793,1.48],[1.34,w,.94],[l,w,.816]];
       for(let j=1;j<sections.length;j++){
         const [z,x,h]=sections[j-1],[b,u,v]=sections[j];
         const window=j===2 || j===4;
-        quad([-x,h,z],[x,h,z],[u,v,b],[-u,v,b],window?glass:col,window?2:1);
-        for(const d of [-1,1])quad([d*x,h,z],[d*u,v,b],[d*w,.847,b],[d*w,.847,z],
-          j>=2&&j<=4?glass:col,2);
+        quad([-x,h,z],[x,h,z],[u,v,b],[-u,v,b],window?glass:paint,window?2:1);
+        for(const d of [-1,1]){
+          const side=j>=2&&j<=4;
+          quad([d*x,h,z],[d*u,v,b],[d*w,.847,b],[d*w,.847,z],side?glass:paint,side?2:1);
+          if(!lod&&side){
+            tube([d*x,h,z],[d*u,v,b],.036,paint,1,5);
+            tube([d*x,h,z],[d*w,.841,z],.049,paint,1,5);
+          }
+        }
+      }
+      if(wagon)box(0,1.49,-1.94,1.74,.075,.24,trim,12);
+      if(taxi){
+        box(0,1.558,-.16,.74,.16,.26,trim,12);
+        box(0,1.582,-.16,.61,.098,.29,0xffd65b,3);
       }
     }
+    // Silhouette, headlamps, tail lights and tyres survive the distant LOD.
+    box(0,.62,l+.014,1.21,.253,.045,trim);
     for(const d of [-1,1]){
-      box(d*(w-.218),van?.977:.637,-l-.021,van?.16:.38,van?.64:.113,.062,0xff3125,3);
+      box(d*(w-.218),van?.977:.637,-l-.021,van?.16:.38,van?.64:.133,.062,0xff2818,3);
+      box(d*(w-.22),.65,l+.041,.369,.161,.068,0xeeffff,3);
       if(van)box(d*.48,1.62,-l-.03,.791,.512,.065,glass,2);
       for(const z of [-1.47,1.47]){
-        tube([d*(w-.272),.383,z],[d*(w+.032),.383,z],.391,0x10131a,9,9);
-        tube([d*(w+.032),.383,z],[d*(w+.049),.383,z],.227,0x778396,10,8);
+        tube([d*(w-.272),.383,z],[d*(w+.032),.383,z],.391,0x10131a,9,lod?6:12);
+        if(lod)continue;
+        const disc=(x,r,color)=>tube([d*(w+x),.383,z],[d*(w+x+.012),.383,z],r,color,10,10);
+        disc(.034,.244,steel);disc(.048,.192,trim);disc(.06,.121,steel);
+        box(d*(w+.006),.837,z,.046,.054,.88,trim);
+      }
+      if(lod)continue;
+      const x=d*(w+.013);
+      box(x,.413,0,.041,.087,2.03,trim,12);
+      box(x,.877,0,.039,.026,van?4.1:3.13,steel,10);
+      box(x,.757,.201,.041,.055,.22,steel,10);
+      box(x,van?1.451:1.039,van?1.81:.875,.282,.139,.213,trim,12);
+      box(x+d*.051,van?1.45:1.04,van?1.7:.767,.162,.087,.019,steel,10);
+      box(d*(w-.218),van?1.194:.699,-l-.057,van?.153:.37,van?.118:.051,.024,0xff9d14,3);
+      box(d*(w-.22),.65,l+.081,.039,.174,.015,trim,12);
+      if(van){
+        box(d*.469,1.918,-l-.041,.788,.083,.078,white,1);
+        box(d*.419,1.09,-l-.036,.671,.151,.065,yellow,1);
+        box(d*.116,.737,-l-.047,.162,.062,.087,trim);
+        for(const y of [.646,1.897])box(d*.911,y,-l-.048,.136,.087,.072,steel,10);
+        box(x,1.447,-.523,.031,.286,3.988,white,1);
+        box(x+d*.015,1.228,-.523,.031,.09,3.988,yellow,1);
+        box(x,1.64,1.83,.034,.459,.75,glass,2);
+      }else{
+        tube([d*.8,1.487,-.031],[d*w,.84,-.031],.044,trim,12,5);
+        if(wagon)box(d*.71,1.543,-.688,.065,.078,2.18,steel,10);
+        if(taxi)for(let j=0;j<12;j++)box(x,.653,-.935+j*.168,.03,.16,.168,j%2?trim:white);
       }
     }
-    box(0,.539,-l-.039,.467,.142,.08,0xfab960,1);
+    if(!lod){
+      for(const d of [-1,1]){
+        box(0,.361,d*(l+.035),w*2+.052,.133,.16,trim,12);
+        box(0,.41,d*(l+.114),w*2,.034,.016,steel,10);
+        box(0,.524,d*(l+.044),.51,.144,.086,0xffcc61,1);
+        for(let j=-2;j<=2;j++)box(.064*j,.531,d*(l+.091),.036,.079,.016,trim);
+      }
+      for(let i=0;i<4;i++)box(0,.614+i*.037,l+.052,1.076,.014,.024,steel,10);
+      box(0,van?2.012:wagon?1.41:.854,-l-.012,.44,.055,.064,0xff2613,3);
+      tube([-.65,.192,-l],[-.65,.192,-l-.17],.074,steel,10,7);
+    }
     return finish();
   }
-  Ruin.patrol={patrolKit,beacon,roof,trafficBody};
+
+  // The penalty and bounce are handled by the simulation. Slide a struck car
+  // off the bumper as we pass, then blend back to its traffic lane in the mirror.
+  function trafficOffset(c,p){
+    if(!c.deflect)return 0;
+    const gap=c.s-p.s;
+    const overlap=Ruin.clamp(((c.van?5.05:4.48)-gap)/2.4)*Ruin.clamp((gap+15)/9);
+    const push=Ruin.clamp(2.71-(c.x-p.x)*c.deflect,0,3.4);
+    return c.deflect*push*overlap;
+  }
+
+  function damageStage(c,q){
+    const loss=c.patrol?1-c.hp/100:c.suspect?q.hits/q.file.hits:c.hit?.5:0;
+    return Math.ceil(Ruin.clamp(loss)*4);
+  }
+
+  // Deform the existing shell in model space. Equal positions share the same
+  // warp even across faceted seams. Leave wheel centres and the roof bar alone.
+  function crumple(mesh,stage){
+    if(!stage)return mesh;
+    const out=mesh.slice(),wear=stage/4;
+    for(let i=0;i<out.length;i+=30){
+      const x=mesh[i],z=mesh[i+2],m=mesh[i+9];
+      const end=Math.abs(z)>1.72,broken=end&&m===3&&
+        (stage>=2&&x<-.18 || stage>=4&&x>.6);
+      const factor=broken?.069:1-wear*(end?.39+.24*Math.sin(i*9):.083);
+      for(let j=i;j<i+30;j+=10){
+        const a=mesh[j],b=mesh[j+1],c=mesh[j+2];
+        const crush=Ruin.clamp((Math.abs(c)-1.57)*1.1)*wear*(a<0?1:.55);
+        const dent=crush*(.28+.088*Math.sin(11*a+6*b));
+        out[j]-=a*dent*.42;
+        out[j+1]=Math.max(.06,b+crush*(.095*Math.sin(9*a-4*b)+(b>.8?-.22:.01)));
+        out[j+2]-=Math.sign(c)*dent;
+        for(let k=6;k<=8;k++)out[j+k]*=factor;
+        if(broken)out[j+9]=12;
+      }
+    }
+    return out;
+  }
+  Ruin.patrol={patrolKit,beacon,roof,trafficBody,variant,trafficOffset,damageStage,crumple};
 })();
