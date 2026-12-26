@@ -2,7 +2,16 @@
 
 [Play the current release](https://qsolkcb.github.io/Outruin3D/) · [Player guide](README.md) · [Engineering notes](docs/ENGINEERING.md)
 
-The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases, a 15-stage police career, three solo time trials, nine night deliveries, three convoy relays and three night rally stages. Each mode works offline.
+The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases, a 15-stage police career, three solo time trials, nine night deliveries, three convoy relays, three night rally stages and three drift courses. Each mode works offline.
+
+## Implemented · Switchback Drift
+
+[Switchback Drift](README.md#switchback-drift) opens with **X**. Link eight marked bends through Mesa Sweep, ten across Tideway or twelve through Afterglow.
+
+- The handbrake reduces rear grip. Slip angle, speed and distance inside the marked bend determine the score.
+- Settle the car across the mint strip for a clean exit. Qualify again before the link meter drains to multiply slide and exit points up to ×5.
+- Tour, Rival and Redline have different qualifying distances, link windows, exit tolerances and medal targets. Each car, course and class has its own best.
+- The [engineering notes](docs/ENGINEERING.md#switchback-drift) give the scoring rules, GameTricks adaptations and replay results.
 
 ## Implemented · Pursuit career
 
@@ -55,7 +64,6 @@ The arcade reference is the flag threading and obstacle avoidance in *Buggy Boy*
 
 | Proposal | Driving challenge | First experiment |
 | --- | --- | --- |
-| **Switchback Drift** | Link marked corners while balancing slip angle, entry speed and a clean exit. | Test whether the tyre-grip model rewards controlled slides and rejects stationary spins. |
 | **Last Car Running** | Survive a shrinking pack as the last driver at each checkpoint drops out. | Try a weaponless six-car heat with five elimination lines and a visible distance to safety. |
 
 Keep records separate by mode. Prototype the driving challenge on one route before committing to a full campaign.

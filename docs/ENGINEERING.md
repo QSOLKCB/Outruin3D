@@ -148,6 +148,42 @@ The trace begins at the start line and records elapsed seconds and centimetre po
 
 [The tests](../tests/flag-run.test.js) check front and rear clips, damage scaling, repeatability, trace bounds, malformed records, placement and split timing. The [analogue test driver](../tests/flag-driver.js) samples the line at 20 Hz. It cleared all 55 pairs across the three venues with each of the three cars, for 165 clean crossings and zero impacts. It reads the exact opening position. The result establishes reachability with that input sequence.
 
+## Switchback Drift
+
+The [drift simulation](../src/drift.js) and Blackout Rally share a road builder that smoothly changes the slope of the centre line between straights. The same bend records place the start line, outer chevrons, release bars and exit strip in [96 m scenery chunks](../src/drift-view.js). The first bend starts at 216 m. Each scoring zone spans 120, 132 or 144 m followed by a 48 m exit. Gaps between the exit and following bend range from 66 to 102 m.
+
+### Handling and scoring
+
+At 120 Hz the [driving model](../src/race.js) applies the GameTricks Labs 16 and 20 friction limit and load transfer to each tyre. Above 10 m/s the handbrake brings the rear force budget down towards 24%. Steering against the remaining front grip rotates the body. A damped yaw rate lets the driver catch the slide by lifting or countersteering. All other modes retain the default rear factor of one.
+
+For longitudinal position `s`, speed `v`, lateral velocity `vx` and road tangent `t`, world velocity in the ground plane is `(t*v + vx, v)`. Slip is the signed difference between the body heading `atan(t) + yaw` and the travel heading `atan2(t*v + vx, v)`. This is an assisted arcade model. The tyre forces and yaw response approximate a sliding car without simulating wheel lock or a complete drivetrain.
+
+Only the portion of a tick inside the pink zone pays. Multiply signed slip by turn direction and reject anything outside 10–48° or below 18 m/s. Quality rises linearly from zero at 10° to one at 32° and falls to zero at 48°. Each qualifying metre earns `(3 + 10 × quality) × clamp(v / 47, 0.4, 1.38)`. Stopping cannot earn points. Exceeding 54° triggers a one-second spin and a speed loss.
+
+| Class | Qualify | Link time | Exit centre | Max exit slip | Gold per bend |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tour | 12 m | 5.6 s | ±5.8 m | 10° | 2,200 |
+| Rival | 18 m | 4.4 s | ±4.8 m | 8° | 3,800 |
+| Redline | 24 m | 3.5 s | ±3.8 m | 6° | 5,300 |
+
+The first bend starts at ×1. Each banked drift starts a new link timer. Qualifying before it expires locks in the next multiplier, capped at ×5. If time runs out, the current slide can still earn ×1. Missing a bend breaks the chain. Spinning, crossing the ±8.1 m edge or dropping below 12 m/s with points pending voids that bend and breaks the chain.
+
+The car centre crossing the exit line commits the score exactly once. Interpolate its lateral position and check the class limits, sideways speed at most 4 m/s, forward speed at least 18 m/s and handbrake released. Round the multiplied slide score once and add 500 times the same multiplier for a clean exit. Bronze and Silver require 38% and 68% of the course Gold target. Only a higher finished score replaces `outruin3d.drift.v1.<route>.<car>.<class>`. Denied storage falls back to a session record.
+
+### Rendering and verification
+
+The shell, wheels and contact shading rotate with the body while the camera anticipates the road. The [view](../src/view.js) keeps the Lab 04 suspension and Labs 14 and 23 contact cues. A 28 m trail samples both rear tyre positions at least 0.82 m apart. A shared tread mesh stretches between samples. Reduced motion skips smoke. Filtered noise follows the slide and fades on pause.
+
+The [Bun checks](../tests/drift.test.js) cover direction, speed, partial ticks, qualification, banking, off-road and spin recovery, exit bonuses, geometry on both detail settings, repeatability and all 27 selections. The [digital driver](../tests/drift-driver.js) holds the throttle, turns into each bend and pulls the handbrake for eleven 50 ms samples from the entry. It linked every bend for Gold on each selection. A throttle-only drive scored zero on every course.
+
+A separate Chromium WebGL replay used ordinary simulated controls at 20 Hz, skipped intermediate draws and checked the best score after reload. It ran Rival on all three courses. These are reproducible input checks, with no measurement of human difficulty or physical gamepad feel.
+
+| Course | Car | Chain | Clean | Points |
+| --- | --- | ---: | ---: | ---: |
+| Mesa Sweep | Jackal GT | 8 | 8 | 49,508 |
+| Tideway | Mako XR | 10 | 6 | 60,415 |
+| Afterglow | Rampart V8 | 12 | 12 | 75,469 |
+
 ## Police career
 
 The [career ledger and stage rules](../src/career.js) sit on top of the weaponless [Pursuit simulation](../src/pursuit.js). Each file chooses three road environments independently of the suspect’s identity. Stages share the 120 Hz motion, radio, roadblock, civilian and escort code. They start with a fresh unit and clock. Each successful stage earns 2,000 points plus 100 per remaining second rounded up, on top of its objective and road points.

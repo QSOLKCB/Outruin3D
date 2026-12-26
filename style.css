@@ -583,7 +583,7 @@ dialog .primary{height:54px;font-size:21px}
 #careerStart svg{color:#79f3d3}
 #careerStart:hover,#careerStart:focus-visible{background:#066381;color:#fff}
 @media(min-aspect-ratio:93/100) and (min-height:681px){
-  #modes button:not(#start){margin-top:4px;height:clamp(31px,4.46vh,44px)}
+  #modes button:not(#start){margin-top:4px;height:clamp(28px,3.92vh,44px)}
 }
 @media(max-height:680px),(max-aspect-ratio:93/100){
   #modes #rallyStart{grid-column:auto;font-size:clamp(10px,2.9vw,14px)}
@@ -718,4 +718,75 @@ dialog .primary{height:54px;font-size:21px}
 }
 @media(min-width:821px) and (max-height:680px) and (min-aspect-ratio:93/100){
   #modes #courierStart,#modes #relayStart,#modes #rallyStart,#modes #careerStart{font-size:clamp(10px,1.18vw,13px)}
+}
+
+/* Switchback Drift */
+#driftStart{width:100%;border-radius:0;padding:0 8%;text-transform:uppercase;font-size:clamp(12px,1.02vw,15px);font-weight:850;letter-spacing:.045em;background:linear-gradient(110deg,#661737f2,#19142bee);border-color:#ff80b585;box-shadow:inset 3px 0 #ff568e,inset -3px 0 #70ffdb}
+#driftStart small{margin-left:auto;color:#ffb6cf}
+#driftStart svg{color:#ff78aa}
+#driftStart:hover,#driftStart:focus-visible{background:#932052;color:white}
+@media(max-height:680px),(max-aspect-ratio:93/100){
+  #modes #driftStart{grid-column:1/-1;justify-content:center;font-size:clamp(11px,2.9vw,14px)}
+  #modes button{height:clamp(26px,6.22vh,40px)}
+}
+@media(max-aspect-ratio:93/100){
+  #modes{gap:4px}
+  #modes button{height:4.12vh}
+}
+@media(max-height:435px) and (min-aspect-ratio:93/100){
+  #modes button{height:clamp(23px,6.2vh,28px)}
+  #modes #driftStart{font-size:11px}
+  #modes #relayStart,#modes #courierStart{font-size:10px;gap:1px}
+}
+#driftHud{position:absolute;inset:0;pointer-events:none;text-transform:uppercase;text-shadow:0 2px 6px #080315;font-weight:900;font-variant-numeric:tabular-nums;font-size:clamp(11px,1vw,15px);letter-spacing:.07em}
+#driftTotal,#bendCard,#linkClock,#slipDial{position:absolute;top:4.7%}
+#driftTotal{left:3.4%}
+#driftRoute,#driftTarget{color:#ffcbdf}
+#driftHud b{display:block;font-size:clamp(32px,3.6vw,68px);font-weight:1000;font-style:italic;line-height:1.12;letter-spacing:-.045em}
+#linkClock{right:calc(3.4% + 64px);text-align:right;width:clamp(95px,10vw,182px)}
+#driftFactor{color:#67ffdc}
+#linkBar{background:#67ffdc}
+#linkClock .meter{margin:5px 0}
+#bendCard,#slipDial{background:linear-gradient(115deg,#110e22f5,#171224cc);clip-path:polygon(0 0,100% 0,100% 82%,95% 100%,0 100%)}
+#bendCard{left:50%;transform:translateX(-50%);border-top:3px solid var(--cue);width:clamp(302px,29vw,475px);display:flex;align-items:center;gap:14px;padding:12px 22px 12px 15px}
+#bendCard svg{width:52px;color:var(--cue)}
+#bendArrow{transform-origin:center}
+#bendCard>div{flex:1}
+#bendCard .meter{height:4px;margin:6px 0 0;background:#ffffff34}
+#bendBar{background:var(--cue)}
+#bendCard #bendPrompt{font-size:clamp(20px,1.9vw,34px);color:var(--cue);margin:4px 0;white-space:nowrap}
+#slipDial{left:3.4%;top:auto;bottom:6%;width:clamp(223px,20vw,335px);border-left:4px solid var(--ink);padding:13px 19px 13px 14px}
+#slipDial>div:nth-child(2){display:flex;align-items:center;justify-content:space-between}
+#slipDial strong{color:var(--ink);font-size:clamp(19px,2vw,32px);letter-spacing:-.04em;font-style:italic}
+#slipScale{background:linear-gradient(90deg,#656074 18.5%,#ff5289 18.5% 52%,#5affd5 52% 67%,#ffbe49 67% 89%,#ff392f 89%);height:9px;position:relative;margin:7px 0 11px;transform:skewX(-15deg)}
+#slipScale i{position:absolute;left:var(--angle);width:4px;top:-4px;bottom:-4px;transform:translateX(-50%);background:white;box-shadow:0 0 0 1px #23122d}
+#hud.drifting #notice{top:calc(5% + clamp(96px,7.3vw,140px));white-space:nowrap}
+.drifting #boost{background:#ff6ba6}
+.drifting #touch [data-drive="boost"]{display:flex;color:#ff98bf;border-color:currentColor;background:#450924dc;margin-left:6px}
+.drifting #touch [data-drive="boost"].pressed{background:#ff98bf;color:#230b18}
+.touch #slipDial{bottom:calc(max(2vh,env(safe-area-inset-bottom)) + clamp(49px,9vw,86px) + 12px)}
+@media(max-width:950px),(max-height:570px){
+  #driftHud{font-size:10px}
+  #driftHud b{font-size:27px}
+  #driftHud .split{font-size:9px;gap:2px;letter-spacing:.035em}
+  #bendCard{padding:7px 12px 8px 9px;width:235px;gap:8px}
+  #bendCard svg{width:37px}
+  #bendCard #bendPrompt{font-size:16px;margin:2px 0}
+  #linkClock{right:calc(3.4% + 50px);width:74px}
+  #slipDial{width:171px;padding:7px 12px 8px 8px}
+  #slipScale{height:6px;margin:5px 0 7px}
+  #hud.drifting #notice{top:calc(4.7% + 67px);font-size:10px;padding:4px 10px}
+  #hud.drifting #count{top:36%}
+}
+@media(max-width:550px),(max-aspect-ratio:93/100){
+  #bendCard{top:calc(4.7% + 66px);width:min(86%,320px)}
+  #hud.drifting #notice{top:calc(4.7% + 133px)}
+  #slipDial{width:43%}
+  #slipDial strong{font-size:15px}
+  #slipDial b{font-size:23px}
+  #hud.drifting #count{top:40%}
+}
+@media(max-height:570px) and (min-aspect-ratio:93/100){
+  .touch #slipDial{bottom:calc(2vh + 56px)}
+  #slipDial{width:26%}
 }

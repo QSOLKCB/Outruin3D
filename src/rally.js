@@ -12,7 +12,7 @@
   const key=(route,model,level)=>'rally.v1.'+route+'.'+model+'.'+level;
   function profile(route){
     const stage=stages[route],notes=[];
-    let x=0,z=0,from=0;
+    let from=0;
     for(const [i,grade] of stage.grades.entries()){
       const side=Math.sign(grade),severity=Math.abs(grade);
       const s=276+i*stage.spacing;
@@ -22,18 +22,12 @@
       const half=clamp(Math.abs(to-from)*Math.PI/(4*[0,.006,.012,.022][severity]),22,78);
       const a=s-half,b=s+half,fog=stage.banks.includes(i);
       const word=['','Easy','Medium','Hard'][severity],dir=side>0?'Right':'Left';
-      x+=(a-z)*from;
-      notes.push({s,a,b,x,from,to,side,severity,fog,speed:[0,200,155,115][severity],
+      notes.push({s,a,b,to,side,severity,fog,speed:[0,200,155,115][severity],
         key:(fog?'fog':'turn')+word+dir});
-      x+=half*(from+to);z=b;from=to;
+      from=to;
     }
     const end=notes.at(-1).s+312;
-    const path=s=>{
-      const n=notes.find(n=>s<n.b);
-      if(!n)return x+(s-z)*from;
-      const d=s-n.a,u=Math.PI*d/(n.b-n.a);
-      return n.x+n.from*d+(d<=0?0:.5*(n.to-n.from)*(d-Math.sin(u)*(n.b-n.a)/Math.PI));
-    };
+    const path=Ruin.ribbon(notes);
     const elevation=s=>-s*stage.drop+3.3*Math.sin(s/107)+1.25*Math.sin(s/46+route);
     return {name:stage.name,seed:stage.seed,km:end/1000,end,notes,path,elevation,
       rail:6.35,shoulder:4.45,returnAt:5.1};

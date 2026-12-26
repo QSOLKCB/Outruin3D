@@ -1,6 +1,6 @@
 // All playback stays behind the master gain and starts on user input.
 Ruin.audio = function(enabled) {
-  let ctx,bus,motor,level,noise,call,transmission;
+  let ctx,bus,motor,level,noise,skid,band,call,transmission;
   const {synth,clamp}=Ruin;
   const buffers=new Map(),pending=new Set(),active=new Map();
   const mix={music:.65,siren:.55,voice:.8,radio:.85};
@@ -103,6 +103,17 @@ Ruin.audio = function(enabled) {
   function engine(car) {
     if(!ctx) return;
     const t=ctx.currentTime;
+    const slide=car?.tyreNoise||0;
+    if(slide && !skid){
+      const loop=ctx.createBufferSource();
+      skid=ctx.createGain();skid.gain.value=0;skid.connect(bus);
+      band=ctx.createBiquadFilter();band.type='bandpass';band.Q.value=5;band.connect(skid);
+      loop.buffer=noise;loop.loop=true;loop.connect(band);loop.start();
+    }
+    if(skid){
+      band.frequency.setTargetAtTime(680+slide*850,t,.044);
+      skid.gain.setTargetAtTime(.63*slide,t,.036);
+    }
     level.gain.setTargetAtTime(car&&!car.down?.066+car.v*.0014:0,t,.05);
     if(!car) return;
     const rev=42+car.v*1.15+car.v%14*3.1+(car.nitro?39:0);

@@ -43,6 +43,22 @@ globalThis.Ruin = (() => {
   const tangent=(r,s)=>(centre(r,s+1)-centre(r,s-1))*.5;
   const bend=(r,s)=>(tangent(r,s+2)-tangent(r,s-2))*.25;
   const STEP=1/120;
+  // Integrate a raised-cosine change of slope over each bend. Rally and
+  // drift share the same smooth joins to the straight between a pair of turns.
+  function ribbon(turns){
+    let x=0,z=0,heading=0;
+    for(const n of turns){
+      x+=(n.a-z)*heading;
+      n.x=x;n.from=heading;
+      x+=(n.b-n.a)*.5*(heading+n.to);z=n.b;heading=n.to;
+    }
+    return s=>{
+      const n=turns.find(n=>s<n.b);
+      if(!n)return x+(s-z)*heading;
+      const d=s-n.a,u=Math.PI*d/(n.b-n.a);
+      return n.x+n.from*d+(d<=0?0:.5*(n.to-n.from)*(d-Math.sin(u)*(n.b-n.a)/Math.PI));
+    };
+  }
   function create(route=0,model=0,level=1) {
     const rules=classes[level],r=routes[route], roll=random(r.seed), end=r.km*1000;
     const cars=names.map((name,id)=>{
@@ -209,7 +225,7 @@ globalThis.Ruin = (() => {
   }
   // Adapted from GameTricks Labs 16 & 20. Distribute acceleration requests
   // equally. Load transfer changes each tyre's combined force budget.
-  function grip(ax,ay,mu,support=1) {
+  function grip(ax,ay,mu,support=1,rear=1) {
     const front=clamp(.5-ax*.54/(2.65*9.81*support),.2,.8);
     const shift=ay*.54/(2*1.58*9.81*support);
     const demand=Math.hypot(ax,ay)/4;
@@ -217,7 +233,7 @@ globalThis.Ruin = (() => {
     for(let i=0;i<4;i++) {
       const axle=i<2?front:1-front;
       const load=clamp(axle*.5+(i%2?-shift:shift),0,axle);
-      delivered+=Math.min(demand,mu*support*9.81*load);
+      delivered+=Math.min(demand,mu*support*9.81*load*(i>=2?rear:1));
     }
     return demand?delivered/(4*demand):1;
   }
@@ -307,7 +323,8 @@ globalThis.Ruin = (() => {
   function motion(g,c,steer,throttle,brake,speed,dt,curve=bend(g.r,c.s)) {
     const rail=g.r.rail??9.15,shoulder=g.r.shoulder??8.1;
     const ai=c.id!==0,off=Math.abs(c.x)>shoulder;
-    const corner=(g.rally?.97:.37)*curve*c.v*c.v;
+    const drift=g.drift;
+    const corner=(g.rally?.97:drift?.47:.37)*curve*c.v*c.v;
     let steering,downforce=1;
     if(ai) {
       c.steer+=((brake?steer*.82:steer)-c.steer)*dt*8;
@@ -319,15 +336,18 @@ globalThis.Ruin = (() => {
       throttle*=1-.48*c.steer*c.steer;
       downforce+=.68*clamp(c.v*c.v/(42*42));
     }
-    const ax=brake?-17:c.jam?-2:c.nitro?16:throttle?throttle*(ai?11.6:c.spec.power)*(1-.43*clamp(c.v/speed)):-3;
-    const ay=steering+corner*(ai?.86:g.rally?0:.53);
-    const scale=grip(ax,ay,c.spec.grip*(off?.57:1),downforce);
+    const ax=drift?.spin?-13:brake?-17:drift?.pull?-12:c.jam?-2:c.nitro?16:throttle?throttle*(ai?11.6:c.spec.power)*(1-.43*clamp(c.v/speed)):-3;
+    // A sliding rear axle loses lateral authority. The body's heading
+    // also turns part of the remaining drive force into lateral demand.
+    const sideDrive=drift && !drift.spin?Math.sin(drift.yaw)*Math.max(0,ax):0;
+    const ay=steering+sideDrive+corner*(ai?.86:g.rally?0:.53);
+    const scale=grip(ax,ay,c.spec.grip*(off?.57:1),downforce,drift?.rear);
     c.slip=1-scale;
     const limit=speed+(c.nitro?(ai?10:19):0);
-    const propulsion=ax*scale+(c.nitro?6:0);
+    const propulsion=(drift && ax>0?ax*Math.cos(drift.yaw):ax)*scale+(c.nitro?6:0);
     c.v=clamp(c.v+dt*(propulsion-(off?.24*c.v:0)),0,Math.max(limit,c.v-dt*10));
     // Faster tyre recovery when the wheel is released or countersteered.
-    const damping=ai?2.32:c.vx*c.steer<0?5.5:mix(3.8,1.28,Math.abs(c.steer));
+    const damping=drift?mix(1.65,3.45,drift.rear):ai?2.32:c.vx*c.steer<0?5.5:mix(3.8,1.28,Math.abs(c.steer));
     c.vx+=(ay*scale-corner-c.vx*damping-clamp(Math.abs(c.x)-(g.r.returnAt??7),0,2)*Math.sign(c.x)*3.4)*dt;
     c.x+=c.vx*dt;
     if(Math.abs(c.x)>rail) {
@@ -358,7 +378,7 @@ globalThis.Ruin = (() => {
     }
     return ay*scale; // Delivered lateral acceleration, used by fragile cargo.
   }
-  const combat=g=>!(g.pursuit || g.trial || g.courier || g.relay || g.rally);
+  const combat=g=>!(g.pursuit || g.trial || g.courier || g.relay || g.rally || g.drift);
   function step(g,input={},dt=STEP) {
     if(g.done || g.raid) return;
     if(combat(g) && Number.isInteger(input.ordnance) && weapons[input.ordnance])g.cars[0].slot=input.ordnance;
@@ -368,6 +388,7 @@ globalThis.Ruin = (() => {
     if(g.clock<0) return;
     g.damage=Math.max(0,g.damage-dt);
     g.noticeTime=Math.max(0,g.noticeTime-dt);
+    if(g.drift)return Ruin.drift.step(g,input,dt);
     if(g.rally)return Ruin.rally.step(g,input,dt);
     if(g.relay)return Ruin.relay.step(g,input,dt);
     if(g.courier)return Ruin.courier.step(g,input,dt);
@@ -405,5 +426,5 @@ globalThis.Ruin = (() => {
     }
     ordnance(g,dt);
   }
-  return {routes,garage,classes,weapons,ammo,inBeam,coilTarget,nextGate,clamp,mix,random,centre,height,slope,tangent,bend,create,position,target,grip,step,STEP,motion,combat};
+  return {routes,garage,classes,weapons,ammo,inBeam,coilTarget,nextGate,clamp,mix,random,centre,height,slope,tangent,bend,create,position,target,grip,step,STEP,motion,combat,ribbon};
 })();

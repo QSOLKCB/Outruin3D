@@ -95,6 +95,8 @@
     txt('patrolBest',patrol>0?'Best '+patrol.toLocaleString('en-US')+' · V':'5 cases · V');
     const points=pointBest(Ruin.courier.key(route,model,level));
     txt('courierBest',(points?points.toLocaleString('en-US')+' pts':'3 drops')+' · N');
+    const drift=pointBest(Ruin.drift.key(route,model,level));
+    txt('driftBest',(drift?drift.toLocaleString('en-US')+' pts':Ruin.drift.routes[route].turns.length+' bends')+' · X');
     const fastest=rallyBest(Ruin.rally.key(route,model,level));
     txt('rallyBest',(Number.isFinite(fastest)?format(fastest/100):Ruin.rally.stages[route].name)+' · B');
     const relay=pointBest(Ruin.relay.key(route,model,level));
@@ -141,15 +143,26 @@
     $('tracker').classList.remove('working','exposed');
     $('hud').classList.toggle('trial',!!g.trial);
     $('flagHud').hidden=!g.trial;
-    $('hud').classList.toggle('solo',!!(g.trial||g.courier||g.rally));
+    $('hud').classList.toggle('solo',!!(g.trial||g.courier||g.rally||g.drift));
+    $('hud').classList.toggle('drifting',!!g.drift);
+    $('driftHud').hidden=!g.drift;
     $('hud').classList.toggle('rallying',!!g.rally);
     $('rallyHud').hidden=!g.rally;
-    $('boostIcon').setAttribute('href',g.rally?'#lamps':'#bolt');
+    $('boostIcon').setAttribute('href',g.drift?'#skid':g.rally?'#lamps':'#bolt');
     $('courierHud').hidden=!g.courier;
     $('hud').classList.toggle('relaying',!!g.relay);
     $('relayHud').hidden=!g.relay;
     $('notice').classList.remove('fault');
     $('notice').classList.remove('opening');
+    if(g.drift){
+      $('world').setAttribute('aria-label','Switchback Drift · '+g.r.name);
+      $('stop').hidden=$('gateGuide').hidden=true;
+      txt('boostTouch','Drift');
+      txt('driftRoute',g.r.name);
+      txt('driftTarget','Gold '+g.drift.goal.toLocaleString('en-US'));
+      driftHud();
+      return;
+    }
     if(g.rally){
       $('world').setAttribute('aria-label','Blackout Rally · '+g.r.name);
       $('stop').hidden=$('gateGuide').hidden=true;
@@ -219,6 +232,7 @@
     run.trial.hideGhost=!$('showTrace').checked;
     start(false,run);
   }
+  function startDrift(){start(false,Ruin.drift.start(route,model,level));}
   function startRally(){start(false,Ruin.rally.start(route,model,level));}
   function startRelay(){start(false,Ruin.relay.start(route,model,level));}
   function startCourier(){start(false,Ruin.courier.start(route,model,level));}
@@ -293,6 +307,13 @@
       txt('action',!end?'Resume':lost?'Retry stage':c.stage===2?'Case files':'Next stage');
       txt('retry',end?'Replay stage':'Restart stage');$('retry').hidden=end&&lost;
       txt('quit',end?'Garage':'Case files');
+    }
+    if(g.drift && !help){
+      txt('panelLabel','Switchback Drift · '+g.r.name);
+      txt('heading',end?Ruin.drift.grade(g.drift):'Drift paused');
+      txt('action',end?'Run again':'Resume');
+      txt('retry','Restart run');$('retry').hidden=end;
+      txt('quit',end?'Garage':'End run');
     }
     if(g.rally && !help){
       txt('panelLabel','Blackout Rally · '+g.r.name);
@@ -395,6 +416,22 @@
     }
     return list;
   }
+  function driftResults(){
+    const q=g.drift,key=Ruin.drift.key(g.route,g.model,g.level);
+    const record=q.score>pointBest(key);
+    if(record){pointBests.set(key,q.score);save(key,q.score);}
+    const pts=n=>n.toLocaleString('en-US')+' pts';
+    scoreRows([
+      [g.rules.name+' · '+garage[g.model].name,'Gold '+pts(q.goal)],
+      ['Drifts',q.drifts+' / '+g.r.corners.length+'  ·  '+Math.round(q.metres)+' m'],
+      ['Longest chain',q.best+'  ·  '+q.spins+' spins'],
+      ['Peak scoring angle',Math.round(q.peak)+'°'],
+      ['Slide points',pts(q.score-q.bonus)],
+      ['Clean exits × '+q.clean,'+'+pts(q.bonus)],
+      [record?'Personal best':'Total score',pts(q.score)]
+    ]);
+    panel('end');
+  }
   function rallyResults(){
     const q=g.rally,key=Ruin.rally.key(g.route,g.model,g.level);
     const time=Math.round(100*Ruin.rally.total(q)),record=time<rallyBest(key);
@@ -447,6 +484,7 @@
     panel('end');
   }
   function results() {
+    if(g.drift)return driftResults();
     if(g.rally)return rallyResults();
     if(g.relay)return relayResults();
     if(g.courier)return courierResults();
@@ -479,6 +517,7 @@
       if(stage===2)return openCareer();
       return start(false,book.launch(g.level,slot+1,unit));
     }
+    if(g.drift)return startDrift();
     if(g.rally)return startRally();
     if(g.relay)return startRelay();
     if(g.courier)return g.courier.phase==='delivered'?startCourier():start(false,Ruin.courier.retry(g));
@@ -492,12 +531,14 @@
   $('flagStart').onclick=startTrial;
   $('courierStart').onclick=startCourier;
   $('relayStart').onclick=startRelay;
+  $('driftStart').onclick=startDrift;
   $('rallyStart').onclick=startRally;
   $('pursuitStart').onclick=startPatrol;
   $('careerStart').onclick=()=>openCareer();
   $('raidStart').onclick=()=>start(true);
   $('stop').onclick=stop;$('pauseRaid').onclick=pause;
   $('retry').onclick=()=>{
+    if(g.drift)return startDrift();
     if(g.rally)return startRally();
     if(g.relay)return startRelay();
     if(g.courier)return mode==='end'?startCourier():start(false,Ruin.courier.retry(g));
@@ -541,6 +582,7 @@
       if(k==='KeyN')startCourier();
       if(k==='KeyR')startRelay();
       if(k==='KeyB')startRally();
+      if(k==='KeyX')startDrift();
       if(k==='KeyV')startPatrol();
       if(k==='KeyK')openCareer();
       if(k==='KeyQ')start(true);
@@ -623,6 +665,8 @@
       else if(tap(10))openCareer();
       else if(tap(2))startPatrol();
       else if(tap(0)||tap(9))start();
+      // RT doubles as the throttle. Let a continuous pull launch the car.
+      else if(tap(7)){startDrift();blocked.delete(7);}
       else if(tap(14)||tap(15))choose(tap(14)?-1:1,0);
       else if(tap(12)||tap(13))choose(0,tap(12)?-1:1);
     } else {
@@ -640,6 +684,7 @@
     const steer=Number(down('KeyD','ArrowRight','right')||!!pressed[15])-Number(down('KeyA','ArrowLeft','left')||!!pressed[14]);
     return {steer:steer||(Math.abs(stick)>.13?stick:0),gas:touch||down('KeyW','ArrowUp')||pressed[7],
       brake:down('KeyS','ArrowDown','brake')||pressed[6],fire:down('Space','fire')||!!(mouse&1)||pressed[0],
+      handbrake:down('ShiftLeft','ShiftRight','Space','boost')||pressed[2],
       ordnance,rocket:launchTap||down('KeyE','rocket')||!!(mouse&2)||pressed[1],boost:turboTap||down('ShiftLeft','ShiftRight','boost')||pressed[2]};
   }
   const meter=(id,n)=>$(id).style.transform='scaleX('+clamp(n)+')';
@@ -741,6 +786,43 @@
     $('notice').classList.toggle('fault',!!g.noticeTime&&!!f.fault);
     $('danger').style.opacity=g.damage*1.7;
   }
+  function driftHud(){
+    const q=g.drift,p=g.cars[0],n=q.corner,angle=Math.abs(q.angle),factor=Ruin.drift.multiplier(q);
+    const before=n && p.s<n.a,out=n && p.s>=n.b;
+    const metres=n?Math.ceil((before?n.a:out?n.exit:n.b)-p.s):0;
+    const side=n?.side>0?'Right':'Left',lever=touch?'Drift':gamepad?'X':'Shift';
+    const fault=q.spin || q.spoiled || angle>48;
+    const colour=fault?'#ff835c':out?'#54ffd8':q.valid?'#ffcb66':'#ff669c';
+    const cue=!n?'Finish':q.spin?'Spin out':q.spoiled?'Regain control':out?'Centre car':
+      !before && p.v<18?'Speed up':angle>40?'Countersteer':
+      !before && q.pull && angle>19?'Release '+lever:
+      q.qualified && (metres<44 || !q.valid)?'Straighten':
+      q.valid && !q.pull?'Slide':side+' + '+lever;
+    txt('bendNumber',n?side+' '+(q.index+1)+' / '+g.r.corners.length:'All bends');
+    txt('bendRange',n?(before?'In ':out?'Exit ':'Zone ')+metres+' m':'');
+    txt('bendPrompt',cue);
+    $('bendCard').style.setProperty('--cue',colour);
+    $('bendArrow').style.transform=n?.side<0?'scaleX(-1)':'';
+    $('bendArrow').style.visibility=n?'visible':'hidden';
+    meter('bendBar',!n?1:before?1-metres/216:out?metres/(n.exit-n.b):metres/(n.b-n.a));
+    txt('driftScore',q.score.toLocaleString('en-US'));
+    txt('driftChain',q.streak+' linked');txt('driftFactor','×'+factor);
+    meter('linkBar',q.qualified?1:q.chainTime/q.rule.window);
+    txt('slipAngle',q.spin?'—':Math.round(angle)+'°');
+    txt('slipStatus',fault?'Recover':q.valid && angle>=28 && angle<=36?'Peak':'Aim 32°');
+    $('slipDial').style.setProperty('--angle',100*clamp(angle/54)+'%');
+    $('slipDial').style.setProperty('--ink',fault?'#ff835c':q.valid?'#54ffd8':'#ff81ac');
+    txt('driftPocket','+'+Math.round(q.pending*factor).toLocaleString('en-US'));
+    txt('driftLength',Math.floor(q.distance)+(q.qualified?' m':' / '+q.rule.minimum+' m'));
+    txt('driftClean',q.clean+' clean');
+    txt('speed',Math.round(p.v*3.6));meter('boost',p.s/g.end);
+    txt('boostName','Finish');txt('boostValue',Math.ceil(g.end-p.s)+' m');
+    txt('count',g.clock<0?Math.ceil(-g.clock):g.clock<.68?'GO':'');
+    txt('notice',g.noticeTime?g.notice:g.clock<3?'Pink line · Turn + '+lever:
+      n && !before && !out && !q.spoiled && q.angle*n.side< -10?'Wrong way':'');
+    $('notice').classList.toggle('fault',!!g.noticeTime && q.fault);
+    $('danger').style.opacity=g.damage*1.7;
+  }
   function rallyHud(){
     const p=g.cars[0],q=g.rally,n=q.note;
     const distance=n?Math.max(0,Math.ceil(n.s-p.s)):0,limit=n?.speed/3.6;
@@ -835,6 +917,7 @@
     $('danger').style.opacity=g.damage*1.7;
   }
   function hud(){
+    if(g.drift)return driftHud();
     if(g.rally)return rallyHud();
     if(g.relay)return relayHud();
     if(g.courier)return courierHud();
