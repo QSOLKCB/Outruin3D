@@ -4,6 +4,10 @@
 
 The garage offers six-car combat and elimination races, on-foot supply raids, five weaponless Pursuit cases, a 15-stage police career, three solo time trials, nine night deliveries, three convoy relays, three night rally stages and three drift courses. Each mode works offline.
 
+## Implemented · Release checks and driver guide
+
+The garage and pause screen now share a guide to every mode. The touch layout checks cover 25 viewport sizes, and a storage-denied replay checks session bests across all five Pursuit cases and a combat race. [Release checks](docs/ENGINEERING.md#release-checks) describe the compact offline ZIP, browser runs and audio engine verification.
+
 ## Implemented · Demolab audio
 
 [Soundcheck](README.md#signal-shift) is available from Controls and pause. All nine scores have two synchronised parts. Each chassis has its own engine, depot weapons have individual patches, and the four speaking roles use the same scripts as the captions. The two extra mixer sliders separate the car from the effects. Export any part or spoken cue as an editable Demolab recipe.
