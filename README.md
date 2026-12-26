@@ -8,6 +8,8 @@ Five rivals are between you and the finish line. Slip into their wake to recharg
 
 This is an original single-player arcade combat racer from QSOL-IMC. It brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together in a new 3D game built with experiments from [GameTricks](https://github.com/QSOLKCB/GameTricks).
 
+**New driver?** Open **Controls** with **H** and choose a mode in the guide. On larger screens, hover over a race or focus its button to see the objective in the garage. Pause with **P** or **Esc** for the current mode’s guide, camera and mixer. On a standard gamepad, use **Start** to pause, **D-pad left/right** to move between actions and **A** to confirm.
+
 ## Last Car Running
 
 **Press L** in the garage, select **Last Car Running** or press **View / Back** on a gamepad. Pick any route, car and class. You start sixth in a rolling field. All six cars are unarmed. You have five checkpoints to get down to one survivor.
@@ -380,13 +382,19 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The combat and elimination races, drift courses, night stages, co-driver calls, convoy relays, night deliveries, solo trials, ghost replays, police careers, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps. Sound needs a modern browser with Web Audio, WebAssembly and gzip decompression. The first preview may take a moment to render.
 
-Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
+Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. If storage is unavailable, the game warns you in Controls, pause and results. New bests and career progress stay available until you reload. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 
 ```sh
 uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 ```
 
 ## Development
+
+For a **playable ZIP** without the development files and screenshots, run the following from the repository root. Choose a fresh output filename. Extract the whole folder and open `Outruin3D/index.html`.
+
+```sh
+uv run --no-project python tools/package.py Outruin3D.zip
+```
 
 Run `bun test` with Bun 1.3.6. See [engineering and verification](docs/ENGINEERING.md) for the fixed-step model, renderer trade-offs, browser checks and provenance.
 

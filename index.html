@@ -47,6 +47,7 @@
   <script defer src="src/bank.js"></script>
   <script defer src="src/audio.js"></script>
   <script defer src="src/soundcheck.js"></script>
+  <script defer src="src/briefing.js"></script>
   <script defer src="src/game.js"></script>
 </head>
 <body>
@@ -116,6 +117,10 @@
       </div>
       <div id="best"></div>
     </section>
+    <aside id="modePreview" aria-hidden="true">
+      <div class="tiny" id="previewName"></div>
+      <strong id="previewGoal"></strong>
+    </aside>
     <section id="ride">
       <button data-car="-1" aria-label="Previous car"><svg class="back"><use href="#next"/></svg></button>
       <div aria-live="polite"><div class="tiny" id="class"></div><h2 id="vehicle"></h2><div class="sub" id="spec"></div></div>
@@ -164,7 +169,7 @@
         <div><div class="split"><span id="bendNumber"></span><span id="bendRange"></span></div>
           <b id="bendPrompt"></b><div class="meter"><i id="bendBar"></i></div></div>
       </div>
-      <div id="linkClock"><span id="driftChain"></span><b id="driftFactor"></b><div class="meter"><i id="linkBar"></i></div></div>
+      <div id="linkClock"><span id="driftChain"></span><b id="driftFactor"></b><div class="meter"><i id="driftBar"></i></div></div>
       <div id="slipDial">
         <div class="split"><span>Slip angle</span><span id="slipStatus"></span></div>
         <div><b id="slipAngle"></b><strong id="driftPocket"></strong></div>
@@ -317,35 +322,51 @@
     <div class="eyebrow"><i></i><span id="panelLabel"></span></div>
     <button id="close" aria-label="Close"><svg><use href="#exit"/></svg></button>
     <h2 id="heading"></h2>
+    <div id="panelBody">
+    <p id="sessionOnly" hidden>Storage unavailable. New records last until you reload this page.</p>
     <div id="instructions" hidden>
-      <p>Beat five rivals to the line. A wreck costs time. Your crew automatically repairs the car and gets you moving again.</p>
-      <div class="keys">
-        <span>Drive / brake</span><b>W S &nbsp; / &nbsp; ↑ ↓</b><span>Steer</span><b>A D &nbsp; / &nbsp; ← →</b>
-        <span>Twin guns</span><b>Space / LMB</b><span>Special · tap</span><b>E / RMB</b>
-        <span>Select / cycle</span><b>1–4 / wheel / R</b><span>Difficulty in garage</span><b>G</b>
-        <span>Nitro</span><b>Shift</b><span>Camera / pause</span><b>C / Esc</b>
-        <span>Sound / fullscreen</span><b>M / F</b>
-      </div>
-      <p><b>Last Car Running · L / pad View</b> is a weaponless six-car race. Five gantries each eliminate one driver. Cross before the last qualifying slot closes. When last, pass the marked rival to reach safety. Once ahead, the gauge shows your lead over last place. Draft behind a rival to recharge nitro. Use Shift, pad X or Boost to pass. Crossing the first four lines earns extra nitro. Win the final duel to save a time.</p>
-      <p><b>Switchback Drift · X / pad RT</b> starts a solo score run. Accelerate past 65 km/h. At the pink line, steer into the bend and pull Shift, Space, pad X or Drift together for about half a second. Release both. Aim for 32° of slip and keep the centre of the car between the pink edges. Straighten by the amber bars and cross the mint strip near the centre for a 500-point bonus. Qualify on the next bend before the chain meter drains to multiply both rewards up to ×5. A spin, stop or excursion costs the current bend and the chain.</p>
-      <p><b>Blackout Rally · B / pad R3</b> starts a night stage. Follow your co-driver and the reflective chevrons. The pace card shows the distance to the apex and a suggested speed. Tap Space, gamepad X or Lights to change beams. Dip them in fog. Each rail strike costs two seconds and driving on the loose shoulder adds time. Beat the gold target on the stage clock.</p>
-      <p><b>Slipstream Relay · R / pad LT</b> starts behind a rolling convoy. Clear the leader before time runs out. Accelerate in the blue wake to turn it mint and earn boost. Pull alongside, then hold Shift, pad X or Boost with at least 20% charge. Purple marks the following car. Clear each car completely to score once. Keep passing before the chain expires. Contact breaks it.</p>
-      <p><b>Midnight Courier · N / pad B</b> gives you three fragile cases. Get to each named bay before its timer expires. Follow the turquoise marker, brake to 60 km/h or slower and stay in the marked lane for 0.6 seconds to unload. A stop inside the bay works too. Impacts, loose shoulders and prolonged hard turns damage cargo. Ease off when the load gauge turns amber. Deliver all three for a best score. Retry a failed stop from the previous delivery.</p>
-      <p><b>Flag Run · T / pad Y</b> starts a solo time trial on the selected route. Steer the whole car through each pair of pennants. A miss adds two seconds. Walls and tyre stacks cut your speed. The white pointer shows your car. Steer into the opening and avoid striped sections on the bar. Beat your adjusted best for this car and course to save a new ghost. Press G or pad X during a run to hide or show it. Touch drivers can use the pause menu.</p>
-      <p><b>Police career · K / pad L3</b> opens five wanted files. Pick a suspect with left or right, a unit with up or down and a stage with 1–3 or LB / RB. Deploy with Enter or pad A. Collect scanner hits, follow the suspect inside the marked range, then make an arrest. Falling too close for two seconds or passing the suspect blows your cover. Each arrest promotes you and opens another patrol car. Completed stages save automatically for each difficulty.</p>
-      <p><b>Pursuit · V / pad X</b> starts a five-case patrol in the selected car. Catch the marked car, then bump its rear repeatedly to stop it. The clock resets and the siren fades in inside 150 m. Watch the mirror if you overshoot. Follow the blue arrows through roadblocks for 350 points. Hitting a barrier costs 8 armour. Backup units work the shoulder and slow the suspect when close. Follow the amber marker with your blue marker. Tap Shift, X or Turbo for a three-second burst. You get three per case. Avoid traffic to protect your armour and increase your score multiplier.</p>
+      <details id="guide">
+        <summary id="guideSummary">Mode guide</summary>
+        <select id="guideMode" aria-label="Game mode"></select>
+        <p id="guideGoal"></p>
+        <div id="guideNotes">
+          <p data-guide="lastCar">Press L or pad View for a weaponless six-car race. Five gantries each eliminate one driver. Cross before the last qualifying slot closes. When last, pass the marked rival to reach safety. Once ahead, the gauge shows your lead over last place. Draft behind a rival to recharge nitro. Use Shift, pad X or Boost to pass. Crossing the first four lines earns extra nitro. Win the final duel to save a time.</p>
+          <p data-guide="drift">Press X or pull RT for a solo score run. Accelerate past 65 km/h. At the pink line, steer into the bend and pull Shift, Space, pad X or Drift together for about half a second. Release both. Aim for 32° of slip and keep the centre of the car between the pink edges. Straighten by the amber bars and cross the mint strip near the centre for a 500-point bonus. Qualify on the next bend before the chain meter drains to multiply both rewards up to ×5. A spin, stop or excursion costs the current bend and the chain.</p>
+          <p data-guide="rally">Press B or pad R3 to start. Follow your co-driver and the reflective chevrons. The pace card shows the distance to the apex and a suggested speed. Tap Space, gamepad X or Lights to change beams. Dip them in fog. Each rail strike costs two seconds and driving on the loose shoulder adds time. Beat the gold target on the stage clock.</p>
+          <p data-guide="relay">Press R or pull LT to start behind a rolling convoy. Accelerate in the blue wake to turn it mint and earn boost. Pull alongside, then hold Shift, pad X or Boost with at least 20% charge. Purple marks the following car. Clear each car completely to score once. Keep passing before the chain expires. Contact breaks it.</p>
+          <p data-guide="courier">Press N or pad B to collect three fragile cases. Get to each named bay before its timer expires. Follow the turquoise marker, brake to 60 km/h or slower and stay in the marked lane for 0.6 seconds to unload. A stop inside the bay works too. Impacts, loose shoulders and prolonged hard turns damage cargo. Ease off when the load gauge turns amber. Deliver all three for a best score. Retry a failed stop from the previous delivery.</p>
+          <p data-guide="trial">Press T or pad Y for a solo time trial. Steer the whole car through each pair of pennants. A miss adds two seconds. Walls and tyre stacks cut your speed. The white pointer shows your car. Steer into the opening and avoid striped sections on the bar. Beat your adjusted best for this car and course to save a new ghost. Press G or pad X during a run to hide or show it. Touch drivers can use the pause menu.</p>
+          <p data-guide="career">Press K or pad L3 to open the wanted files. Pick a suspect with left or right, a unit with up or down and a stage with 1–3 or LB / RB. Deploy with Enter or pad A. Collect scanner hits, follow the suspect inside the marked range, then make an arrest. Falling too close for two seconds or passing the suspect blows your cover. Each arrest promotes you and opens another patrol car. Completed stages save automatically for each difficulty.</p>
+          <p data-guide="pursuit">Press V or pad X for five cases in the selected car. The clock resets and the siren fades in inside 150 m. Watch the mirror if you overshoot. Follow the blue arrows through roadblocks for 350 points. Hitting a barrier costs 8 armour. Backup units work the shoulder and slow the suspect when close. Follow the amber marker with your blue marker. Tap Shift, X or Turbo for a three-second burst. You get three per case. Avoid traffic to protect your armour and increase your score multiplier.</p>
+          <div data-guide="road">
+            <p>Press Enter or pad A to race. A wreck costs time while your crew repairs the car.</p>
       <p>Tour is the relaxed class. Rival and Redline add faster opponents and slalom gates. Steer through the green opening for 17% nitro. Hitting the striped panels slows you down and jams weapons. Release boost to recharge or draft behind a rival.</p>
       <p>Tap E once per shot. <b>1</b> Seeker tracks a target. <b>2</b> EMP jams nearby rivals and clears shots within 38 m for 30% nitro. <b>3</b> Mine catches pursuers. <b>4</b> Coil pierces cars in your lane up to 155 m.</p>
       <p>Line up the amber brackets for gunfire and release to cool. Seekers lock onto rivals up to 220 m ahead. Dodge red rounds. A red arrow warns of a shot from behind. Follow another car closely to charge nitro.</p>
       <p><strong class="green">+ Repair</strong> &nbsp; <strong class="blue">» Nitro</strong> &nbsp; <strong class="gold">III Ammo</strong> &nbsp; Avoid striped barriers.</p>
-      <p>Touch uses auto-throttle. Gamepad uses left stick, RT / LT, A for guns, B to launch, RB to switch weapons or change difficulty in the garage, X for nitro, Y for camera and Start to pause.</p>
+          </div>
+          <div data-guide="raid">
       <p><strong class="green">Supply raid · Q / LB</strong> before a race or at 35–52% distance. Grab a case and use the far exit. Red laser? Sidestep or find cover. Leave early or go down and you lose the haul.</p>
       <div class="keys">
         <span>Switch weapon</span><b>1–4 / wheel / RB</b>
         <span>Move / sprint</span><b>WASD / Shift</b><span>Look</span><b>Mouse or ← → PgUp PgDn</b>
-        <span>Fire / aim</span><b>LMB or Space / RMB</b><span>Use / reload</span><b>E / R</b>
+        <span>Fire / aim</span><b>LMB or Space / RMB or left Ctrl</b><span>Use / reload</span><b>E / R</b>
       </div>
       <p>Click to capture the mouse. Without capture, drag to look and fire with Space. On touch, drag left to move and right to look. On a pad, use both sticks, RT to fire, LT to aim, A to use, X to reload and L3 to sprint.</p>
+          </div>
+        </div>
+      </details>
+      <details id="driving">
+        <summary>Driving controls</summary>
+      <div class="keys">
+        <span>Drive / brake</span><b>W S &nbsp; / &nbsp; ↑ ↓</b><span>Steer</span><b>A D &nbsp; / &nbsp; ← →</b>
+        <span>Twin guns</span><b>Space / LMB</b><span>Special · tap</span><b>E / RMB</b>
+        <span>Select / cycle</span><b>1–4 / wheel / R</b><span>Difficulty in garage</span><b>G</b>
+        <span>Nitro</span><b>Shift</b><span>Camera / pause</span><b>C / P or Esc</b>
+        <span>Sound / fullscreen</span><b>M / F</b>
+      </div>
+      <p>Touch uses auto-throttle. Gamepad uses left stick, RT / LT, A for guns, B to launch, RB to switch weapons or change difficulty in the garage, X for nitro, Y for camera and Start to pause.</p>
+      </details>
     </div>
     <div id="aimPrefs" class="keys" hidden>
       <label for="sensitivity">Look sensitivity</label><input id="sensitivity" type="range" min="25" max="250" step="5" value="100">
@@ -373,6 +394,7 @@
       </div>
     </div>
     <div id="results" hidden></div>
+    </div>
     <button class="primary" id="action"></button>
     <div id="secondary"><button id="retry">Restart</button><button id="camera">Camera</button><button id="mute">Audio</button><button id="quit">Quit race</button></div>
   </dialog>

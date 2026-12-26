@@ -397,6 +397,7 @@
     function draw(g,mode,time,dt,far=false,quality=1) {
       w=canvas.clientWidth;h=canvas.clientHeight;
       if(!w || !h) return;
+      menu=mode==='menu';
       const ratio=Math.min(1.65,devicePixelRatio,Math.sqrt((renderer.low?(menu?900000:384000):2450000)/(w*h)))*quality;
       const width=Math.max(1,Math.round(w*ratio)),heightPx=Math.max(1,Math.round(h*ratio));
       if(canvas.width!==width || canvas.height!==heightPx){canvas.width=width;canvas.height=heightPx;}
@@ -404,7 +405,7 @@
       ctx.clearRect(0,0,w,h);
       if(g.raid){depot(g.raid,w,h);return;}
       const aspect=w/h,vertical=aspect<.93;
-      stage=g.route;r=g.r;player=g.cars[0];menu=mode==='menu';
+      stage=g.route;r=g.r;player=g.cars[0];
       courier=g.courier;rally=g.rally;drift=g.drift;
       const q=g.pursuit,environment=rally?8+stage:courier?5+stage:q?.index??-1;
       patrol=q;

@@ -3,21 +3,29 @@
   const {create,step,position,garage,routes,view,STEP,clamp,depot}=Ruin;
   const $=id=>document.getElementById(id);
   const txt=(id,text)=>{if($(id).textContent!==String(text)) $(id).textContent=text;};
-  const read=key=>{try{return localStorage.getItem('outruin3d.'+key);}catch{return null;}};
-  const save=(key,v)=>{try{localStorage.setItem('outruin3d.'+key,String(v));}catch{/* Storage is optional. */}};
+  let sessionOnly=false;
+  const read=key=>{
+    try{return localStorage.getItem('outruin3d.'+key);}
+    catch{sessionOnly=true;return null;}
+  };
+  function save(key,v){
+    try{localStorage.setItem('outruin3d.'+key,String(v));}
+    catch{sessionOnly=true;}
+  }
   const {career}=Ruin;
   const book=career.records(read,save);
   const bureau=Ruin.casebook(book,session=>start(false,session),()=>audio.play('select'));
   const trials=Ruin.flagRun.records(read,save);
   const timeBests=new Map();
-  function timeBest(key){
+  // Combat saves fractional seconds. Rally and elimination save integer centiseconds.
+  function timeBest(key,seconds=false){
     const t=Number(read(key));
-    return Math.min(timeBests.get(key)||Infinity,Number.isSafeInteger(t)&&t>0?t:Infinity);
+    return Math.min(timeBests.get(key)||Infinity,(seconds?Number.isFinite(t):Number.isSafeInteger(t))&&t>0&&t<1e9?t:Infinity);
   }
   const pointBests=new Map();
   function pointBest(key){
     const stored=Number(read(key));
-    return Math.max(pointBests.get(key)||0,Number.isSafeInteger(stored)?stored:0);
+    return Math.max(pointBests.get(key)||0,Number.isSafeInteger(stored)&&stored>0?stored:0);
   }
   const number=(key,limit)=>clamp(parseInt(read(key))||0,0,limit-1);
   function format(t) {
@@ -43,6 +51,7 @@
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let route=number('route',routes.length),model=number('car',garage.length);
+  const briefing=Ruin.briefing();
   Ruin.soundcheck(audio);
   let sound=read('sound')!=='off',far=read('far')==='true';
   let level=read('class')===null?1:number('class',Ruin.classes.length);
@@ -92,7 +101,7 @@
     txt('levelName',Ruin.classes[level].name);
     const file=book.load(level);
     txt('careerBest',file.arrests+' / 5  ·  K');
-    const patrol=Number(read('patrol.'+level));
+    const patrol=pointBest('patrol.'+level);
     txt('patrolBest',patrol>0?'Best '+patrol.toLocaleString('en-US')+' · V':'5 cases · V');
     const points=pointBest(Ruin.courier.key(route,model,level));
     txt('courierBest',(points?points.toLocaleString('en-US')+' pts':'3 drops')+' · N');
@@ -106,9 +115,9 @@
     txt('relayBest',(relay?relay.toLocaleString('en-US')+' pts':Ruin.relay.size(route)+' cars')+' · R');
     const trace=trials.best(route,model);
     txt('flagBest',(trace?'Best '+format(Ruin.flagRun.total(trace)):'Time trial')+' · T');
-    const pb=Number(read(recordKey(false)));
-    const raidPB=Number(read(recordKey(true)));
-    txt('best',[pb>0?'Best '+format(pb):'',raidPB>0?'Raid '+format(raidPB):''].filter(Boolean).join('   ·   '));
+    const pb=timeBest(recordKey(false),true);
+    const raidPB=timeBest(recordKey(true),true);
+    txt('best',[Number.isFinite(pb)?'Best '+format(pb):'',Number.isFinite(raidPB)?'Raid '+format(raidPB):''].filter(Boolean).join('   ·   '));
     save('route',route);save('car',model);
     g=create(route,model,level);dirty=true;refreshSound();
   }
@@ -264,14 +273,17 @@
     depot.settle(g);transition('run');hud();
   }
   function menu() {
-    transition('menu');scene.clear();select(route,model);
+    transition('menu');scene.clear();select(route,model);briefing.restore();
     $('world').setAttribute('aria-label','3D combat race');
   }
   function panel(kind) {
     const help=kind==='help',end=kind==='end',haul=kind==='haul',r=g.raid;
     if(!help)mode=kind;
     release();
-    $('instructions').hidden=!help;$('results').hidden=!end&&!haul;
+    briefing.show(g,help,kind==='paused');
+    $('sessionOnly').hidden=!sessionOnly;
+    $('driving').open=false;
+    $('results').hidden=!end&&!haul;
     $('secondary').hidden=help||haul;
     $('close').hidden=end||haul;
     $('camera').hidden=end||!!r;$('mute').hidden=end;
@@ -368,7 +380,8 @@
       audio.play(failed?'escape':'clear');
     }
     $('audioPrefs').hidden=!help&&kind!=='paused';
-    $('panel').showModal();$('action').focus({preventScroll:true});$('panel').scrollTop=0;
+    $('panel').showModal();$('action').focus({preventScroll:true});
+    $('panelBody').scrollTop=0;
   }
   function pause(){if(mode==='run') panel('paused');}
   function close(){
@@ -396,8 +409,8 @@
   }
   function patrolResults(){
     const q=g.pursuit,key='patrol.'+level;
-    const record=q.phase==='won' && q.score>Number(read(key)||0);
-    if(record)save(key,q.score);
+    const record=q.phase==='won' && q.score>pointBest(key);
+    if(record){pointBests.set(key,q.score);save(key,q.score);}
     const list=$('results');
     list.replaceChildren();
     for(const line of [
@@ -533,9 +546,9 @@
     if(g.trial)return trialResults();
     if(g.casework)return careerResults();
     if(g.pursuit)return patrolResults();
-    const p=g.cars[0],key=recordKey(g.raidUsed),best=Number(read(key));
-    const record=!best || p.finished<best;
-    if(record) save(key,p.finished);
+    const p=g.cars[0],key=recordKey(g.raidUsed),best=timeBest(key,true);
+    const record=p.finished<best;
+    if(record){timeBests.set(key,p.finished);save(key,p.finished);}
     const list=$('results');list.replaceChildren();
     const summary=document.createElement('p');
     summary.textContent=g.rules.name+' · '+(g.raidUsed?'Raid run · ':'')+(record?'Personal best · ':'')+format(p.finished)+'  ·  '+g.kills+' disabled  ·  '+g.supplies+' supplies  ·  '+g.wrecks+(g.wrecks===1?' wreck':' wrecks');
@@ -612,11 +625,15 @@
       e.preventDefault();
     }
     if(e.repeat && !keys.has(k))return;
+    if(e.target.tagName==='SELECT' && $('panel').open)return;
     if(!e.repeat && k==='KeyM')toggleSound();
     if(!e.repeat && k==='KeyF')fullscreen();
     if($('casebook').open)return bureau.keyboard(e);
     if($('panel').open) {
-      if(!e.repeat && k==='KeyP' && mode==='paused') close();
+      if(!e.repeat && k==='KeyP' && mode==='paused')close();
+      if(e.target.tagName==='BUTTON' && (k==='ArrowLeft'||k==='ArrowRight')){
+        e.preventDefault();if(!e.repeat)panelMove(k==='ArrowLeft'?-1:1);
+      }
       return;
     }
     if(mode==='menu'){
@@ -687,6 +704,11 @@
     if(action && ![...touches.values()].includes(action))
       document.querySelector('[data-drive="'+action+'"]')?.classList.remove('pressed');
   };
+  function panelMove(direction){
+    const actions=[$('action'),...$('secondary').querySelectorAll('button')].filter(b=>b.offsetWidth);
+    const at=actions.indexOf(document.activeElement);
+    actions[at<0?0:(at+direction+actions.length)%actions.length]?.focus({preventScroll:true});
+  }
   function controls(){
     let pad;
     try {pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected && p.mapping==='standard');}
@@ -699,8 +721,13 @@
     if($('casebook').open){
       bureau.pad(tap);
     }else if($('panel').open){
-      if(tap(0)||tap(9)) $('action').click();
+      if(tap(9))$('action').click();
       else if(tap(1))close();
+      else if(tap(14)||tap(15))panelMove(tap(14)?-1:1);
+      else if(tap(0)){
+        const focused=document.activeElement;
+        (focused.closest('#secondary')?focused:$('action')).click();
+      }
     }else if(mode==='menu'){
       if(tap(5))difficulty();
       else if(tap(4))start(true);
@@ -894,7 +921,7 @@
     meter('bendBar',!n?1:before?1-metres/216:out?metres/(n.exit-n.b):metres/(n.b-n.a));
     txt('driftScore',q.score.toLocaleString('en-US'));
     txt('driftChain',q.streak+' linked');txt('driftFactor','×'+factor);
-    meter('linkBar',q.qualified?1:q.chainTime/q.rule.window);
+    meter('driftBar',q.qualified?1:q.chainTime/q.rule.window);
     txt('slipAngle',q.spin?'—':Math.round(angle)+'°');
     txt('slipStatus',fault?'Recover':q.valid && angle>=28 && angle<=36?'Peak':'Aim 32°');
     $('slipDial').style.setProperty('--angle',100*clamp(angle/54)+'%');
@@ -1043,6 +1070,8 @@
     txt('count',g.clock<0?Math.ceil(-g.clock):g.clock<.68?'GO':'');
     txt('notice',g.noticeTime>0?g.notice:p.down?'Rebooting':p.shield?'Shield active':Math.abs(p.x)>8.1?'Loose shoulder':'');
     $('hint').hidden=g.clock>4;
+    if(g.clock<=4)txt('hint',gamepad?'RT  Drive  ·  LT  Brake  ·  A  Fire  ·  RB  Swap  ·  B  Launch  ·  X  Nitro':
+      'W / ↑  Accelerate  ·  A D  Steer  ·  Space  Fire  ·  1–4  Select  ·  E  Launch  ·  Shift  Nitro');
     $('danger').style.opacity=g.damage*1.7;
     meter('completed',p.s/g.end);
     for(const c of g.cars) $('dot'+c.id).style.left=clamp(c.s/g.end)*100+'%';

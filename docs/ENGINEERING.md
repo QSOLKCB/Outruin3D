@@ -338,6 +338,14 @@ The [armoury suite](../tests/armoury.test.js) checks reloads and ammunition, swi
 
 The [audio browser check](../tests/audio_browser.py) exercises real Web Audio and workers with sound enabled. It checks cold preview cancellation, a speech export, both tracker exports, sample rates, synchronised starts, Pursuit radio, mute and resume.
 
+### Release checks
+
+[The static checks](../tests/release.test.js) fail on duplicate HUD IDs, missing local scripts, broken labels or SVG references, and a Demolab payload that differs from its pinned digest. Each scoring mode owns its meters. For example, Drift uses `driftBar` while Relay uses `linkBar`. The two timers have different qualification and reset rules.
+
+[The release browser pass](../tests/release_browser.py) checks the garage with saved times, all nine driving and raid HUDs, and pause actions at 25 viewport sizes. It then denies browser storage, navigates the pause actions with a simulated standard controller, opens the ten guide entries, runs a complete five-case patrol and finishes a combat race. The pilot reads the current state and drives through the gamepad interface. Only drawing is skipped during the fast replay. Best times for road races retain their existing seconds format, and the newer time trials retain their own record formats.
+
+[The package builder](../tools/package.py) follows local HTML asset references and includes the licence, both notices and a short play guide. It fixes timestamps, permissions and member order, and prints a SHA-256 checksum. Repeat with the same checkout, Python and zlib versions to compare two archives. To test the actual packaged game, extract the archive and pass the absolute file URL of its `Outruin3D/index.html` to the release, audio and main browser checks. Keep the source archive with the corresponding commit available for developers.
+
 ### Optional browser pass
 
 The browser tests use Playwright 1.62.0 and Chromium. Set `CHROMIUM` to an installed executable or use the Playwright browser cache. The first command tests the file URL. The second accepts a server already serving the checkout’s parent directory.
@@ -346,6 +354,7 @@ The browser tests use Playwright 1.62.0 and Chromium. Set `CHROMIUM` to an insta
 uv run --no-project --with playwright==1.62.0 python tests/browser.py
 uv run --no-project --with playwright==1.62.0 python tests/browser.py http://127.0.0.1:8000/Outruin3D/
 uv run --no-project --with playwright==1.62.0 python tests/audio_browser.py
+uv run --no-project --with playwright==1.62.0 python tests/release_browser.py
 ```
 
 On 26 December 2026, headless Chromium 151.0.7922.34 passed both paths. The checks use a controlled animation clock, Chromium’s software WebGL implementation for the keyboard pass and disabled WebGL for the touch and full-race pass. Both paths exercised route and vehicle selection, controls, pause, camera switching, restart and return to menu. Both also exercised a pre-race forfeit and a successful extraction through the player controls, including simultaneous left Ctrl aiming, movement and fire, switching through all four weapons, reloading and transfer of armour to the grid. The WebGL pass checked that a real mouse capture click leaves the magazine full, tested wheel selection, and launched a seeker during a held mouse burst. Both paths checked class selection and all four vehicle weapon slots. The software pass also exercised simultaneous touch inputs, the Swap button, the mid-race stop and return, simulated gamepad buttons, a complete Cinder Pass race, next route and separate best times after changing difficulty and reloading.
