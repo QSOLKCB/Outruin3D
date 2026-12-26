@@ -13,6 +13,7 @@
   <script defer src="src/courier.js"></script>
   <script defer src="src/flag-run.js"></script>
   <script defer src="src/pursuit.js"></script>
+  <script defer src="src/career.js"></script>
   <script defer src="src/render.js"></script>
   <script defer src="src/software.js"></script>
   <script defer src="src/car.js"></script>
@@ -31,6 +32,8 @@
   <script defer src="src/rally-view.js"></script>
   <script defer src="src/relay-view.js"></script>
   <script defer src="src/courier-view.js"></script>
+  <script defer src="src/career-view.js"></script>
+  <script defer src="src/casebook.js"></script>
   <script defer src="src/view.js"></script>
   <script defer src="src/synth.js"></script>
   <script defer src="src/radio-lines.js"></script>
@@ -40,6 +43,7 @@
 </head>
 <body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="badge" viewBox="0 0 24 24"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z M7 10l5-3 5 3M7 15l5-3 5 3"/></symbol>
   <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
   <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/></symbol>
   <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
@@ -92,6 +96,7 @@
         <button id="start" class="primary">Start race <svg><use href="#arrow"/></svg></button>
         <button id="raidStart"><svg><use href="#cross"/></svg> Raid &amp; race <small>FPS · Q</small></button>
         <button id="pursuitStart" title="Weaponless pursuit · Five cases (V)"><svg><use href="#beacon"/></svg> Pursuit <small id="patrolBest">5 cases · V</small></button>
+        <button id="careerStart" title="Pursuit · Police career (K)"><svg><use href="#badge"/></svg> Police career <small id="careerBest"></small></button>
         <button id="flagStart" title="Solo time trial · T"><svg><use href="#flags"/></svg> Flag Run <small id="flagBest"></small></button>
         <button id="courierStart" title="Midnight Courier · Three timed deliveries (N)"><svg><use href="#parcel"/></svg> Midnight Courier <small id="courierBest"></small></button>
         <button id="relayStart" title="Slipstream Relay · Draft and pass the convoy (R)"><svg><use href="#wind"/></svg> Slipstream Relay <small id="relayBest"></small></button>
@@ -224,6 +229,45 @@
       <button data-fps="use">Use</button><button data-fps="fire">Fire</button>
     </div>
   </section>
+  <dialog id="casebook" aria-labelledby="bureauName">
+    <div class="bureauBar">
+      <svg aria-hidden="true"><use href="#badge"/></svg>
+      <div><span class="tiny" id="division"></span><h2 id="bureauName">Police career</h2></div>
+      <div class="service"><b id="rankName"></b><span id="serviceTotal"></span></div>
+      <button id="leaveBook" aria-label="Back to garage"><svg><use href="#exit"/></svg></button>
+    </div>
+    <div id="serviceMeter" aria-hidden="true"></div>
+    <div class="files">
+      <section class="wanted">
+        <div class="fileHead">
+          <button data-file="-1" aria-label="Previous suspect"><svg class="back"><use href="#next"/></svg></button>
+          <div><span class="tiny" id="fileNo"></span><h3 id="alias"></h3></div>
+          <button data-file="1" aria-label="Next suspect"><svg><use href="#next"/></svg></button>
+        </div>
+        <div class="vehicleShot"><canvas width="750" height="258" id="suspectPhoto"></canvas><b id="plate"></b><i id="statusStamp"></i></div>
+        <div class="fileInfo"><b id="wantedName"></b><span id="wantedCar"></span></div>
+      </section>
+      <section class="fleet">
+        <div class="fileHead">
+          <button data-unit="-1" aria-label="Previous patrol car"><svg class="back"><use href="#next"/></svg></button>
+          <div><span class="tiny" id="fleetNo"></span><h3 id="unitName"></h3></div>
+          <button data-unit="1" aria-label="Next patrol car"><svg><use href="#next"/></svg></button>
+        </div>
+        <div class="vehicleShot"><canvas width="750" height="258" id="unitPhoto"></canvas><i id="fleetStamp"></i></div>
+        <div class="fileInfo"><b id="unitSpecs"></b><span id="nextUnit"></span></div>
+      </section>
+    </div>
+    <div id="evidence" aria-label="Investigation stages">
+      <button data-part="0">1 · Trace <small></small></button>
+      <button data-part="1">2 · Shadow <small></small></button>
+      <button data-part="2">3 · Arrest <small></small></button>
+    </div>
+    <div class="brief" aria-live="polite">
+      <div><b id="assignment"></b><p id="intel"></p><p id="assignmentGoal"></p></div>
+      <button id="deploy" class="primary"></button>
+    </div>
+    <div id="bookKeys"></div>
+  </dialog>
   <dialog id="panel" aria-labelledby="heading">
     <div class="eyebrow"><i></i><span id="panelLabel"></span></div>
     <button id="close" aria-label="Close"><svg><use href="#exit"/></svg></button>
@@ -241,6 +285,7 @@
       <p><b>Slipstream Relay · R / pad LT</b> starts behind a rolling convoy. Clear the leader before time runs out. Accelerate in the blue wake to turn it mint and earn boost. Pull alongside, then hold Shift, pad X or Boost with at least 20% charge. Purple marks the following car. Clear each car completely to score once. Keep passing before the chain expires. Contact breaks it.</p>
       <p><b>Midnight Courier · N / pad B</b> gives you three fragile cases. Get to each named bay before its timer expires. Follow the turquoise marker, brake to 60 km/h or slower and stay in the marked lane for 0.6 seconds to unload. A stop inside the bay works too. Impacts, loose shoulders and prolonged hard turns damage cargo. Ease off when the load gauge turns amber. Deliver all three for a best score. Retry a failed stop from the previous delivery.</p>
       <p><b>Flag Run · T / pad Y</b> starts a solo time trial on the selected route. Steer the whole car through each pair of pennants. A miss adds two seconds. Walls and tyre stacks cut your speed. The white pointer shows your car. Steer into the opening and avoid striped sections on the bar. Beat your adjusted best for this car and course to save a new ghost. Press G or pad X during a run to hide or show it. Touch drivers can use the pause menu.</p>
+      <p><b>Police career · K / pad L3</b> opens five wanted files. Pick a suspect with left or right, a unit with up or down and a stage with 1–3 or LB / RB. Deploy with Enter or pad A. Collect scanner hits, follow the suspect inside the marked range, then make an arrest. Falling too close for two seconds or passing the suspect blows your cover. Each arrest promotes you and opens another patrol car. Completed stages save automatically for each difficulty.</p>
       <p><b>Pursuit · V / pad X</b> starts a five-case patrol in the selected car. Catch the marked car, then bump its rear repeatedly to stop it. The clock resets and the siren fades in inside 150 m. Watch the mirror if you overshoot. Follow the blue arrows through roadblocks for 350 points. Hitting a barrier costs 8 armour. Backup units work the shoulder and slow the suspect when close. Follow the amber marker with your blue marker. Tap Shift, X or Turbo for a three-second burst. You get three per case. Avoid traffic to protect your armour and increase your score multiplier.</p>
       <p>Tour is the relaxed class. Rival and Redline add faster opponents and slalom gates. Steer through the green opening for 17% nitro. Hitting the striped panels slows you down and jams weapons. Release boost to recharge or draft behind a rival.</p>
       <p>Tap E once per shot. <b>1</b> Seeker tracks a target. <b>2</b> EMP jams nearby rivals and clears shots within 38 m for 30% nitro. <b>3</b> Mine catches pursuers. <b>4</b> Coil pierces cars in your lane up to 155 m.</p>

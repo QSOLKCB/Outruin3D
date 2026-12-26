@@ -2,7 +2,16 @@
 
 [Play the current release](https://qsolkcb.github.io/Outruin3D/) · [Player guide](README.md) · [Engineering notes](docs/ENGINEERING.md)
 
-The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases, three solo time trials, nine night deliveries, three convoy relays and three night rally stages. Each mode works offline.
+The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases, a 15-stage police career, three solo time trials, nine night deliveries, three convoy relays and three night rally stages. Each mode works offline.
+
+## Implemented · Pursuit career
+
+[Police career](README.md#police-career) opens with **K**. Follow a stolen tag through five linked investigations. The original Pursuit shift keeps its **V** shortcut and leaderboard.
+
+- Trace the getaway route, shadow the suspect and execute a rolling stop. Each completed stage is a checkpoint.
+- Inspect wanted vehicles and police equipment in the casebook. Arresting a suspect raises your rank and unlocks a patrol build.
+- Replay completed stages for better scores. Each difficulty keeps its own progress and choice of unit.
+- The [engineering notes](docs/ENGINEERING.md#police-career) cover scanner crossings, surveillance distance, saves and browser replays.
 
 ## Implemented · Blackout Rally
 

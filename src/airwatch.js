@@ -96,11 +96,12 @@
     const frame=axes(Math.atan(tangent(r,at))-side*(.94+.22*wave),-.092,.088*wave);
     const origin=loc(pos,frame,0,-1.28,1.74);
     // Search the lane ahead, pick out the escape route, then lock on.
-    const gap=t.s-p.s,lock=clamp((102-gap)/44)*clamp((gap+3)/7);
+    const c=g.casework,target=t||c.gates[Math.min(c.cursor,c.gates.length-1)];
+    const gap=target.s-p.s,lock=clamp((102-gap)/44)*clamp((gap+3)/7);
     const block=Ruin.pursuit.nextBlock(q);
     const guide=block?clamp((104-(block.s-p.s))/49)*clamp((block.s-p.s)/15):0;
-    const s=mix(mix(p.s+24+wave*8,t.s,lock),block?.s??p.s,guide);
-    const x=mix(mix(wave*4.2,t.x,lock),(block?.side??1)*3.15,guide);
+    const s=mix(mix(p.s+24+wave*8,target.s,lock),block?.s??p.s,guide);
+    const x=mix(mix(wave*4.2,target.x,lock),(block?.side??1)*3.15,guide);
     const spot=[centre(r,s)+x,height(r,s),s],delta=sub(spot,origin);
     const z=unit(delta),a=unit(cross([0,1,0],z)),b=cross(z,a);
     const radius=3.35+Math.min(1.2,Math.abs(delta[2])*.03);

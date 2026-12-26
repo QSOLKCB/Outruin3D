@@ -149,6 +149,11 @@
       if(c.patrol){
         const kit=memo('kit'+model,()=>Ruin.patrol.patrolKit(model));
         renderer.draw(memo('kit'+model+'/'+wear,()=>Ruin.patrol.crumple(kit,wear)),at,basis);
+        if(c.unit!==undefined){
+          const gear=memo('unit/'+c.unit,()=>Ruin.careerView.equipment(c.unit));
+          const damaged=memo('unit/'+c.unit+'/'+wear,()=>Ruin.patrol.crumple(gear,wear));
+          renderer.draw(damaged,at,basis);
+        }
         if(wear>=3)smoke(c,wear*.16,1.32,1.03);
         for(const d of [-1,1]){
           const pos=point(d*.524,Ruin.patrol.roof(model)+.167,-.11);
@@ -308,7 +313,7 @@
     }
 
     function rearView(g,time,section,lighting){
-      const [p,t]=g.cars,q=g.pursuit,gap=p.s-t.s;
+      const [p,t]=g.cars,q=g.pursuit,gap=t?p.s-t.s:0;
       rear.classList.toggle('behind',gap>0);
       const box=rear.getBoundingClientRect();
       if(!box.width||!box.height)return;
@@ -431,11 +436,11 @@
         a.bank=follow(a.bank,player.steer*player.v*.00041,5);
         const distance=7.05+a.high*3.5+a.speed*.009+a.pack*.35;
         // Leave sight of the nearest obstacle above the spoiler in solo runs.
-        const raise=(rally?3.48:courier?3.94:g.relay?3.67:g.trial?3.54:2.88)+a.high*1.88+a.pack*.22+a.lift*1.16;
+        const raise=(g.casework?.stage===0?3.46:rally?3.48:courier?3.94:g.relay?3.67:g.trial?3.54:2.88)+a.high*1.88+a.pack*.22+a.lift*1.16;
         const eye=add(world(x,s,raise),[-distance*Math.sin(a.yaw),0,-distance*Math.cos(a.yaw)]);
         eye[1]-=distance*Math.cos(a.yaw)*slope(r,s);
         const shake=g.damage*Math.sin(time*96)*.039;
-        const pitch=(q?-.089:rally?-.16:courier?-.205:g.relay?-.18:g.trial?-.18:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
+        const pitch=(g.casework?.stage===0?-.15:q?-.089:rally?-.16:courier?-.205:g.relay?-.18:g.trial?-.18:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
         cam={eye,basis:axes(a.yaw+travel*.029,pitch,a.bank+shake),
           f:((q?1.59:1.69)-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
       }
@@ -462,6 +467,7 @@
           if(!a) halo(project(v),2.45,({ammo:'#ff831a',boost:'#00f5ff',repair:'#aaff00'})[o.type],.38);
         }
         if(q){traffic(q,s);support(g);}
+        if(g.casework?.stage===0)Ruin.careerView.gates(g,renderer,world,memo,(v,...args)=>halo(project(v),...args));
         if(courier)traffic(courier,s);
         for(const c of [...g.cars].sort((a,b)=>b.s-a.s)){
           if(c.s<s-3 || c.s>s+215 || (c.id && c.place))continue;
@@ -517,7 +523,7 @@
         if(q){
           aircraft(flight,g.clock);
           if(q.index===4 && !reduced.matches)rain(time);
-          marker(q,g.cars[1]);
+          if(g.cars[1])marker(q,g.cars[1]);
         }
       }
       renderer.end?.();

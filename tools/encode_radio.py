@@ -41,6 +41,15 @@ for severity in ('Easy', 'Medium', 'Hard'):
             LINES[key] = ('Co-driver', caption)
 LINES['homeStraight'] = ('Co-driver', 'Straight to the finish.')
 
+LINES.update({
+    'traceStart': ('Dispatch', 'Trace the signal. Scan the gates.'),
+    'copied': ('Patrol', 'Signal copied.'),
+    'missed': ('Air One', 'Missed one. Keep moving.'),
+    'tailStart': ('Dispatch', 'Follow the target. Keep back.'),
+    'tracking': ('Air One', 'Tracking now.'),
+    'backOff': ('Air One', 'Too close. Back off.'),
+})
+
 RATE, HOP, ORDER = 8000, 120, 10
 
 def speech(speaker, text):
