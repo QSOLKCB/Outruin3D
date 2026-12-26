@@ -5,10 +5,10 @@ Ruin.software = canvas => {
   const {axes,palettes,rgb,unit,sub,clamp}=Ruin;
   const ctx=canvas.getContext('2d',{alpha:false});
   const identity=axes(),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-  let image,pixels,z,w,h,f,eye,view,fog,sun,night,origin;
+  let image,pixels,z,w,h,f,eye,view,fog,sun,night,origin,midnight;
   const pack=(r,g,b)=>0xff000000|(Math.min(255,b)<<16)|(Math.min(255,g)<<8)|Math.min(255,r);
   function begin(cam,route,time,foreground=false,flare,vehicle,patrol=null,rect=null) {
-    origin=rect;
+    origin=rect;midnight=!!patrol?.headlights;
     w=rect?.w??canvas.width;h=rect?.h??canvas.height;f=cam.f*h/2;eye=cam.eye;view=cam.basis;
     if(!image || image.width!==w || image.height!==h) {
       image=ctx.createImageData(w,h);pixels=new Uint32Array(image.data.buffer);
@@ -100,7 +100,8 @@ Ruin.software = canvas => {
       const up=side*(x*vertical[0]+y*vertical[1]+k*vertical[2]);
       const shade=mat===12?.65+.21*up+.41*diff:mat===3||mat===4||mat===8||mat===11?1:(.57+.26*up+.65*diff)*(1-night*.36);
       const haze=clamp((p[2]+p[5]+p[8])*.00076,0,.82);
-      const a=255*shade*(1-haze)*(1-flash),b=255*haze;
+      const dim=midnight && (mat===0||mat===5||mat===7||mat===11)?.56:1;
+      const a=255*shade*dim*(1-haze)*(1-flash),b=255*haze;
       const col=pack(data[i+6]*a+fog[0]*b+flash*255,data[i+7]*a+fog[1]*b+flash*80,data[i+8]*a+fog[2]*b);
       const alpha=mat===17?2:mat===16?-data[i+6]:mat===6?1-data[i+6]:1;
       if(Math.min(p[2],p[5],p[8])<.15)clip(p,col,alpha);

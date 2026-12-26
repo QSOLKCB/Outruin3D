@@ -2,7 +2,16 @@
 
 [Play the current release](https://qsolkcb.github.io/Outruin3D/) · [Player guide](README.md) · [Engineering notes](docs/ENGINEERING.md)
 
-The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases and three solo time trials. Each mode works offline.
+The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases, three solo time trials and nine night deliveries. Each mode works offline.
+
+## Implemented · Midnight Courier
+
+[Midnight Courier](README.md#midnight-courier) opens with **N** in the garage. Take fragile cases through Cinder Pass, Breaker Bay or Neon Divide after dark. Each route has three named destinations, civilian traffic and timed handoffs.
+
+- Moving headlights, reflective studs and turquoise loading lanes guide the approach.
+- Impacts, sustained lateral load and rough shoulders damage the remaining freight. The lower-left display shows condition and warns when cornering too hard.
+- Retry the current delivery from the previous handoff. Complete a shift to record a best score for the chosen route, car and difficulty.
+- The [engineering notes](docs/ENGINEERING.md#midnight-courier) cover the lighting, damage model and scripted checks.
 
 ## Implemented · Single Car Time Trial — Flag Run
 
@@ -19,7 +28,6 @@ The arcade reference is the flag threading and obstacle avoidance in *Buggy Boy*
 
 | Proposal | Driving challenge | First experiment |
 | --- | --- | --- |
-| **Midnight Courier** | Deliver fragile cargo before sunrise. Fast corners save time but hard impacts ruin the load. | Pair a delivery clock with a cargo meter driven by collision impulse and sustained lateral load. |
 | **Slipstream Relay** | Leapfrog a convoy using only the boost earned in its wake. | Chain clean passes on one traffic seed. Show how much charge the next draft can provide. |
 | **Blackout Rally** | Navigate a night stage by headlights, reflective boards and short co-driver calls. | Reuse the searchlight shading and radio captions for one foggy forest descent. |
 | **Switchback Drift** | Link marked corners while balancing slip angle, entry speed and a clean exit. | Test whether the tyre-grip model rewards controlled slides and rejects stationary spins. |

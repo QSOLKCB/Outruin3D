@@ -13,7 +13,7 @@
         const h=radius*(.083+.046*Math.sin(a*14+j)+.036*Math.cos(a*27-6*j)+.042*rng()+.043*Math.sin(a*7+j*3));
         const p=[x,route===1 && x>0?h*.15:h,z],q=[x,-80,z];
         if(last) {
-          const tint=caseIndex===2?0x244753:caseIndex===4?0x2f455b:[0x844145,0x48677a,0x34315c][route];
+          const tint=caseIndex>=5?0x151b3a:caseIndex===2?0x244753:caseIndex===4?0x2f455b:[0x844145,0x48677a,0x34315c][route];
           const col=mul(rgb(tint),1.12-.20*j);
           quad(last[0],p,q,last[1],col,3);
           tri(last[0],p,[x-16,-8,z-7],mul(col,.84+rng()*.24),3);
@@ -35,7 +35,7 @@
   function road(r,route,index,low=false,caseIndex=-1) {
     const {tri,quad,box,tube,finish}=mesh();
     const start=index*96, rng=random(r.seed+index*7919), night=route===2, bay=route===1;
-    const forest=caseIndex===2;
+    const forest=caseIndex===2,courier=caseIndex>=5;
     const terrain=(x,s)=>forest?verge(1,-Math.abs(x),s):verge(route,x,s);
     const pt=(x,s,h=0)=>[centre(r,s)+x,height(r,s)+h,s];
     const ground=night?0x4c415e:bay?0xa39c70:0xca8553;
@@ -121,7 +121,7 @@
     }
     for(let a=start;a<start+96;a+=6) {
       const b=a+6;
-      strip(a,b,-10.6,10.6,0,night?0x27273c:0x414248,4);
+      strip(a,b,-10.6,10.6,0,courier?0x252b40:night?0x27273c:0x414248,4);
       for(const d of [-1,1]){
         const sea=bay && d>0;
         const steps=sea?[10.6,13,18,245]:[10.6,12,15,19,25,32,46,65,96,152,245];
@@ -141,6 +141,17 @@
         strip(a,b,8*d,8.18*d,.012,0xffffff);
         strip(a,b,8.43*d,9.18*d,.015,a%12===0?night?0x993c70:0xc03621:0xeee5d0);
         strip(a,b,9.45*d,10.7*d,.011,0x524c4c,6);
+        if(courier){
+          // Reflective cats' eyes trace both shoulders, even on the CPU.
+          pole(8.3*d,a,.058,.17,.07,.32,d<0?0xffb551:0x9eeeff,3);
+          if(!night && a%24===0){
+            const glow=d<0?0xffb25c:0x86dfff;
+            pole(10.69*d,a,3.4,.16,6.8,.19,0x283448);
+            pole(9.42*d,a,6.81,2.69,.17,.24,0x353744);
+            pole(8.46*d,a,6.67,1.13,.15,.48,glow,3);
+            pole(10.58*d,a,1.44,.24,.37,.23,glow,3);
+          }
+        }
         const x=10.41*d;
         strip(a,b,x,x,.334,0x5b6068,0,.762);
         strip(a,b,x-d*.115,x+d*.117,.772,0x97999b,10);
@@ -252,7 +263,7 @@
     // Pursuits can run past the normal finish and have no chequered flag.
     const finishAt=caseIndex<0?r.km*1000:Infinity;
     const gate=finishAt>=start && finishAt<start+96 ? finishAt : index%5===0?start+68:null;
-    if(gate!==null && gate<=finishAt) {
+    if(!courier && gate!==null && gate<=finishAt) {
       const last=gate===finishAt;
       for(const side of [-1,1]) {
         pole(10.8*side,gate,3.65,.52,7.36,.63,0x343840);

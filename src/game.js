@@ -6,6 +6,11 @@
   const read=key=>{try{return localStorage.getItem('outruin3d.'+key);}catch{return null;}};
   const save=(key,v)=>{try{localStorage.setItem('outruin3d.'+key,String(v));}catch{/* Storage is optional. */}};
   const trials=Ruin.flagRun.records(read,save);
+  const courierBests=new Map();
+  function courierBest(key){
+    const stored=Number(read(key));
+    return Math.max(courierBests.get(key)||0,Number.isSafeInteger(stored)?stored:0);
+  }
   const number=(key,limit)=>clamp(parseInt(read(key))||0,0,limit-1);
   function format(t) {
     const cs=Math.round(t*100);
@@ -78,6 +83,8 @@
     txt('levelName',Ruin.classes[level].name);
     const patrol=Number(read('patrol.'+level));
     txt('patrolBest',patrol>0?'Best '+patrol.toLocaleString('en-US')+' · V':'5 cases · V');
+    const points=courierBest(Ruin.courier.key(route,model,level));
+    txt('courierBest',(points?points.toLocaleString('en-US')+' pts':'3 drops')+' · N');
     const trace=trials.best(route,model);
     txt('flagBest',(trace?'Best '+format(Ruin.flagRun.total(trace)):'Time trial')+' · T');
     const pb=Number(read(recordKey(false)));
@@ -119,7 +126,16 @@
     $('patrolHud').hidden=!patrol;
     $('hud').classList.toggle('trial',!!g.trial);
     $('flagHud').hidden=!g.trial;
+    $('hud').classList.toggle('solo',!!(g.trial||g.courier));
+    $('courierHud').hidden=!g.courier;
+    $('notice').classList.remove('fault');
     $('notice').classList.remove('opening');
+    if(g.courier){
+      $('world').setAttribute('aria-label','Midnight Courier timed deliveries');
+      $('stop').hidden=$('gateGuide').hidden=true;
+      courierHud();
+      return;
+    }
     if(g.trial){
       $('world').setAttribute('aria-label','Flag Run solo time trial');
       $('stop').hidden=$('gateGuide').hidden=true;
@@ -157,6 +173,7 @@
     run.trial.hideGhost=!$('showTrace').checked;
     start(false,run);
   }
+  function startCourier(){start(false,Ruin.courier.start(route,model,level));}
   function startPatrol(){start(false,Ruin.pursuit.start(model,level));}
   function stop() {
     if(mode!=='run'||!depot.available(g)||!depot.enter(g))return;
@@ -215,6 +232,15 @@
       txt('retry','Restart trial');
     }
     if(!end || !g.pursuit)$('retry').hidden=!!(end&&g.trial);
+    if(g.courier && !help){
+      const q=g.courier,won=q.phase==='delivered';
+      txt('panelLabel','Midnight Courier · '+g.r.name);
+      txt('heading',end?(won?'Manifest complete':q.reason):'Courier paused');
+      txt('action',end?(won?'New shift':'Retry drop'):'Resume');
+      txt('retry',end?'Restart shift':'Restart drop');
+      txt('quit',end?'Garage':'End shift');
+      $('retry').hidden=end&&(won||!q.checkpoint);
+    }
     audio.silence();
     $('audioPrefs').hidden=!help&&kind!=='paused';
     $('panel').showModal();$('action').focus({preventScroll:true});$('panel').scrollTop=0;
@@ -266,7 +292,35 @@
     }
     panel('end');
   }
+  function courierResults(){
+    const q=g.courier,key=Ruin.courier.key(g.route,g.model,g.level);
+    const record=q.phase==='delivered'&&q.score>courierBest(key);
+    if(record){courierBests.set(key,q.score);save(key,q.score);}
+    const list=$('results');
+    list.replaceChildren();
+    const rows=[
+      [g.rules.name+' · '+garage[g.model].name,q.receipts.length+' / 3 delivered'],
+      ...q.receipts.map(r=>[r.name,r.time.toFixed(2)+' s · '+Math.ceil(r.health)+'% · '+r.points+' pts']),
+      ['Cargo condition',Math.ceil(q.health)+'%'],
+      ['Impacts',q.crashes],
+      [record?'Personal best':'Shift score',q.score.toLocaleString('en-US')+' pts']
+    ];
+    for(const [label,value] of rows){
+      const row=document.createElement('div'),field=document.createElement('span');
+      row.className='split'+(label==='Personal best'?' green':'');
+      field.textContent=value;row.append(label,field);list.append(row);
+    }
+    if(q.phase==='failed'){
+      const tip=document.createElement('p');
+      tip.textContent=q.reason==='Missed delivery'?'Stay in the turquoise lane at 60 km/h or less for 0.6 seconds.':
+        q.reason==='Time expired'?'Watch the clock for each drop. Start braking when the guide turns amber.':
+        'Give traffic space and ease off before hard turns.';
+      list.append(tip);
+    }
+    panel('end');
+  }
   function results() {
+    if(g.courier)return courierResults();
     if(g.trial)return trialResults();
     if(g.pursuit)return patrolResults();
     const p=g.cars[0],key=recordKey(g.raidUsed),best=Number(read(key));
@@ -289,6 +343,7 @@
   }
   $('action').onclick=()=>{
     if(mode!=='end')return close();
+    if(g.courier)return g.courier.phase==='delivered'?startCourier():start(false,Ruin.courier.retry(g));
     if(g.trial)return startTrial();
     if(!g.pursuit){select(route+1,model);start();return;}
     if(g.pursuit.phase==='won')return startPatrol();
@@ -297,10 +352,12 @@
   $('panel').oncancel=e=>{e.preventDefault();close();};
   $('start').onclick=()=>start();
   $('flagStart').onclick=startTrial;
+  $('courierStart').onclick=startCourier;
   $('pursuitStart').onclick=startPatrol;
   $('raidStart').onclick=()=>start(true);
   $('stop').onclick=stop;$('pauseRaid').onclick=pause;
   $('retry').onclick=()=>{
+    if(g.courier)return mode==='end'?startCourier():start(false,Ruin.courier.retry(g));
     if(g.trial)return startTrial();
     if(g.pursuit)return start(false,Ruin.pursuit.retry(g));
     if(g.raid){g.raid.result='abort';resumeRace();}
@@ -337,6 +394,7 @@
       if(k==='Enter' && e.target.tagName!=='BUTTON') start();
       if(k==='KeyG')difficulty();
       if(k==='KeyT')startTrial();
+      if(k==='KeyN')startCourier();
       if(k==='KeyV')startPatrol();
       if(k==='KeyQ')start(true);
       if(k==='KeyH')panel('help');
@@ -349,7 +407,7 @@
       if(!g.raid && k==='KeyQ'&&!e.repeat){stop();return;}
       if(g.pursuit && !e.repeat && (k==='ShiftLeft'||k==='ShiftRight'))turboTap=true;
       if(g.trial && k==='KeyG' && !e.repeat)$('showTrace').click();
-      if(!g.raid && !g.pursuit && !g.trial && !e.repeat){
+      if(!g.raid && !g.pursuit && !g.trial && !g.courier && !e.repeat){
         if(/^Digit[1-4]$/.test(k))ordnance=Number(k[5])-1;
         if(k==='KeyR')cycle();
         if(k==='KeyE')launchTap=true;
@@ -363,13 +421,13 @@
   addEventListener('keyup',e=>keys.delete(e.code));
   $('hud').oncontextmenu=e=>e.preventDefault();
   $('hud').addEventListener('wheel',e=>{
-    if(mode!=='run'||g.raid||g.pursuit||g.trial||e.ctrlKey||!e.deltaY)return;
+    if(mode!=='run'||g.raid||g.pursuit||g.trial||g.courier||e.ctrlKey||!e.deltaY)return;
     e.preventDefault();cycle(Math.sign(e.deltaY));
   },{passive:false});
   // Mouse button chords emit one pointerdown. Listen to each mouse button
   // separately so a special can launch during a sustained gun burst.
   $('hud').onmousedown=e=>{
-    if(mode!=='run'||e.target.closest('button')||g.raid||g.pursuit||g.trial)return;
+    if(mode!=='run'||e.target.closest('button')||g.raid||g.pursuit||g.trial||g.courier)return;
     mouse=e.buttons;
     if(e.button===2)launchTap=true;
   };
@@ -408,6 +466,7 @@
       if(tap(5))difficulty();
       else if(tap(4))start(true);
       else if(tap(3))startTrial();
+      else if(tap(1))startCourier();
       else if(tap(2))startPatrol();
       else if(tap(0)||tap(9))start();
       else if(tap(14)||tap(15))choose(tap(14)?-1:1,0);
@@ -415,7 +474,7 @@
     } else {
       if(tap(9)) pause();
       else if(g.trial && tap(2))$('showTrace').click();
-      else if(!g.raid && !g.pursuit && !g.trial && tap(5))cycle();
+      else if(!g.raid && !g.pursuit && !g.trial && !g.courier && tap(5))cycle();
       else if(!g.raid && tap(4))stop();
       else if(!g.raid && tap(3))toggleCamera();
     }
@@ -503,7 +562,42 @@
     $('notice').classList.toggle('fault',!!g.noticeTime&&!!f.fault);
     $('danger').style.opacity=g.damage*1.7;
   }
+  function courierHud(){
+    const q=g.courier,p=g.cars[0],bay=Ruin.courier.destination(q)||q.stops.at(-1);
+    const remaining=bay.s-p.s,health=Math.ceil(q.health),colour=health<=30?'#ff6045':health<=60?'#ffbd55':'#52ffcf';
+    const count=q.receipts.length,guide=Ruin.courier.guide(g);
+    txt('due',q.remaining.toFixed(1)+'s');
+    txt('dropNumber','Drop 0'+Math.min(3,count+1)+' / 03');
+    $('deliveryClock').classList.toggle('critical',q.remaining<6);
+    txt('address',bay.name);
+    txt('toBay',remaining>0?Math.ceil(remaining)+' m':Math.max(0,Math.ceil(bay.end-p.s))+' m left');
+    txt('approach',guide);
+    txt('pay',q.score.toLocaleString('en-US')+' pts');
+    $('waybill').classList.toggle('brake',guide.startsWith('Brake')||guide.startsWith('Move'));
+    $('bayMark').style.left=50+5*bay.x+'%';
+    $('bayMark').style.width=(Ruin.courier.tolerance+1.15)*10+'%';
+    $('vanMark').style.left=50+5*p.x+'%';
+    meter('handoff',q.handoff/Ruin.courier.dwell);
+    txt('parcelName',q.load);txt('condition',health+'%');
+    $('cargo').style.setProperty('--health',colour);
+    $('conditionMeter').setAttribute('aria-valuenow',health);
+    meter('integrity',q.health/100);
+    const high=q.stress>.82;
+    txt('cargoNote',high?'Ease off':'Cargo condition');
+    txt('stress',q.stress.toFixed(2)+' g');
+    $('cargo').classList.toggle('strained',high);
+    meter('loadG',q.stress/1.64);
+    txt('speed',Math.round(p.v*3.6));
+    meter('boost',(p.s-q.legStart)/(bay.s-q.legStart));
+    txt('boostName','Delivered');txt('boostValue',count+' / 3');
+    txt('count',g.clock<0?Math.ceil(-g.clock):g.clock<.68?'GO':'');
+    txt('notice',g.noticeTime?g.notice:Math.abs(p.x)>8.1?'Loose shoulder':
+      g.clock<4?'Hold in bay · 60 km/h or less':'');
+    $('notice').classList.toggle('fault',!!g.noticeTime&&g.damage>0);
+    $('danger').style.opacity=g.damage*1.7;
+  }
   function hud(){
+    if(g.courier)return courierHud();
     if(g.trial)return trialHud();
     if(g.pursuit)return patrolHud();
     const p=g.cars[0];

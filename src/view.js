@@ -56,7 +56,7 @@
     let chase=null;
     const store=new Map(),chunks=new Map(), particles=[];
     const memo=(key,fn)=>{if(!store.has(key)) store.set(key,fn());return store.get(key);};
-    let cam,w,h,r,stage,player,menu,focus,inSight,red,patrol;
+    let cam,w,h,r,stage,player,menu,focus,inSight,red,patrol,courier;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const world=(x,s,y=0)=>[centre(r,s)+x,height(r,s)+y,s];
     function project(pos) {
@@ -136,6 +136,12 @@
         geo=memo(['down',model,c.paint,frame].join('/'),()=>Ruin.desync(shell(c,true,trim,0),frame));
       }
       renderer.draw(geo,at,basis,c.hit>0?.54:c.down?.18:0);
+      if(courier && !c.id){
+        const count=courier.stops.length-courier.receipts.length;
+        const warning=courier.health<30?2:courier.health<60?1:0;
+        const kit=memo('load/'+[model,count,warning].join('/'),()=>Ruin.courierView.rack(model,count,warning));
+        renderer.draw(kit,at,basis);
+      }
       if(c.patrol){
         const kit=memo('kit'+model,()=>Ruin.patrol.patrolKit(model));
         renderer.draw(memo('kit'+model+'/'+wear,()=>Ruin.patrol.crumple(kit,wear)),at,basis);
@@ -384,7 +390,8 @@
       if(g.raid){depot(g.raid,w,h);return;}
       const aspect=w/h,vertical=aspect<.93;
       stage=g.route;r=g.r;player=g.cars[0];menu=mode==='menu';
-      const q=g.pursuit,environment=q?.index??-1;
+      courier=g.courier;
+      const q=g.pursuit,environment=courier?5+stage:q?.index??-1;
       patrol=q;
       red=reduced.matches?.5:.5+.48*Math.sin(time*11);
       const gun=q?null:target(g);
@@ -419,17 +426,18 @@
         a.bank=follow(a.bank,player.steer*player.v*.00041,5);
         const distance=7.05+a.high*3.5+a.speed*.009+a.pack*.35;
         // Leave sight of the nearest obstacle above the spoiler in solo runs.
-        const raise=(g.trial?3.54:2.88)+a.high*1.88+a.pack*.22+a.lift*1.16;
+        const raise=(courier?3.94:g.trial?3.54:2.88)+a.high*1.88+a.pack*.22+a.lift*1.16;
         const eye=add(world(x,s,raise),[-distance*Math.sin(a.yaw),0,-distance*Math.cos(a.yaw)]);
         eye[1]-=distance*Math.cos(a.yaw)*slope(r,s);
         const shake=g.damage*Math.sin(time*96)*.039;
-        const pitch=(q?-.089:g.trial?-.18:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
+        const pitch=(q?-.089:courier?-.205:g.trial?-.18:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
         cam={eye,basis:axes(a.yaw+travel*.029,pitch,a.bank+shake),
           f:((q?1.59:1.69)-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
       }
       const flight=q?Ruin.airwatch.flight(g,reduced.matches):null;
       const escort=q?.units.at(-1);
-      const lighting=q?{index:environment,red,origin:flight.origin,spot:[...flight.spot,flight.radius],escort:[...world(escort.x,escort.s),1]}:null;
+      const lighting=q?{index:environment,red,origin:flight.origin,spot:[...flight.spot,flight.radius],escort:[...world(escort.x,escort.s),1]}:
+        courier?{index:environment,headlights:[tangent(r,s)+.7*player.vx/Math.max(17,player.v),slope(r,s),1]}:null;
       renderer.begin(cam,stage,time,false,pyro.light(s),[...world(x,s),player.nitro?1:player.braking?-1:0],lighting);
       const section=Math.floor(s/96);
       for(const [key,entry] of chunks) if(entry.stage!==stage || entry.environment!==environment || Math.abs(entry.i-section)>6) chunks.delete(key);
@@ -448,10 +456,12 @@
           if(!a) halo(project(v),2.45,({ammo:'#ff831a',boost:'#00f5ff',repair:'#aaff00'})[o.type],.38);
         }
         if(q){traffic(q,s);support(g);}
+        if(courier)traffic(courier,s);
         for(const c of [...g.cars].sort((a,b)=>b.s-a.s)){
           if(c.s<s-3 || c.s>s+215 || (c.id && c.place))continue;
           car(c,time,c.s-s<35);
         }
+        if(courier)Ruin.courierView.draw(g,renderer,world,memo,(v,...args)=>halo(project(v),...args));
         if(g.trial)Ruin.flagView.drawGhost(g,renderer,world,memo);
         for(const b of g.shots){
           // A rear attack is outside the chase camera until just before impact.

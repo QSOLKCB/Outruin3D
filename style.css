@@ -327,14 +327,14 @@ dialog .primary{height:54px;font-size:21px}
   .selectLine{padding:1.3vh 0;margin-bottom:1.6vh}
   #ride{gap:6px}
 }
-.trial #weapons,.trial #centre,.trial #place,.trial #hint,.trial [data-drive="fire"],.trial [data-drive="swap"],.trial [data-drive="rocket"],.trial [data-drive="boost"]{display:none}
-.trial #touch div:first-child{width:100%}
-.trial #touch [data-drive]{width:clamp(58px,14vw,108px)}
-.trial #touch [data-drive="brake"]{margin-left:auto;color:#ffcf96;border-color:currentColor;background:#4e1c0ccc}
-.trial #boost{background:var(--lime)}
-.trial #count{top:30%}
-.trial #notice{top:calc(5% + 98px)}
-.trial #notice.fault{color:#ffd67d;background:#581600e0}
+.solo #weapons,.solo #centre,.solo #place,.solo #hint,.solo [data-drive="fire"],.solo [data-drive="swap"],.solo [data-drive="rocket"],.solo [data-drive="boost"]{display:none}
+.solo #touch div:first-child{width:100%}
+.solo #touch [data-drive]{width:clamp(58px,14vw,108px)}
+.solo #touch [data-drive="brake"]{margin-left:auto;color:#ffcf96;border-color:currentColor;background:#4e1c0ccc}
+.solo #boost{background:var(--lime)}
+.solo #count{top:30%}
+.solo #notice{top:calc(5% + 98px)}
+.solo #notice.fault{color:#ffd67d;background:#581600e0}
 #flagHud{position:absolute;inset:0;pointer-events:none}
 #trialClock,#flagGuide,#splits{position:absolute;text-shadow:1px 2px 6px #000b;text-transform:uppercase}
 #trialClock{left:3.4%;top:5%}
@@ -361,16 +361,86 @@ dialog .primary{height:54px;font-size:21px}
   #trialClock{top:3%}
   #trialTime{font-size:clamp(21px,4vw,32px)}
   #trialClock .tiny,#penalty{font-size:9px;letter-spacing:.04em}
-  .trial #notice{top:calc(3% + 65px);font-size:10px;padding:4px 10px}
+  .solo #notice{top:calc(3% + 65px);font-size:10px;padding:4px 10px}
   #splits{width:clamp(145px,26%,212px);padding:6px 8px}
   #trialSplit{font-size:13px}
   .touch #splits{bottom:calc(2vh + 60px)}
 }
 @media(max-aspect-ratio:93/100){
   #flagGuide{width:65%;top:calc(3% + 62px)}
-  .trial #notice{top:calc(3% + 145px)}
+  .solo #notice{top:calc(3% + 145px)}
   #splits{width:44%}
   #trialTime{font-size:27px}
-  .trial #drive .split{font-size:9px;letter-spacing:.04em}
+  .solo #drive .split{font-size:9px;letter-spacing:.04em}
   .touch #splits{bottom:calc(max(2vh,env(safe-area-inset-bottom)) + clamp(49px,9vw,86px) + 12px)}
+}
+
+/* Midnight Courier */
+#courierStart{width:100%;margin-top:8px;border-radius:0;padding:0 8%;text-transform:uppercase;font-size:clamp(12px,1.02vw,15px);font-weight:850;letter-spacing:.055em;background:linear-gradient(110deg,#064440f5,#0d1a2bef 82%);border-color:#41ffd47d;box-shadow:inset 3px 0 #46ffcf,inset -3px 0 #37beed}
+#courierStart small{margin-left:auto;color:#9ff5ee}
+#courierStart svg{color:#57fcd2}
+#courierStart:hover,#courierStart:focus-visible{background:#046962;color:white}
+@media(min-aspect-ratio:93/100) and (min-height:681px) and (max-height:820px){
+  #launch{transform:translateY(-45%)}
+  #launch h1{margin-bottom:3vh}
+  .selectLine{padding:1.7vh 0;margin-bottom:2.25vh}
+  #modes button:not(#start){height:40px;margin-top:6px}
+}
+@media(max-height:680px),(max-aspect-ratio:93/100){
+  #modes #courierStart{grid-column:1/-1;width:100%;position:static;margin:0;padding:0 4%;justify-content:center}
+}
+@media(max-height:435px) and (min-aspect-ratio:93/100){
+  #launch h1{width:54vh}
+  #launch{transform:translateY(-42%)}
+  #modes{gap:4px}
+}
+@media(max-aspect-ratio:93/100){
+  #ride{bottom:max(38%,calc(27vh + 82px))}
+  .selectLine{bottom:25%;padding:1vh 0}
+  #modes button{height:5.9vh}
+}
+#courierHud{position:absolute;inset:0;pointer-events:none;--mint:#52ffcf;text-transform:uppercase;text-shadow:0 2px 6px #030514}
+#deliveryClock,#waybill,#cargo{position:absolute;font-weight:900}
+#deliveryClock{top:4.7%;left:3.4%;font-size:clamp(10px,1vw,15px);letter-spacing:.11em}
+#deliveryClock b{display:block;font-size:clamp(32px,4.2vw,75px);font-variant-numeric:tabular-nums;font-style:italic;letter-spacing:-.045em;line-height:1.1}
+#deliveryClock .tiny,#waybill #approach{color:var(--mint)}
+#deliveryClock.critical b{color:#ff6750}
+#waybill{left:50%;transform:translateX(-50%);top:4.7%;width:clamp(308px,31%,480px);padding:12px 20px;color:#e9fafd;background:linear-gradient(105deg,#021929ed,#081024c9);border-top:2px solid var(--mint);clip-path:polygon(0 0,100% 0,100% 85%,96% 100%,4% 100%,0 85%)}
+#waybill .split,#cargo .split{letter-spacing:.08em}
+#address,#approach{font-size:1.15em}
+#pay{color:#b5d0de}
+#waybill.brake{border-color:#ffb442}
+#waybill.brake #approach{color:#ffc36b}
+#bayLane{height:8px;background:#40576b;position:relative;margin:11px 0}
+#bayMark,#vanMark{position:absolute;transform:translateX(-50%);height:100%;background:#0c9582;border-inline:2px solid var(--mint)}
+#vanMark{height:15px;top:-4px;width:11.5%;border:2px solid #111523;background:white;clip-path:polygon(0 100%,0 40%,50% 0,100% 40%,100% 100%)}
+#handoff{height:5px;background:var(--mint);position:absolute;bottom:0;left:0;width:100%;transform-origin:left}
+#cargo{left:3.4%;bottom:6%;width:clamp(213px,21%,375px);background:linear-gradient(105deg,#041426e6,#08162691);padding:10px 15px;border-left:3px solid var(--health)}
+#cargo #condition{font-size:1.58em;font-style:italic;color:var(--health)}
+#integrity{background:var(--health)}
+#cargo #strain{height:4px;margin:6px 0 0;background:#344254}
+#loadG{background:#97dff5}
+#strain:after{content:"";position:absolute;top:-2px;left:50%;width:2px;height:8px;background:#ffbf5d}
+#cargo.strained #loadG{background:#ffaf34}
+#cargo.strained #cargoNote,#cargo.strained #stress{color:#ffc059}
+.touch #cargo{bottom:calc(max(2vh,env(safe-area-inset-bottom)) + clamp(49px,9vw,86px) + 12px)}
+@media(max-height:570px),(max-width:800px){
+  #deliveryClock{top:3%;font-size:9px}
+  #deliveryClock b{font-size:26px}
+  #waybill{top:3%;width:42%;padding:6px 10px}
+  #waybill .split,#cargo .split{font-size:9px;letter-spacing:.035em}
+  #bayLane{margin:8px 0;height:6px}
+  #vanMark{height:12px;top:-3px}
+  #cargo{width:154px;padding:5px 8px}
+  #conditionMeter{margin:5px 0}
+  .touch #cargo{bottom:calc(2vh + 58px)}
+  #hud.solo #notice{top:calc(3% + 66px);white-space:nowrap;font-size:10px}
+}
+@media(max-aspect-ratio:93/100){
+  #waybill{width:68%;top:calc(3% + 60px)}
+  #cargo{width:46%}
+  #cargo .split{font-size:clamp(8px,2.2vw,12px)}
+  #cargo .split:last-of-type{letter-spacing:0}
+  .touch #cargo{bottom:calc(max(2vh,env(safe-area-inset-bottom)) + clamp(49px,9vw,86px) + 12px)}
+  #hud.solo #notice{top:calc(3% + 148px)}
 }

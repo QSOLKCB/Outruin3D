@@ -2,15 +2,35 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
 This is an original single-player arcade combat racer from QSOL-IMC. It brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together in a new 3D game built with experiments from [GameTricks](https://github.com/QSOLKCB/GameTricks).
 
+## Midnight Courier
+
+Pick your route, car and difficulty. Press **N**, select **Midnight Courier** or press **B** on a standard gamepad. You leave the garage with three fragile cases strapped to the roof. Each customer has a separate deadline. The clock starts at GO and resets as soon as you unload.
+
+![The Rampart V8 carries two cases through Neon Divide on its way to Switchyard](docs/midnight.webp)
+
+| Route | Cargo | Delivery order |
+| --- | --- | --- |
+| Cinder Pass | Glass optics | Ember Yard → West Quarry → Summit Lab |
+| Breaker Bay | Crystal cells | Pier Seven → Beacon Row → Tide Station |
+| Neon Divide | Wafer packs | Flux Tower → Switchyard → Arcade Labs |
+
+**Make the drop.** Line up the white car with the turquoise part of the guide. Brake when the prompt turns amber. Keep the car in the glowing lane at **60 km/h or slower for 0.6 seconds** before the orange exit stripe. You can stop inside the bay. On touch, hold Brake on approach. Auto-throttle eases off while the handoff bar fills.
+
+![The Jackal GT approaches Ember Yard in the illuminated right lane](docs/courier-bay.webp)
+
+**Protect the remaining cases.** Give slower traffic room and turn in smoothly. Impacts, fast driving on the loose shoulder and sustained hard cornering cost cargo condition. The thin gauge shows lateral load. Ease off when it turns amber. The cases share one condition meter for the whole shift. No weapons, pickups, nitro or raids are available.
+
+**Beat your score.** Each drop earns points for cargo condition and time left. Tour gives you extra time, lighter traffic and tougher packaging. Redline tightens all three. If you miss a bay, lose the load or run out of time, choose **Retry drop** to return to the previous handoff with the same damage and points. Only completed shifts set records. The garage keeps a separate best for each route, car and difficulty in browser storage, with a session fallback.
+
 ## Flag Run
 
-Choose a route and car in the garage, then **press T, select Flag Run or press Y on a standard gamepad**. It’s just you, the clock and pairs of flags. Start with Breaker Bay for the widest openings. Difficulty settings belong to combat racing and Pursuit. Each solo course has a fixed layout.
+Choose a route and car in the garage, then **press T, select Flag Run or press Y on a standard gamepad**. It’s just you, the clock and pairs of flags. Start with Breaker Bay for the widest openings. Flag Run uses a fixed layout and ignores the garage difficulty.
 
 ![A Mako XR chasing its translucent personal best through the first flags on the bridge](docs/flag-run.webp)
 
@@ -182,6 +202,7 @@ Press **M** for master mute. Open **Controls** in the garage or pause with **P**
 | Pick route / car | Left and right / up and down | D-pad |
 | Change difficulty in garage | G | RB |
 | Start a race | Enter | A |
+| Start Midnight Courier | N | B |
 | Start Flag Run | T | Y |
 | Show / hide ghost during Flag Run | G | X |
 | Start Pursuit | V | X |
@@ -209,7 +230,7 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, solo trials, ghost replays, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
+Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, night deliveries, solo trials, ghost replays, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
 
 Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 
