@@ -43,7 +43,7 @@ def check(browser, software):
     frame()
     assert page.locator('#course').inner_text().lower() == 'cinder pass'
     assert page.evaluate("!!document.querySelector('#world').getContext('2d')") == software
-    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#flagStart','#courierStart','#relayStart','#ride','#help','#course','#vehicle'].every(s=>{
+    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#flagStart','#courierStart','#relayStart','#rallyStart','#ride','#help','#course','#vehicle'].every(s=>{
        const r=document.querySelector(s).getBoundingClientRect();
        return r.x>=0 && r.right<=innerWidth && r.y>=0 && r.bottom<=innerHeight;
     })""")
@@ -242,6 +242,46 @@ def check(browser, software):
     click('#retry')
     assert page.locator('#boostValue').text_content() == '0%'
     assert page.locator('#links').text_content() == '×0'
+    click('#pauseGame')
+    click('#quit')
+    assert page.locator('#home').is_visible()
+    # Solo night stage. Lights work during the countdown and muted calls
+    # still appear at the same distance on keyboard and touch.
+    if software:
+        page.locator('#rallyStart').tap()
+    else:
+        page.keyboard.press('b')
+    frame()
+    assert page.locator('#rallyHud').is_visible()
+    for selector in ['#weapons', '#stop', '#gateGuide', '#relayHud', '#courierHud']:
+        assert page.locator(selector).is_hidden()
+    assert page.locator('#stageName').text_content() == 'Ember Gorge'
+    assert page.locator('#stageTime').text_content() == '0:00.00'
+    assert page.locator('#paceCaption').text_content() == 'Stand by'
+    assert page.locator('#beamState').text_content() == 'Low beam'
+    if software:
+        assert page.locator('#touch button:visible').count() == 4
+        page.locator('[data-drive="boost"]').tap()
+    else:
+        page.keyboard.down('Space')
+        page.keyboard.down('Space')
+        page.keyboard.up('Space')
+    frame()
+    assert page.locator('#beamState').text_content() == 'High beam'
+    page.keyboard.press('q')
+    page.keyboard.down('w')
+    frame(36)
+    page.keyboard.up('w')
+    assert page.locator('#raidHud').is_hidden()
+    assert page.locator('#paceCaption').text_content() == 'Easy right.'
+    frozen = page.locator('#stageTime').text_content()
+    assert frozen != '0:00.00'
+    click('#pauseGame')
+    frame(3)
+    assert page.locator('#stageTime').text_content() == frozen
+    click('#retry')
+    assert page.locator('#stageTime').text_content() == '0:00.00'
+    assert page.locator('#beamState').text_content() == 'Low beam'
     click('#pauseGame')
     click('#quit')
     assert page.locator('#home').is_visible()

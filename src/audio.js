@@ -45,7 +45,7 @@ Ruin.audio = function(enabled) {
     handle.amp.gain.setTargetAtTime(gain,ctx.currentTime,.075);
   }
   function radio(g){
-    const next=mix.radio&&g.pursuit?.call;
+    const next=mix.radio&&(g.pursuit?.call || g.rally?.call);
     if(next!==call){
       if(transmission&&active.has(transmission))fade(transmission);
       call=next;transmission=null;

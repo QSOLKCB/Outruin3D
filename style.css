@@ -505,3 +505,72 @@ dialog .primary{height:54px;font-size:21px}
   .touch #cargo{bottom:calc(max(2vh,env(safe-area-inset-bottom)) + clamp(49px,9vw,86px) + 12px)}
   #hud.solo #notice{top:calc(3% + 148px)}
 }
+
+/* Blackout Rally */
+#rallyStart{width:100%;margin-top:8px;border-radius:0;padding:0 8%;text-transform:uppercase;font-size:clamp(12px,1.02vw,15px);font-weight:850;letter-spacing:.055em;background:linear-gradient(110deg,#5b4419ec,#171923eb 85%);border-color:#ffd78188;box-shadow:inset 3px 0 #ffd367,inset -3px 0 #fff3cb}
+#rallyStart small{margin-left:auto;color:#ffe4a4}
+#rallyStart svg{color:#ffcd59}
+#rallyStart:hover,#rallyStart:focus-visible{background:#7c531c;color:white}
+@media(min-aspect-ratio:93/100) and (min-height:681px){
+  #launch{transform:translateY(-47%)}
+  #launch h1{margin-bottom:3vh}
+  .selectLine{padding:1.5vh 0;margin-bottom:2.3vh}
+  #modes button:not(#start){height:clamp(33px,4.74vh,44px);margin-top:5px}
+}
+@media(max-height:680px),(max-aspect-ratio:93/100){
+  #modes #rallyStart{grid-column:1/-1;width:100%;margin:0;justify-content:center}
+}
+@media(max-aspect-ratio:93/100){
+  #modes button{height:4.95vh}
+  #launch{transform:none}
+  .selectLine{bottom:29.3%;margin:0;padding:1vh 0}
+  #ride{bottom:max(40%,calc(29.3vh + 84px))}
+}
+@media(max-height:435px) and (min-aspect-ratio:93/100){
+  #launch{transform:translateY(-46%)}
+  #modes button{height:clamp(27px,7vh,32px)}
+}
+#rallyHud{position:absolute;inset:0;pointer-events:none;text-transform:uppercase;text-shadow:0 2px 6px #020a18}
+#stageClock,#paceCard,#stageInfo{position:absolute;top:4.7%;font-weight:900;font-variant-numeric:tabular-nums}
+#stageClock{left:3.4%;font-size:clamp(10px,1vw,15px);letter-spacing:.07em}
+#stageClock b{display:block;font-size:clamp(29px,3.6vw,65px);font-weight:1000;letter-spacing:-.048em;font-style:italic;line-height:1.15}
+#stageName,#stageGold{color:#ffe4a4}
+#paceCard{left:50%;transform:translateX(-50%);width:clamp(324px,31%,476px);padding:11px 20px 12px 14px;display:flex;gap:15px;align-items:center;border-top:2px solid var(--pace);background:linear-gradient(115deg,#0a1c29f5,#0b0f1cd9);clip-path:polygon(0 0,100% 0,100% 82%,96% 100%,0 100%)}
+#paceCard>div{flex:1}
+#turnIcon{width:55px;color:var(--pace);filter:drop-shadow(0 0 6px #09152a)}
+#paceCaption{font-size:clamp(17px,1.5vw,26px);display:block;letter-spacing:-.02em;font-style:italic;line-height:1.5;color:var(--pace)}
+#paceBrake,#paceRange{color:var(--pace)}
+#stageInfo{left:3.4%;top:auto;bottom:6%;width:clamp(206px,19%,350px);background:linear-gradient(115deg,#0a1829ed,#12152299);border-left:3px solid #ffe799;padding:12px 14px}
+#mistBar{background:#94deff}
+#stageInfo.glare #mistBar{background:#ffab3c}
+#stageInfo.glare #fogState{color:#ffb343}
+.touch #stageInfo{bottom:calc(max(2vh,env(safe-area-inset-bottom)) + clamp(49px,9vw,86px) + 12px)}
+.rallying #touch [data-drive="boost"]{display:flex;color:#ffdf84;border-color:currentColor;background:#2d241ccc;margin-left:8px}
+.rallying #touch [data-drive="boost"].pressed{background:#ffdc72;color:#1b1822}
+.rallying #boost{background:#ffe194}
+@media(max-height:600px),(max-width:820px){
+  #stageClock{top:3%;font-size:9px}
+  #stageClock b{font-size:23px}
+  #stageName{font-size:9px}
+  #paceCard{top:3%;width:43%;padding:6px 11px 8px;gap:8px}
+  #turnIcon{width:36px}
+  #paceCaption{font-size:13px}
+  #paceCard .split,#stageInfo .split{font-size:9px;letter-spacing:.035em}
+  #stageInfo{width:153px;padding:7px 9px}
+  #stageInfo .meter{margin:5px 0;height:5px}
+  #hud.rallying #notice{top:calc(3% + 70px);font-size:10px;padding:4px 9px}
+}
+@media(max-height:570px) and (min-aspect-ratio:93/100){
+  .touch #stageInfo{bottom:calc(2vh + 56px)}
+  #hud.rallying #count{top:36%}
+}
+@media(max-aspect-ratio:93/100){
+  #paceCard{top:calc(4% + 78px);width:76%}
+  #stageInfo{width:46%}
+  #hud.rallying #notice{top:calc(4% + 182px)}
+  #hud.rallying #count{top:37%}
+}
+@media(max-width:820px) and (max-aspect-ratio:93/100){
+  #paceCard{top:calc(4% + 59px)}
+  #hud.rallying #notice{top:calc(4% + 128px)}
+}
