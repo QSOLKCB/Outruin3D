@@ -2,7 +2,7 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Controls](#controls) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
@@ -30,6 +30,14 @@ This is an original single-player arcade combat racer from QSOL-IMC. It brings t
 | [Neon Harbour](docs/harbour.webp) | [Stormfront](docs/stormfront.webp) |
 | --- | --- |
 | ![Red and blue reflections behind the Jackal on Neon Harbour](docs/harbour.webp) | ![Chasing the final target through coastal rain](docs/stormfront.webp) |
+
+The siren fades in as you close inside 150 m. The long wail changes to a quick yelp at close range. If the target gets behind you the mirror lights up amber. Ease off and follow the small arrow in the glass to line up again.
+
+Watch for taxis, estates, saloons and delivery vans. Your patrol car loses lamps and picks up dents as armour falls. The target buckles and smokes with each round of contacts. The armour meter and contact pips still determine the result.
+
+| Target behind | After a traffic hit |
+| --- | --- |
+| ![The amber marker picks out Phantom Runner in the left of the mirror](docs/mirror.webp) | ![Dented rear panels and a broken light beside a delivery van](docs/damage.webp) |
 
 The garage saves your best completed shift for each difficulty. Armour running out or either clock expiring ends the case. There are no guns, specials, gates, supply crates or depot stops in Pursuit.
 
@@ -121,6 +129,16 @@ All four weapons are available at the start of each raid. Each keeps its own mag
 
 The first mouse click captures without firing. If capture is unavailable, drag to look and use Space to fire. Adjust look sensitivity and invert vertical look in **Controls** or the raid pause menu. On touchscreens, drag on the left to move and on the right to look. Hold the on-screen buttons to aim and fire. Tap **Swap** to cycle weapons.
 
+## Signal Shift
+
+Three original stereo tracks play during a run. The combat grid gets a 148 BPM chip tune, the depots switch to a slower 108 BPM pulse, and Pursuit runs on 124 BPM disco with octave bass, offbeat guitar chops, horns and strings. The browser synthesises the instruments, voices and sirens locally.
+
+![A Kiln 09 skirmisher breaking into cyan and pink fragments through the carbine sight](docs/desync.webp)
+
+A downed driver lets out a short arcade scream as their armour breaks into coloured fragments. Rivals you disable on the road glitch and re-form under the blast. The system’s reduced-motion setting keeps the physical fall and skips the breakup.
+
+Press **M** for master mute. Open **Controls** in the garage or pause with **P** to adjust **Music**, **Police siren** and **Driver cries** independently. Slide any channel to zero to silence it. The game remembers your mix when browser storage is available.
+
 ## Controls
 
 | Action | Keyboard and mouse | Standard gamepad |
@@ -153,7 +171,7 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, pursuit cases, depots, driver artwork, shaders and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
+Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
 
 Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 

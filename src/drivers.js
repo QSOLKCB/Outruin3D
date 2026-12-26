@@ -108,7 +108,45 @@
     return {torso,helmet,shoulder,upper,fore,glove,leg,shin,boot,gun,barrel,width};
   }
 
+  // Keep the original joints and depth test. Break individual armour bands
+  // out of sync, then shed triangles as the voice tails off.
+  function desync(part,frame){
+    const out=new Float32Array(part.length),age=frame/12;
+    const roll=Ruin.random(713+part.length);
+    let count=0;
+    for(let i=0;i<part.length;i+=30){
+      const seed=roll();
+      if(seed<age*age*.99)continue;
+      const band=Math.floor((part[i+1]+part[i+11]+part[i+21])*7);
+      const wave=Math.sin(band*37+frame*13);
+      const broken=Math.abs(wave)>.87-age*.48;
+      const side=wave<0?-1:1;
+      const dx=broken?wave*(.064+.159*age):0;
+      const spread=Math.max(0,age-.32)**2;
+      for(let j=i;j<i+30;j+=10){
+        out.set(part.subarray(j,j+10),count);
+        out[count]+=dx+(seed-.5)*spread*3;
+        out[count+1]+=spread*(.28+seed);
+        if(broken){
+          out[count+6]=side<0?.04:1;
+          out[count+7]=side<0?.89:.08;
+          out[count+8]=side<0?1:.5;
+          out[count+9]=3;
+        }
+        count+=10;
+      }
+    }
+    return out.subarray(0,count);
+  }
+
   function riders(renderer){
+    const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const fragments=new WeakMap();
+    function split(part,frame){
+      if(!fragments.has(part))fragments.set(part,[]);
+      const cache=fragments.get(part);
+      return cache[frame]??=desync(part,frame);
+    }
     const suits=[0,1,2].map(suit);
     // Solve in rider space. Transform to world once per part, independent of the camera.
     return function pose(e,time) {
@@ -119,7 +157,12 @@
       const fall=dead*dead*(3-2*dead);
       const stand=axes();
       const world=v=>point(base,root,...v);
-      const local={draw:(part,pos,frame=stand)=>renderer.draw(part,world(pos),compose(root,frame),hit*.61)};
+      const glitch=!e.hp&&!reduced?.matches;
+      const phase=Math.floor(clamp(1-e.fall/.9)*13);
+      const local={draw:(part,pos,frame=stand)=>{
+        const geo=glitch?split(part,phase):part;
+        if(geo.length)renderer.draw(geo,world(pos),compose(root,frame),hit*.61);
+      }};
       const breath=Math.sin(time*3.56+e.x)*.009;
       const load=e.aim?clamp(1-e.aim.left/depot.roles[e.role].wind):0;
       const pelvis=[.025*walk*Math.sin(step),.921+breath-.038*walk*Math.cos(step)**2-.04*load-.712*fall,-.25*fall];
@@ -152,5 +195,6 @@
       return world(point(grip,gunFrame,0,0,m.barrel));
     };
   }
+  Ruin.desync=desync;
   Ruin.riders=riders;
 })();

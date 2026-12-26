@@ -48,12 +48,15 @@
   }
   function view(canvas,fx) {
     const renderer=Ruin.renderer(canvas) || Ruin.software(canvas);
+    const rear=document.getElementById('rear');
+    // Share the WebGL mesh buffers. The CPU path keeps a small second z-buffer.
+    const mirror=renderer.low?Ruin.software(canvas):renderer;
     const ctx=fx.getContext('2d'),roll=random(61);
     const depot=Ruin.depotView(renderer,ctx);
     let chase=null;
     const store=new Map(),chunks=new Map(), particles=[];
     const memo=(key,fn)=>{if(!store.has(key)) store.set(key,fn());return store.get(key);};
-    let cam,w,h,r,stage,player,menu,focus,inSight,red;
+    let cam,w,h,r,stage,player,menu,focus,inSight,red,patrol;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const world=(x,s,y=0)=>[centre(r,s)+x,height(r,s)+y,s];
     function project(pos) {
@@ -109,8 +112,14 @@
       }
       ctx.globalAlpha=1;
     }
+    function shell(c,lod,trim,wear){
+      const {model,paint}=c;
+      const key='body/'+[model,paint,lod,trim].join('/');
+      const base=memo(key,()=>body(model,paint,lod,trim));
+      return wear?memo(key+'/'+wear,()=>Ruin.patrol.crumple(base,wear)):base;
+    }
     function car(c,time,near) {
-      const {x,s,model,paint}=c;
+      const {x,s,model}=c;
       const at=world(x,s,.025);
       const yaw=Math.atan(tangent(r,s))+Math.atan2(c.vx,Math.max(17,c.v))*.7;
       const grade=Math.atan(slope(r,s)*Math.cos(yaw));
@@ -119,10 +128,18 @@
       renderer.draw(memo('contact',contact),world(x,s,.046),axes(yaw,grade));
       const lod=!near || (renderer.low && c.id!==0);
       const trim=c.patrol?'patrol':c.suspect?'suspect':'race';
-      const key='body/'+[model,paint,lod,trim].join('/');
-      renderer.draw(memo(key,()=>body(model,paint,lod,trim)),at,basis,c.hit>0?.54:c.down?.18:0);
+      const wear=patrol?Ruin.patrol.damageStage(c,patrol):0;
+      let geo=shell(c,lod,trim,wear);
+      if(c.disabledByPlayer&&c.down>1&&!reduced.matches){
+        // A rival reboots. Break up and re-form its distant shell under the blast.
+        const frame=[1,3,5,8,5,3,1][Math.floor((1.9-c.down)*7/.9)];
+        geo=memo(['down',model,c.paint,frame].join('/'),()=>Ruin.desync(shell(c,true,trim,0),frame));
+      }
+      renderer.draw(geo,at,basis,c.hit>0?.54:c.down?.18:0);
       if(c.patrol){
-        renderer.draw(memo('kit'+model,()=>Ruin.patrol.patrolKit(model)),at,basis);
+        const kit=memo('kit'+model,()=>Ruin.patrol.patrolKit(model));
+        renderer.draw(memo('kit'+model+'/'+wear,()=>Ruin.patrol.crumple(kit,wear)),at,basis);
+        if(wear>=3)smoke(c,wear*.16,1.32,1.03);
         for(const d of [-1,1]){
           const pos=point(d*.524,Ruin.patrol.roof(model)+.167,-.11);
           const strength=d>0?red:1-red;
@@ -140,7 +157,7 @@
             axes(yaw+(side<0?Math.PI:0)+(end===1?.26*c.steer:0),-side*s/.424));
         }
         if(near) {
-          halo(project(point(.67*side,.714,-2.405)),c.braking?.93:.49,model===1?'#20ddff':'#ff1e08',c.braking?.88:.45);
+          if(wear<2 || side>0 && wear<4)halo(project(point(.67*side,.714,-2.405)),c.braking?.93:.49,model===1?'#20ddff':'#ff1e08',c.braking?.88:.45);
           if(c.nitro) {
             for(const dx of [-.113,.113]){
               const jet=project(point(.72*side+dx,.33,-2.51));
@@ -190,15 +207,63 @@
         ctx.restore();
       }
     }
-    function traffic(q,s){
+    function traffic(q,s,behind=false){
+      const pass=behind?mirror:renderer;
       for(const c of q.traffic){
-        if(c.s<s-4 || c.s>s+230)continue;
-        const yaw=Math.atan(tangent(r,c.s));
+        const gap=c.s-s;
+        if(behind?gap>0:gap< -12||gap>230)continue;
+        const offset=Ruin.patrol.trafficOffset(c,player);
+        const x=c.x+offset,yaw=Math.atan(tangent(r,c.s))+offset*.048;
         const basis=axes(yaw,Math.atan(slope(r,c.s)*Math.cos(yaw)));
-        renderer.draw(memo('contact',contact),world(c.x,c.s,.046),basis);
-        renderer.draw(memo('traffic'+c.paint+c.van,()=>Ruin.patrol.trafficBody(c.paint,c.van)),
-          world(c.x,c.s,.025),basis);
+        const type=Ruin.patrol.variant(c),lod=Math.abs(gap)>(behind||renderer.low?19:48);
+        const wear=Ruin.patrol.damageStage(c,q);
+        const key=['traffic',type,c.paint,lod,wear].join('/');
+        const geo=memo(key,()=>Ruin.patrol.crumple(Ruin.patrol.trafficBody(c.paint,c.van,type,lod),wear));
+        pass.draw(memo('contact',contact),world(x,c.s,.046),basis);
+        pass.draw(geo,world(x,c.s,.025),basis);
       }
+    }
+    function scenery(pass,environment,eye,first,last){
+      pass.draw(memo('sky'+stage+'/'+environment,()=>horizon(stage,environment)),[eye[0],-5,eye[2]]);
+      for(let i=last;i>=first;i--){
+        const key=stage+'/'+i;
+        if(!chunks.has(key))chunks.set(key,{stage,i,environment,data:road(r,stage,i,renderer.low,environment)});
+        pass.draw(chunks.get(key).data);
+      }
+    }
+    function rearView(g,time,section){
+      const [p,t]=g.cars,q=g.pursuit,gap=p.s-t.s;
+      rear.classList.toggle('behind',gap>0);
+      const box=rear.getBoundingClientRect();
+      if(!box.width||!box.height)return;
+      const px=canvas.width/w,py=canvas.height/h;
+      const rect={x:Math.round(box.x*px),y:Math.round(box.y*py),
+        w:Math.max(1,Math.round(box.width*px)),h:Math.max(1,Math.round(box.height*py))};
+      const s=p.s-1.6,eye=world(p.x,s,1.95);
+      const yaw=Math.atan(tangent(r,s)),basis=axes(yaw+Math.PI,-Math.atan(slope(r,s)*Math.cos(yaw))-.117);
+      // A reflection preserves the driver's left and right, even looking back.
+      basis[0]=mul(basis[0],-1);
+      const lens={eye,basis,f:3.18,aspect:rect.w/rect.h};
+      mirror.begin(lens,stage,time,false,undefined,[...world(p.x,p.s),0],{index:q.index,red},rect);
+      scenery(mirror,q.index,eye,section-2,section);
+      traffic(q,p.s,true);
+      ctx.clearRect(box.x,box.y,box.width,box.height);
+      if(gap>0&&gap<150){
+        const yaw=Math.atan(tangent(r,t.s)),frame=axes(yaw,Math.atan(slope(r,t.s)*Math.cos(yaw)));
+        const at=world(t.x,t.s,.025);
+        mirror.draw(memo('contact',contact),world(t.x,t.s,.046),frame);
+        mirror.draw(shell(t,true,'suspect',Ruin.patrol.damageStage(t,q)),at,frame);
+        for(const d of [-1,1])for(const z of [-1,1]){
+          const pos=add(at,add(mul(frame[0],d*1.014),add(mul(frame[1],.428),mul(frame[2],1.46*z))));
+          mirror.draw(memo('wheeltrue',()=>wheel(true)),pos,axes(yaw+(d<0?Math.PI:0)));
+        }
+        const delta=sub(at,eye),dot=v=>v.reduce((sum,n,i)=>sum+n*delta[i],0);
+        const x=box.x+clamp(.5+dot(basis[0])*lens.f/(2*lens.aspect*Math.max(.1,dot(basis[2]))),.05,.95)*box.width;
+        ctx.fillStyle='#ffbe23';ctx.strokeStyle='#27140c';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(x-7,box.y+4);ctx.lineTo(x+7,box.y+4);ctx.lineTo(x,box.y+12);
+        ctx.closePath();ctx.fill();ctx.stroke();
+      }
+      mirror.end?.();
     }
     function marker(q,t){
       const gap=t.s-player.s;
@@ -214,20 +279,20 @@
       ctx.lineWidth=3;ctx.strokeStyle='#160e0b';ctx.stroke();
       ctx.fillStyle=t.hit?'#ffffff':'#ffb62a';ctx.fill();
       ctx.restore();
-      if(q.hits && gap<48){
-        const fraction=q.hits/q.file.hits;
-        for(let i=0;i<7;i++){
-          const k=(i*.143+t.s*.008)%1;
-          const v=project(world(t.x+Math.sin(i*8)*k,t.s-2.4-k*4,.44+k*2));
-          if(!v)continue;
-          const a=v[2]*(.25+k*.72);
-          const smoke=ctx.createRadialGradient(v[0],v[1],0,v[0],v[1],a);
-          smoke.addColorStop(0,'#161922');smoke.addColorStop(1,'#35374000');
-          ctx.fillStyle=smoke;ctx.globalAlpha=fraction*.48*(1-k);
-          ctx.fillRect(v[0]-a,v[1]-a,2*a,2*a);
-        }
-        ctx.globalAlpha=1;
+      if(q.hits && gap<48)smoke(t,q.hits/q.file.hits,-2.4,.44);
+    }
+    function smoke(t,fraction,offset,height){
+      for(let i=0;i<7;i++){
+        const k=(i*.143+t.s*.008)%1;
+        const v=project(world(t.x+Math.sin(i*8)*k,t.s+offset-k*4,height+k*2));
+        if(!v)continue;
+        const a=v[2]*(.25+k*.72);
+        const smoke=ctx.createRadialGradient(v[0],v[1],0,v[0],v[1],a);
+        smoke.addColorStop(0,'#161922');smoke.addColorStop(1,'#35374000');
+        ctx.fillStyle=smoke;ctx.globalAlpha=fraction*.48*(1-k);
+        ctx.fillRect(v[0]-a,v[1]-a,2*a,2*a);
       }
+      ctx.globalAlpha=1;
     }
     function rain(time){
       ctx.save();
@@ -253,6 +318,7 @@
       const aspect=w/h,vertical=aspect<.93;
       stage=g.route;r=routes[stage];player=g.cars[0];menu=mode==='menu';
       const q=g.pursuit,environment=q?.index??-1;
+      patrol=q;
       red=reduced.matches?.5:.5+.48*Math.sin(time*11);
       const gun=q?null:target(g);
       focus=q?null:player.slot===0?target(g,player,true):gun;
@@ -275,6 +341,8 @@
         a.car=player;a.s=s;
         const near=g.cars.slice(1).reduce((n,c)=>c.place?n:Math.max(n,clamp((11-Math.hypot(c.x-x,c.s-s))/7)),0);
         a.pack=follow(a.pack,near,4);
+        // Lift the sight line as the bumpers close, keeping the target above the light bar.
+        a.lift=follow(a.lift,q?clamp((24-Math.abs(g.cars[1].s-s))/17):0,4);
         a.high=follow(a.high,far?1:0,5);
         a.speed=follow(a.speed,player.v,3.6);
         a.boost=follow(a.boost,player.nitro?1:0,6);
@@ -283,23 +351,18 @@
         a.yaw=follow(a.yaw,mix(yaw,preview,.45)+travel*.46,10);
         a.bank=follow(a.bank,player.steer*player.v*.00041,5);
         const distance=7.05+a.high*3.5+a.speed*.009+a.pack*.35;
-        const raise=2.88+a.high*1.88+a.pack*.22;
+        const raise=2.88+a.high*1.88+a.pack*.22+a.lift*1.16;
         const eye=add(world(x,s,raise),[-distance*Math.sin(a.yaw),0,-distance*Math.cos(a.yaw)]);
         eye[1]-=distance*Math.cos(a.yaw)*slope(r,s);
         const shake=g.damage*Math.sin(time*96)*.039;
-        const pitch=-.137-.102*a.high+slope(r,s)*.83+shake;
+        const pitch=-.137-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
         cam={eye,basis:axes(a.yaw+travel*.029,pitch,a.bank+shake),
           f:(1.69-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
       }
       renderer.begin(cam,stage,time,false,pyro.light(s),[...world(x,s),player.nitro?1:player.braking?-1:0],q?{index:environment,red}:null);
-      renderer.draw(memo('sky'+stage+'/'+environment,()=>horizon(stage,environment)),[cam.eye[0],-5,cam.eye[2]]);
       const section=Math.floor(s/96);
       for(const [key,entry] of chunks) if(entry.stage!==stage || entry.environment!==environment || Math.abs(entry.i-section)>6) chunks.delete(key);
-      for(let i=section+(renderer.low?2:5);i>=section-1;i--) {
-        const key=stage+'/'+i;
-        if(!chunks.has(key)) chunks.set(key,{stage,i,environment,data:road(r,stage,i,renderer.low,environment)});
-        renderer.draw(chunks.get(key).data);
-      }
+      scenery(renderer,environment,cam.eye,section-1,section+(renderer.low?2:5));
       if(menu) car({...player,x,s},time,true);
       else {
         for(const gate of g.gates) {
@@ -366,6 +429,7 @@
         }
       }
       renderer.end?.();
+      if(q&&!menu&&rear)rearView(g,time,section);
     }
     return {draw,effect,clear:()=>{particles.length=0;pyro.clear();},low:!!renderer.low};
   }

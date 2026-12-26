@@ -5,10 +5,11 @@ Ruin.software = canvas => {
   const {axes,palettes,rgb,unit,sub,clamp}=Ruin;
   const ctx=canvas.getContext('2d',{alpha:false});
   const identity=axes(),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-  let image,pixels,z,w,h,f,eye,view,fog,sun,night;
+  let image,pixels,z,w,h,f,eye,view,fog,sun,night,origin;
   const pack=(r,g,b)=>0xff000000|(Math.min(255,b)<<16)|(Math.min(255,g)<<8)|Math.min(255,r);
-  function begin(cam,route,time,foreground=false,flare,vehicle,patrol=null) {
-    w=canvas.width;h=canvas.height;f=cam.f*h/2;eye=cam.eye;view=cam.basis;
+  function begin(cam,route,time,foreground=false,flare,vehicle,patrol=null,rect=null) {
+    origin=rect;
+    w=rect?.w??canvas.width;h=rect?.h??canvas.height;f=cam.f*h/2;eye=cam.eye;view=cam.basis;
     if(!image || image.width!==w || image.height!==h) {
       image=ctx.createImageData(w,h);pixels=new Uint32Array(image.data.buffer);
       z=new Float32Array(w*h);
@@ -92,5 +93,5 @@ Ruin.software = canvas => {
       else raster(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],col,alpha);
     }
   }
-  return {low:true,begin,draw,end:()=>ctx.putImageData(image,0,0)};
+  return {low:true,begin,draw,end:()=>ctx.putImageData(image,origin?.x??0,origin?.y??0)};
 };

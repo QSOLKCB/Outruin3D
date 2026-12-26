@@ -56,6 +56,11 @@ def check(browser, software):
     click('#level')
     click('#help')
     assert page.locator('#instructions').is_visible()
+    assert page.locator('#audioPrefs').is_visible()
+    page.locator('#sirenLevel').evaluate("""s=>{
+        s.value=0;s.dispatchEvent(new Event("input"));
+    }""")
+    assert page.evaluate("localStorage.getItem('outruin3d.sirenLevel')") == '0'
     page.keyboard.press('Escape')
     assert not page.locator('dialog').is_visible()
     click('#sound')
@@ -76,6 +81,15 @@ def check(browser, software):
     assert page.locator('#weapons').is_hidden()
     assert page.locator('#callSign').inner_text().lower() == 'phantom runner'
     assert page.locator('#gap').inner_text().lower() == '460 m'
+    assert page.locator('#rear').is_visible()
+    assert page.evaluate("""()=>{
+        const rect=id=>document.getElementById(id).getBoundingClientRect();
+        const m=rect('rear');
+        return m.width>100 && ['tracker','patrolClock','pauseGame'].every(id=>{
+            const b=rect(id);
+            return m.top>=b.bottom || m.bottom<=b.top || m.right<=b.left || m.left>=b.right;
+        });
+    }""")
     assert page.locator('#stop').is_hidden()
     page.keyboard.press('q')
     page.keyboard.press('4')
@@ -99,6 +113,7 @@ def check(browser, software):
     click('#pauseGame')
     click('#quit')
     assert page.locator('#home').is_visible()
+    assert page.locator('#rear').is_hidden()
     # A raid via visible controls. No level skips, state edits or shortcuts.
     click('#raidStart')
     assert page.locator('#raidHud').is_visible()
@@ -136,6 +151,8 @@ def check(browser, software):
         assert int(page.locator('#ammo').inner_text()) == count
     page.keyboard.press('p')
     assert page.locator('#aimPrefs').is_visible()
+    assert page.locator('#audioPrefs').is_visible()
+    assert page.locator('#sirenLevel').input_value() == '0'
     assert page.locator('#camera').is_hidden()
     click('#retry')
     assert page.locator('#health').inner_text() == '120'

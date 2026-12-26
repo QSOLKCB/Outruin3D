@@ -143,7 +143,7 @@
         e.hp=Math.max(0,e.hp-w.damage*(head?2:1));e.hit=.115;r.marker=.13;
         if(!e.hp){
           r.kills++;e.aim=null;e.fall=.9;e.flash=0;
-          r.events.push('impact');
+          r.events.push('impact','down'+e.role);
         }
         if(!rail){d=distance;break;}
       }
