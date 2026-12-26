@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 QSOL-IMC / Trent Slade and contributors.
+// Adapted from QSOLKCB/VANILLAJS demos/pursuit-lab/js/{cases,sim}.js at
+// b0aac97725e16e6797a2ff85a87ab716f3684cbd. Outruin3D uses 120 Hz, metres,
+// its own touring chassis, continuous breakaways and traffic on the same ribbon.
+(() => {
+  'use strict';
+  const {random,clamp,motion}=Ruin;
+  const cases=[
+    {name:'Phantom Runner',road:'Sunset Causeway',route:1,model:1,paint:0xb242f5,speed:55,gap:460,hits:5,traffic:145},
+    {name:'Ghost Freight',road:'Red Mesa',route:0,model:2,paint:0x1681ff,speed:58,gap:520,hits:6,traffic:135},
+    {name:'Night Courier',road:'Pine Ridge',route:0,model:0,paint:0x36f793,speed:61,gap:560,hits:6,traffic:125},
+    {name:'Redline',road:'Neon Harbour',route:2,model:1,paint:0xfc2821,speed:64,gap:600,hits:7,traffic:115},
+    {name:'Last Transmission',road:'Stormfront',route:1,model:2,paint:0xf9af32,speed:67,gap:640,hits:8,traffic:105}
+  ];
+  const rules=[
+    {catch:85,contact:75,pace:-4,crash:10,spacing:1.24},
+    {catch:70,contact:60,pace:0,crash:12,spacing:1},
+    {catch:62,contact:52,pace:1,crash:16,spacing:.9}
+  ];
+  const lanes=[-6,-2,2,6],paints=[0x91796d,0x9eacbd,0x9b433c,0x51796b,0x36405c];
+  function spawn(g,s){
+    const q=g.pursuit,roll=q.roll;
+    const first=Math.floor(roll()*4);
+    for(let i=0;i<4;i++){
+      const lane=(first+i)%4,x=lanes[lane];
+      if(q.traffic.some(c=>Math.abs(c.s-s)<(c.lane===lane?55:18)))continue;
+      q.traffic.push({s,x,lane,v:44-lane*4,paint:paints[Math.floor(roll()*paints.length)],
+        van:roll()<.24,hit:false,passed:false});
+      break;
+    }
+  }
+  function start(model=0,level=1,index=0,score=0,armour=100){
+    const file=cases[index],rule=rules[level],g=Ruin.create(file.route,model,level);
+    const [p,t]=g.cars;
+    g.cars.length=2;g.gates=[];g.items=[];
+    Object.assign(p,{x:0,paint:0xedeff1,patrol:true,hp:armour});
+    Object.assign(t,{x:0,s:file.gap,v:file.speed+rule.pace,name:file.name,paint:file.paint,
+      model:file.model,spec:Ruin.garage[file.model],suspect:true,burst:0});
+    const q=g.pursuit={file,rule,index,entry:{score,armour},phase:'catch',remaining:rule.catch,
+      score,chain:0,hits:0,passed:0,crashes:0,immune:0,spent:0,turbo:0,held:false,
+      recover:false,latched:false,shoulder:0,traffic:[],spawn:1.4,reason:'',
+      roll:random(1988^Math.imul(index+1,0x9e3779b9))};
+    for(let s=105;s<470;s+=84)spawn(g,s+q.roll()*30);
+    return g;
+  }
+  function retry(g){
+    const {entry,index}=g.pursuit;
+    return start(g.model,g.level,index,entry.score,entry.armour);
+  }
+  function next(g){
+    const q=g.pursuit;
+    if(q.phase!=='cleared')return null;
+    return start(g.model,g.level,q.index+1,q.score,Math.min(100,g.cars[0].hp+30));
+  }
+  function event(g,type,c=g.cars[0]){
+    g.events.push({type,id:c.id,x:c.x,s:c.s});
+  }
+  function notice(g,text,time=1.35){g.notice=text;g.noticeTime=time;}
+  function escape(g){
+    const q=g.pursuit;
+    q.phase='lost';g.done=true;
+    q.reason=g.cars[0].hp<=0?'Patrol car disabled':'Target escaped';
+    event(g,'escape');
+  }
+  function evade(g,dt){
+    const q=g.pursuit,[p,t]=g.cars,gap=t.s-p.s;
+    if(gap<0)q.recover=true;
+    if(gap>32)q.recover=false;
+    const pace=q.file.speed+q.rule.pace;
+    t.pitch*=Math.exp(-6*dt);
+    t.burst=Math.max(0,t.burst-dt);
+    const sprint=q.recover || q.latched || t.burst>0;
+    const desired=sprint?Math.max(p.v+16,pace+17):pace;
+    t.v+=clamp(desired-t.v,-22*dt,32*dt);
+    t.s+=t.v*dt;
+    let lane=4.55*Math.sin(g.clock*(.69+q.index*.041)+q.index)+Math.sin(g.clock*.24);
+    // Read the next slower car in travel time, then blend around its lane.
+    let earliest=1.68;
+    for(const c of q.traffic){
+      const eta=(c.s-t.s)/Math.max(1,t.v-c.v);
+      if(eta<-.26 || eta>earliest || Math.abs(c.x-lane)>2.8)continue;
+      earliest=eta;
+      lane=c.x+(c.x>0?-3.4:3.4);
+    }
+    if(q.recover && gap<8 && Math.abs(lane-p.x)<3)lane=p.x+(p.x>0?-3.8:3.8);
+    t.vx+=clamp((lane-t.x)*13-6.2*t.vx,-20,20)*dt;
+    t.x=clamp(t.x+t.vx*dt,-7,7);
+    t.lean=clamp(t.vx*.011,-.05,.05);
+    t.braking=t.v>desired+.5;
+  }
+  function traffic(g,old,dt){
+    const q=g.pursuit,p=g.cars[0];
+    q.spawn-=dt;
+    if(q.spawn<=0){
+      if(q.traffic.length<24)spawn(g,p.s+420+q.roll()*130);
+      q.spawn=q.file.traffic*q.rule.spacing/60;
+    }
+    for(const c of q.traffic){
+      const before=c.s-old;
+      c.s+=c.v*dt;
+      const gap=c.s-p.s;
+      if(!c.hit && Math.abs(c.x-p.x)<2.1 &&
+        (Math.abs(gap)<(c.van?5.05:4.48) || before*gap<=0)){
+        c.hit=true;
+        if(q.immune)continue;
+        q.immune=.92;q.crashes++;q.chain=0;
+        p.v*=.69;p.hp=Math.max(0,p.hp-q.rule.crash);p.hit=.23;p.pitchRate=-.36;
+        p.vx=p.x<c.x?-4.9:4.9;g.damage=.32;
+        event(g,'impact');notice(g,'Traffic  −'+q.rule.crash+' armour');
+      }
+      if(!c.passed && gap< -8){
+        c.passed=true;
+        if(!c.hit){
+          q.passed++;q.chain=Math.min(4,q.chain+1);q.score+=100*q.chain;
+        }
+      }
+    }
+    q.traffic=q.traffic.filter(c=>c.s>p.s-50 && c.s<p.s+750);
+  }
+  function contact(g){
+    const q=g.pursuit,[p,t]=g.cars;
+    q.hits++;q.latched=true;t.hit=.26;t.burst=.85;p.v*=.81;
+    // Transfer the closing speed into the breakaway, keeping the bumpers apart.
+    t.s=Math.max(t.s,p.s+4.75);t.v=Math.max(t.v,p.v+3);
+    p.pitchRate=-.43;t.pitch=.032;g.damage=.18;q.score+=500;
+    event(g,'impact',t);event(g,'bump');
+    notice(g,'Contact  '+q.hits+' / '+q.file.hits);
+    if(q.hits===q.file.hits){
+      q.phase='stopping';q.stop=0;
+      q.score+=2000+Math.ceil(q.remaining)*100;
+      q.turbo=0;p.nitro=false;
+      p.v=Math.min(t.v-2,p.v);
+      notice(g,'Target stopped',3);event(g,'clear');
+    }
+  }
+  function pullOver(g,dt){
+    const q=g.pursuit,[p,t]=g.cars;
+    q.stop+=dt;
+    for(const c of g.cars){
+      c.braking=true;c.v=Math.max(0,c.v-50*dt);
+      c.s+=dt*c.v;c.vx*=Math.exp(-7*dt);c.x+=c.vx*dt;c.lean*=Math.exp(-5*dt);
+      c.pitch=-.025*clamp(c.v/12);
+    }
+    for(const c of q.traffic)c.s+=c.v*dt;
+    if(q.stop>=2.45){
+      q.phase=q.index===cases.length-1?'won':'cleared';g.done=true;
+    }
+  }
+  function step(g,input,dt){
+    const q=g.pursuit,[p,t]=g.cars;
+    for(const c of g.cars)c.hit=Math.max(0,c.hit-dt);
+    if(q.phase==='stopping')return pullOver(g,dt);
+    q.remaining=Math.max(0,q.remaining-dt);
+    if(!q.remaining)return escape(g);
+    q.immune=Math.max(0,q.immune-dt);
+    if(input.boost && !q.held && !q.turbo && q.spent<3 && !input.brake){
+      q.turbo=3;q.spent++;event(g,'turbo');
+    }
+    q.held=!!input.boost;
+    p.braking=!!input.brake;p.nitro=q.turbo>0 && !p.braking;
+    q.turbo=Math.max(0,q.turbo-dt);
+    const old=p.s,before=t.s-old;
+    // Taller pursuit gearing keeps the heavier shells competitive in case five.
+    motion(g,p,input.steer||0,input.gas?1:0,p.braking,81+Math.max(-.5,(p.spec.max-66)*.3),dt);
+    evade(g,dt);
+    traffic(g,old,dt);
+    if(Math.abs(p.x)>8.1 && p.v>25){
+      q.shoulder+=dt;
+      if(q.shoulder>=1){p.hp--;q.shoulder--;}
+    }
+    if(p.hp<=0)return escape(g);
+    const gap=t.s-p.s;
+    if(q.phase==='catch' && gap<=150){
+      q.phase='contact';q.remaining=q.rule.contact;
+      notice(g,'In sight  ·  Bump the marked car',2.2);event(g,'sighted');
+    }
+    // A pass beside the suspect is legal. An overtake from behind by the
+    // suspect never scores. Require separation before counting a new bump.
+    if(gap>9)q.latched=false;
+    if(q.phase==='contact' && !q.latched && !q.recover && before>0 &&
+      gap<=4.75 && before>gap && p.v>25 && Math.abs(p.x-t.x)<1.9)contact(g);
+  }
+  Ruin.pursuit={cases,start,retry,next,step};
+})();

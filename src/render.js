@@ -96,7 +96,7 @@
   varying float mat;
   uniform float flash;
   uniform vec4 flare,vehicle;
-  uniform vec2 course;
+  uniform vec2 course,beacons;
   void main(){
     vec3 v=eye-world;
     float dist=length(v);
@@ -145,6 +145,7 @@
         float streak=exp(-abs(mod(bounce.y+12.,24.)-12.)*.16);
         float reflection=.39*pool+.73*ribbon*streak+.41*exp(-abs(edge-9.2)*.72);
         vec3 rail=mix(vec3(1.,.05,.35),vec3(.0,.72,1.),smoothstep(-2.,2.,lane));
+        if(beacons.y>.5)rail=vec3(.46,.69,.92);
         col+=(rail*reflection+sky*.55)*(.3+grooves*.94+fine*.36)*rim;
       }
       vec2 car=world.xz-vehicle.xz;
@@ -214,6 +215,21 @@
         col*=.5+.5*smoothstep(0.,.46,world.y);
       }
     }
+    if(beacons.x>=0.){
+      // Light-bar spill. Project the coloured pools along the road tangent,
+      // so both sides of the reflection follow the car through a bend.
+      vec3 offset=world-vehicle.xyz;
+      float z=vehicle.z;
+      float slope=course.x*(.338*cos(z/151.)+.253*cos(z/87.+course.y)+.145*cos(z/55.));
+      float side=offset.x-offset.z*slope;
+      float pool=exp(-.18*abs(offset.z)-.46*abs(abs(side)-1.35)-.21*abs(offset.y));
+      vec3 red=vec3(1.,.018,.036),blue=vec3(.006,.29,1.);
+      vec3 beam=mix(blue*(1.-beacons.x),red*beacons.x,smoothstep(-.95,.95,side));
+      col+=beam*pool*(mat>3.5 && mat<4.5?.89+.69*night:.37);
+      if(beacons.y>.5){
+        col=mix(col,vec3(.29,.42,.55),.42*smoothstep(24.,148.,dist));
+      }
+    }
     if(flare.w!=0.){
       vec3 delta=flare.xyz-world;
       vec3 hue=flare.w<0.?vec3(.08,.74,1.):vec3(1.,.3,.038);
@@ -230,7 +246,13 @@
     [0x140e41,0xa84786,0xff7854,[.43,.16,.89],1],
     [0x1e3040,0x51405a,0xff5d16,[-.5,.86,.44],.25],
     [0x1e3040,0x1f4e6a,0x00cfff,[-.5,.86,.44],.25],
-    [0x221842,0x4e385d,0xf529a9,[-.5,.86,.44],.25]
+    [0x221842,0x4e385d,0xf529a9,[-.5,.86,.44],.25],
+    // Patrol cases share road profiles, with a different sky and key light.
+    [0x3c427e,0xff9c6e,0xffae48,[.34,.205,.93],.18],
+    [0x2875a7,0xf6bb84,0xffc75a,[-.55,.38,.81],.04],
+    [0x101f40,0x62a49d,0xb2f7ff,[-.37,.23,.9],.7],
+    [0x151441,0xc2478c,0xf55430,[.51,.12,.84],1],
+    [0x0d1937,0x7f9eae,0x7589a0,[-.58,.37,.68],.95]
   ];
   function renderer(canvas) {
     const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true});
@@ -247,7 +269,7 @@
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
       const u={prog};
-      for(const key of 'origin model view eye scale time sky sun fog night tint flash flare vehicle course'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
+      for(const key of 'origin model view eye scale time sky sun fog night tint flash flare vehicle course beacons'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
       return u;
     }
     const p=program(vert,frag), sky=program(skyVertex,skyFrag);
@@ -266,12 +288,12 @@
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.depthFunc(gl.LEQUAL);
     let tick=0;
-    function begin(cam,route,time,foreground=false,flare=[0,0,0,0],vehicle=[0,0,0,0]) {
+    function begin(cam,route,time,foreground=false,flare=[0,0,0,0],vehicle=[0,0,0,0],patrol=null) {
       tick++;
       for(const [data,b] of cache) if(tick-b.tick>90) {gl.deleteBuffer(b.buffer);cache.delete(data);}
       gl.viewport(0,0,canvas.width,canvas.height);
       gl.clear(gl.DEPTH_BUFFER_BIT);
-      const [top,fog,tint,sun,night]=palettes[route];
+      const [top,fog,tint,sun,night]=palettes[patrol?6+patrol.index:route];
       for(const u of foreground?[p]:[sky,p]) {
         gl.useProgram(u.prog);
         gl.uniformMatrix3fv(u.view,false,cam.basis.flat());
@@ -285,6 +307,7 @@
           gl.drawArrays(gl.TRIANGLES,0,3);
         }
       }
+      gl.uniform2f(p.beacons,patrol?patrol.red:-1,patrol?.index===4?1:0);
       gl.uniform4fv(p.flare,flare);
       gl.uniform4fv(p.vehicle,vehicle);
       const profile=Ruin.routes[route];

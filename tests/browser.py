@@ -43,7 +43,7 @@ def check(browser, software):
     frame()
     assert page.locator('#course').inner_text().lower() == 'cinder pass'
     assert page.evaluate("!!document.querySelector('#world').getContext('2d')") == software
-    assert page.evaluate("""() => ['#start','#raidStart','#ride','#help','#course','#vehicle'].every(s=>{
+    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#ride','#help','#course','#vehicle'].every(s=>{
        const r=document.querySelector(s).getBoundingClientRect();
        return r.x>=0 && r.right<=innerWidth && r.y>=0 && r.bottom<=innerHeight;
     })""")
@@ -66,6 +66,39 @@ def check(browser, software):
         assert page.locator('#vehicle').inner_text().lower() == vehicle.lower()
     if not software:
         page.set_viewport_size({'width': 800, 'height': 450})
+    # Unarmed on both paths, including after a pause or a case restart.
+    if software:
+        page.locator('#pursuitStart').tap()
+    else:
+        page.keyboard.press('v')
+    frame()
+    assert page.locator('#patrolHud').is_visible()
+    assert page.locator('#weapons').is_hidden()
+    assert page.locator('#callSign').inner_text().lower() == 'phantom runner'
+    assert page.locator('#gap').inner_text().lower() == '460 m'
+    assert page.locator('#stop').is_hidden()
+    page.keyboard.press('q')
+    page.keyboard.press('4')
+    page.keyboard.press('e')
+    frame()
+    assert page.locator('#raidHud').is_hidden()
+    assert page.locator('#patrolHud').is_visible()
+    if software:
+        assert page.locator('#touch button:visible').count() == 4
+        frame(16)
+        page.locator('[data-drive="boost"]').tap()
+        frame(2)
+        assert '×2' in page.locator('#boostName').inner_text()
+        before = page.locator('#timeLeft').inner_text()
+        click('#pauseGame')
+        frame(6)
+        assert page.locator('#timeLeft').inner_text() == before
+        click('#retry')
+        assert page.locator('#timeLeft').inner_text().lower() == '70s'
+        assert '×3' in page.locator('#boostName').inner_text()
+    click('#pauseGame')
+    click('#quit')
+    assert page.locator('#home').is_visible()
     # A raid via visible controls. No level skips, state edits or shortcuts.
     click('#raidStart')
     assert page.locator('#raidHud').is_visible()
@@ -153,6 +186,8 @@ def check(browser, software):
     if not software:
         page.set_viewport_size({'width': 960, 'height': 540})
     click('#start')
+    assert page.locator('#patrolHud').is_hidden()
+    assert page.locator('#weapons').is_visible()
     assert page.locator('#rank').inner_text() == '6'
     assert page.locator('#count').inner_text() == '3'
     if software:

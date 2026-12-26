@@ -4,9 +4,9 @@
   const {mesh}=Ruin;
   const carbon=0x151720,black=0x080c12,steel=0x5a6170,alloy=0x92989c,glass=0x102942;
   const red=0xff1824;
-  function body(model,paint,lod=false) {
+  function body(model,paint,lod=false,trim='race') {
     const {box,quad,tube,finish}=mesh();
-    const heavy=model===2, low=model===1, stripe=heavy?0xb71b21:0x12171c;
+    const heavy=model===2, low=model===1, stripe=trim==='patrol'?0x061d46:heavy?0xb71b21:0x12171c;
     // Length, half-width, shoulder height, crown height, half cabin width.
     const sections=heavy?[
       [-2.32,1.04,.94,1.02,.87],[-2.19,1.17,1.04,1.1,.93],
@@ -146,26 +146,29 @@
         box(sign*.491,.396,-2.391,.036,.226,.016,alloy);
         for(const z of [1.345,1.51,1.673]) box(sign*.506,1.018-(z-1.31)*.179,z,.244,.034,.081,carbon,1);
       }
-      // Paired forward cannons on the rear haunches.
-      const x=sign*.985, y=heavy?1.42:1.33;
-      box(x,1.034,-.921,.295,.15,.72,black);
-      box(x,1.162,-.82,.212,heavy?.38:.26,.419,steel,10);
-      box(x,y,-.75,.294,.273,.817,carbon,1);
-      box(x,y+.085,-.767,.302,.047,.703,paint,1);
-      box(x,y,-1.173,.214,.185,.057,black);
-      box(x,y,-1.204,.11,.035,.012,0xffb23c,3);
-      tube([x,y,-.46],[x,y,.795],.093,carbon,10,8);
-      if(!lod) for(let i=0;i<7;i++) {
-        const z=-.334+i*.079;
-        tube([x,y,z],[x,y,z+.037],.117,steel,10,8);
+      if(trim==='race'){
+        // Paired forward cannons on the rear haunches.
+        const x=sign*.985, y=heavy?1.42:1.33;
+        box(x,1.034,-.921,.295,.15,.72,black);
+        box(x,1.162,-.82,.212,heavy?.38:.26,.419,steel,10);
+        box(x,y,-.75,.294,.273,.817,carbon,1);
+        box(x,y+.085,-.767,.302,.047,.703,paint,1);
+        box(x,y,-1.173,.214,.185,.057,black);
+        box(x,y,-1.204,.11,.035,.012,0xffb23c,3);
+        tube([x,y,-.46],[x,y,.795],.093,carbon,10,8);
+        if(!lod) for(let i=0;i<7;i++) {
+          const z=-.334+i*.079;
+          tube([x,y,z],[x,y,z+.037],.117,steel,10,8);
+        }
+        tube([x,y,.755],[x,y,1.058],.12,carbon,1,10);
+        tube([x,y,.899],[x,y,.947],.123,paint,1);
+        tube([x,y,1.054],[x,y,1.074],.076,black);
+        if(!lod){
+          for(let j=0;j<4;j++)box(x+sign*.151,y-.008,-1.03+j*.127,.019,.086,.048,alloy,10);
+          for(const d of [-1,1])tube([x+d*.103,y+.137,-1.083],[x+d*.103,y+.137,-.46],.019,steel,10,5);
+        }
       }
-      tube([x,y,.755],[x,y,1.058],.12,carbon,1,10);
-      tube([x,y,.899],[x,y,.947],.123,paint,1);
-      tube([x,y,1.054],[x,y,1.074],.076,black);
-      if(!lod){
-        for(let j=0;j<4;j++)box(x+sign*.151,y-.008,-1.03+j*.127,.019,.086,.048,alloy,10);
-        for(const d of [-1,1])tube([x+d*.103,y+.137,-1.083],[x+d*.103,y+.137,-.46],.019,steel,10,5);
-      }
+      if(trim==='patrol')continue;
       if(heavy){
         const X=sign*1.1;
         tube([X,.27,-2.48],[X,.89,-2.48],.077,steel,12,6);
