@@ -2,11 +2,34 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Police career](#police-career) · [Blackout Rally](#blackout-rally) · [Slipstream Relay](#slipstream-relay) · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Switchback Drift](#switchback-drift) · [Police career](#police-career) · [Blackout Rally](#blackout-rally) · [Slipstream Relay](#slipstream-relay) · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
 This is an original single-player arcade combat racer from QSOL-IMC. It brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together in a new 3D game built with experiments from [GameTricks](https://github.com/QSOLKCB/GameTricks).
+
+## Switchback Drift
+
+**Press X** in the garage, select **Switchback Drift** or squeeze **RT** on a gamepad. Choose a car, route and class first. This is a solo score run. Each bend pays once, so you can concentrate on carrying speed and linking turns.
+
+![Jackal GT sliding through Mesa Sweep with the fifth bend at ×5 and a live slip angle of 35 degrees.](docs/drift.webp)
+
+**Try the first right at Mesa Sweep.** Hold W. At the pink line, hold D and Shift together for about half a second. Release D and Shift together, keep the throttle down and watch the back end come round. For a left turn, use A. Space also works as the handbrake. On a pad, steer and pull **X**. On touch, hold a steering arrow and **Drift** together while the car accelerates automatically.
+
+| Garage route | Course | Distance | Bends |
+| --- | --- | ---: | ---: |
+| Cinder Pass | Mesa Sweep | 2.466 km | 8 |
+| Breaker Bay | Tideway | 2.868 km | 10 |
+| Neon Divide | Afterglow | 3.222 km | 12 |
+
+- **Pink edges** mark the scoring zone. Point the nose into the bend and slide at 10–48° above roughly 65 km/h. Each metre earns more at speed and the sweet spot is **32°**. The lower-left dial shows your angle, qualifying distance and points at stake.
+- **Amber bars** end the scoring zone. Release the handbrake and unwind the steering. You have 48 m to settle the car.
+- **Mint strip** banks the drift. Cross near the centre with little sideways movement, the handbrake off and enough speed for a **500-point clean exit**. A wide exit inside the road still banks slide points.
+- **Link meter** counts down to the next qualifying drift. The multiplier grows to **×5** and applies to both the slide and the bonus. A missed bend or expired meter breaks the chain. A spin, leaving the road or slowing below 43 km/h during a scoring drift also costs that bend. Banked points are safe.
+
+Tour asks for 12 m of sliding and gives you 5.6 seconds to link. Rival asks for 18 m in 4.4 seconds and Redline asks for 24 m in 3.5 seconds. Each step tightens the exit. The finish board shows slide points, clean exits, longest chain, spins and medal. Best scores are separate for every course, car and class.
+
+![Rampart V8 linking the seventh bend in Afterglow on the Neon Divide course.](docs/afterglow.webp)
 
 ## Police career
 
@@ -276,6 +299,8 @@ Press **M** for master mute. Open **Controls** in the garage or pause with **P**
 | Pick route / car | Left and right / up and down | D-pad |
 | Change difficulty in garage | G | RB |
 | Start a race | Enter | A |
+| Start Switchback Drift | X | RT |
+| Pull drift handbrake | Shift or Space | X |
 | Start Blackout Rally | B | R3 |
 | Toggle low / high beam | Space | X |
 | Start Slipstream Relay | R | LT |
@@ -312,7 +337,7 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, night stages, co-driver calls, convoy relays, night deliveries, solo trials, ghost replays, police careers, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
+Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, drift courses, night stages, co-driver calls, convoy relays, night deliveries, solo trials, ghost replays, police careers, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
 
 Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 

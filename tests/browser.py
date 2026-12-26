@@ -43,7 +43,7 @@ def check(browser, software):
     frame()
     assert page.locator('#course').inner_text().lower() == 'cinder pass'
     assert page.evaluate("!!document.querySelector('#world').getContext('2d')") == software
-    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#careerStart','#flagStart','#courierStart','#relayStart','#rallyStart','#ride','#help','#course','#vehicle'].every(s=>{
+    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#careerStart','#flagStart','#courierStart','#relayStart','#rallyStart','#driftStart','#ride','#help','#course','#vehicle'].every(s=>{
        const r=document.querySelector(s).getBoundingClientRect();
        return r.x>=0 && r.right<=innerWidth && r.y>=0 && r.bottom<=innerHeight;
     })""")
@@ -332,6 +332,52 @@ def check(browser, software):
     assert page.locator('#serviceTotal').text_content().startswith('0 / 5')
     click('#leaveBook')
     assert page.locator('#home').is_visible()
+    # Drift through the first marked bend with ordinary controls.
+    if software:
+        page.locator('#driftStart').tap()
+    else:
+        page.keyboard.press('x')
+    frame()
+    assert page.locator('#driftHud').is_visible()
+    assert page.locator('#driftRoute').text_content() == 'Mesa Sweep'
+    for selector in ['#weapons', '#rallyHud', '#gateGuide', '#stop', '#patrolHud']:
+        assert page.locator(selector).is_hidden()
+    page.keyboard.down('w')
+    frame(49)
+    if software:
+        assert page.locator('#touch button:visible').count() == 4
+        cdp = page.context.new_cdp_session(page)
+        points = []
+        for i, control in enumerate(['right', 'boost']):
+            box = page.locator('[data-drive="'+control+'"]').bounding_box()
+            points.append(dict(id=i+1, x=box['x']+12, y=box['y']+12))
+        cdp.send('Input.dispatchTouchEvent', dict(type='touchStart', touchPoints=points))
+    else:
+        page.keyboard.down('d')
+        page.keyboard.down('Shift')
+    frame(3)
+    assert page.locator('#slipAngle').text_content() != '0°'
+    if software:
+        cdp.send('Input.dispatchTouchEvent', dict(type='touchEnd', touchPoints=[]))
+    else:
+        page.keyboard.up('Shift')
+        page.keyboard.up('d')
+    frame(2)
+    assert page.locator('#driftPocket').text_content() != '+0'
+    frame(13)
+    page.keyboard.up('w')
+    assert page.locator('#driftScore').text_content() != '0'
+    assert page.locator('#driftFactor').text_content() == '×2'
+    click('#pauseGame')
+    frozen = page.locator('#bendRange').text_content()
+    frame(3)
+    assert page.locator('#bendRange').text_content() == frozen
+    click('#retry')
+    assert page.locator('#driftScore').text_content() == '0'
+    assert page.locator('#driftFactor').text_content() == '×1'
+    click('#pauseGame')
+    click('#quit')
+    assert page.locator('#home').is_visible()
     # A raid via visible controls. No level skips, state edits or shortcuts.
     click('#raidStart')
     assert page.locator('#raidHud').is_visible()
@@ -575,6 +621,40 @@ def check(browser, software):
         page.evaluate('window.pressed=[9]')
         frame()
         assert page.locator('#heading').inner_text().lower() == 'raid paused'
+    if not software:
+        # The same RT press starts Drift and drives away. Follow only the
+        # displayed bend cues at 20 Hz, skipping draws during this replay.
+        page.evaluate("""() => {
+            const pad={connected:true,mapping:'standard',axes:[0,0,0,0],
+              buttons:Array.from({length:17},(_,i)=>({pressed:i===7}))};
+            navigator.getGamepads=()=>[pad];
+            const canvas=document.querySelector('#world');
+            canvas.style.display='none';
+            advance(1,50);
+            let last='',remaining=0;
+            for(let i=0;i<1050 && !document.querySelector('#panel').open;i++){
+              const bend=document.querySelector('#bendNumber').textContent;
+              if(bend!==last && document.querySelector('#bendRange').textContent.startsWith('Zone')){
+                remaining=11;last=bend;
+              }
+              const pull=remaining>0;
+              if(pull)remaining--;
+              pad.buttons[2].pressed=pull;
+              pad.axes[0]=pull?(bend.startsWith('Right')?1:-1):0;
+              advance(1,50);
+            }
+            canvas.style.display='';
+        }""")
+        assert page.locator('#heading').text_content() == 'Gold'
+        assert 'Clean exits × 8' in page.locator('#results').text_content()
+        click('#action')
+        assert page.locator('#driftScore').text_content() == '0'
+        page.reload()
+        frame()
+        assert '49,508 pts' in page.locator('#driftBest').text_content()
+        click('[data-car="1"]')
+        assert '8 bends' in page.locator('#driftBest').text_content()
+        click('[data-car="-1"]')
     assert all(r.startswith(url.rsplit('/',1)[0]+'/') for r in requests), requests
     assert not errors, errors
     print('PASS', 'software + touch + full race' if software else 'WebGL + keyboard', url)

@@ -159,7 +159,7 @@
         strip(a,b,x-.04*d,x-.04*d,.55,night?(d>0?0x00daff:0xff2c94):0x90959c,night?3:10,.654);
         pole(x,a,.48,.175,1.02,.206,0x36363c);
         pole(x-d*.173,a,.847,.152,.124,.103,d>0?0xff4428:0xffeeae,3);
-        if(a%24===0 && Math.abs(bend(r,a+24))>.003 && bend(r,a+24)*d<0) sign(d*11.3,a,-d);
+        if(!r.corners && a%24===0 && Math.abs(bend(r,a+24))>.003 && bend(r,a+24)*d<0) sign(d*11.3,a,-d);
       }
     }
     if(bay) {
@@ -260,10 +260,11 @@
           [v[0]+plants()*2-1,v[1]+.27+plants()*h*.92,s+plants()*2-1],bay||forest?0x455b3c:0x96613a);
       }
     }
+    if(r.corners)Ruin.driftView.mark(r,start,{quad,pt,pole,strip});
     // Repeating gantries and a chequered finish gate.
     // Pursuits can run past the normal finish and have no chequered flag.
     const finishAt=caseIndex<0?r.km*1000:Infinity;
-    const gate=finishAt>=start && finishAt<start+96 ? finishAt : index%5===0?start+68:null;
+    const gate=finishAt>=start && finishAt<start+96 ? finishAt : !r.corners && index%5===0?start+68:null;
     if(!courier && gate!==null && gate<=finishAt) {
       const last=gate===finishAt;
       for(const side of [-1,1]) {
