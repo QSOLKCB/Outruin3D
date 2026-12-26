@@ -1,6 +1,12 @@
 import {expect,test} from 'bun:test';
 import '../src/race.js';
 import '../src/pursuit.js';
+import '../src/flag-run.js';
+import '../src/courier.js';
+import '../src/relay.js';
+import '../src/rally.js';
+import '../src/drift.js';
+import '../src/last-car.js';
 import '../src/render.js';
 import '../src/car.js';
 import '../src/patrol.js';
@@ -8,52 +14,97 @@ import '../src/raid.js';
 import '../src/armour.js';
 import '../src/drivers.js';
 import '../src/synth.js';
+import '../vendor/demolab.js';
+import '../src/score.js';
+import '../src/radio-lines.js';
+import '../src/radio.js';
+import '../src/bank.js';
 
 const {synth,patrol,depot}=Ruin;
 const same=(a,b)=>Buffer.from(a.buffer,a.byteOffset,a.byteLength)
   .equals(Buffer.from(b.buffer,b.byteOffset,b.byteLength));
 
+test('all nine scores respond to their own driving or combat state',()=>{
+  const {style,intensity,songs}=Ruin.score;
+  const raid=Ruin.create(0);
+  depot.enter(raid);
+  const cases=[
+    ['road',Ruin.create(0),g=>g.cars[0].heat=1],
+    ['raid',raid,g=>g.raid.damage=.34],
+    ['pursuit',Ruin.pursuit.start(),g=>{g.pursuit.phase='contact';g.cars[1].s=g.cars[0].s;}],
+    ['trial',Ruin.flagRun.start(),g=>g.trial.streak=5],
+    ['courier',Ruin.courier.start(),g=>g.courier.remaining=0],
+    ['rally',Ruin.rally.start(),g=>g.rally.fog=1],
+    ['drift',Ruin.drift.start(),g=>g.cars[0].tyreNoise=1],
+    ['relay',Ruin.relay.start(),g=>g.relay.chain=6],
+    ['lastCar',Ruin.lastCar.start(),g=>g.cars[0].s=g.r.lines[0]]
+  ];
+  expect(cases.length).toBe(Object.keys(songs).length);
+  for(const [name,g,raise] of cases){
+    expect(style(g)).toBe(name);
+    expect(intensity(g)).toBeLessThan(1);
+    raise(g);
+    expect(intensity(g)).toBe(1);
+  }
+});
+
+const engine=synth.open(Ruin.demolab);
 function checkPcm(pcm){
   let peak=0,sum=0;
   for(const sample of pcm){
     peak=Math.max(peak,Math.abs(sample));
     sum+=sample*sample;
   }
-  expect(peak).toBeLessThanOrEqual(1);
-  expect(Math.sqrt(sum/pcm.length)).toBeGreaterThan(.05);
+  expect(peak).toBeLessThan(1);
+  expect(Math.sqrt(sum/pcm.length)).toBeGreaterThan(.018);
 }
 
-for(const [name,bpm] of [['road',148],['raid',108],['pursuit',124]]){
-  test(name+' score repeats exactly with a stereo 16-bar grid',()=>{
-    function render(){
-      const bars=synth.score(name);
-      for(let i=0;i<16;i++)expect(bars.next().done).toBe(false);
-      return bars.next().value;
+for(const [name,{bpm}] of Object.entries(Ruin.score.songs)){
+  test(name+' has two deterministic, phase-aligned stereo tracker parts',async()=>{
+    const render=await engine,hashes=new Set();
+    for(const part of ['base','drive']){
+      const recipe=Ruin.bank.recipe('music/'+name+'/'+part);
+      const take=render(recipe),[left,right]=synth.decode(take);
+      expect(same(left,right)).toBe(false);
+      expect(left.length).toBe(Math.floor((bpm>=128?16:12)*16*720000/bpm));
+      expect(same(take.wav,render(recipe).wav)).toBe(true);
+      hashes.add(take.receipt.wav_sha256);
+      for(const pcm of [left,right]){
+        checkPcm(pcm);
+        expect(Math.abs(pcm[0]-pcm.at(-1))).toBeLessThan(.002);
+      }
     }
-    const a=render(),b=render();
-    expect(same(...a)).toBe(false);
-    for(const [i,pcm] of a.entries()){
-      expect(pcm.length).toBe(256*Math.round(15*synth.rate/bpm));
-      expect(same(pcm,b[i])).toBe(true);
-      checkPcm(pcm);
-    }
+    expect(hashes.size).toBe(2);
   },30000);
 }
 
-test('open-vowel voices and both siren loops are bounded, distinct and repeatable',()=>{
-  const voices=depot.roles.map((_,i)=>synth.scream(i));
-  voices.forEach((pcm,i)=>{
-    expect(pcm.length).toBe(.9*synth.rate);
-    expect(same(pcm,synth.scream(i))).toBe(true);
-    expect(same(pcm,voices[(i+1)%3])).toBe(false);
+test('Demolab effects, cries and sirens are bounded, distinct and repeatable',async()=>{
+  const render=await engine,hashes=new Set();
+  for(const key of Object.keys(Ruin.bank.sounds)){
+    const recipe=Ruin.bank.recipe(key),take=render(recipe);
+    const siren=key==='wail'||key==='yelp';
+    const [pcm]=synth.decode(take,siren);
     checkPcm(pcm);
-  });
-  for(const fast of [false,true]){
-    const pcm=synth.siren(fast);
-    expect(same(pcm,synth.siren(fast))).toBe(true);
-    expect(pcm.length).toBe(synth.rate*(fast?.5:3));
-    checkPcm(pcm);
+    expect(same(pcm,synth.decode(render(recipe),siren)[0])).toBe(true);
+    expect(hashes.has(take.receipt.wav_sha256)).toBe(false);
+    hashes.add(take.receipt.wav_sha256);
+    if(key.startsWith('down'))expect(pcm.length/synth.rate).toBeCloseTo(.9);
+    if(siren){
+      expect(pcm.length).toBe(synth.rate*(key==='yelp'?.5:3));
+      expect(Math.abs(pcm[0]-pcm.at(-1))).toBeLessThan(.1);
+    }
   }
+},30000);
+
+test('footsteps alternate by distance and reloading has two mechanical cues',()=>{
+  const r=depot.createRaid();
+  r.enemies=[];
+  for(let i=0;i<105;i++)depot.raidStep(r,{forward:1});
+  expect(r.events).toEqual(['step0','step1']);
+  r.ammo.loaded--;
+  depot.raidStep(r,{reload:true});
+  for(let i=0;i<150;i++)depot.raidStep(r);
+  expect(r.events.slice(-2)).toEqual(['reload','rack']);
 });
 
 test('police audio follows distance on both sides and cuts out outside contact',()=>{

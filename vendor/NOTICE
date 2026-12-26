@@ -1,0 +1,42 @@
+Demolab · DML-005A · The Curve Editor
+QSOL-IMC / Trent Slade and contributors
+Apache License 2.0
+
+The Rust speech dictionary and formant data adapt QSOLKCB/Gmakyr
+a384da30994a0d527f95e3f83d7e5692f8aaba49, src/voice.js.
+Gmakyr — QSOL-IMC, Apache License 2.0.
+Changes include direct 48 kHz integer synthesis and new callouts.
+The Voice Factory extends these data with character profiles, editable
+articulation, procedural battle cries and a seeded radio filter.
+
+The sequencer follows the four-lane design of QSOLKCB/Circuit-Overdrive
+d30154efc285318a9ffa781d7dbc0e33df83d21e, src/bps.js (Apache 2.0).
+The scores are new. No game recording or course score is included.
+QSOLKCB/SPECTRAL e916f25c48faad9700cfcdc0e05dde3e4ee10e52 inspired
+finite plans, separate random streams and aligned stems.
+QSOLKCB/VANILLAJS b0aac97725e16e6797a2ff85a87ab716f3684cbd informed the
+sample-indexed effects. The interface adapts the Demolab Soundcheck study.
+The JavaScript synthesis code and prototype WAVs are excluded.
+
+The Noise Foundry uses original integer oscillators, seeded interpolated
+noise and periodic layer patches. No external sound samples are bundled.
+
+Night Relay is an original tracker score for Demolab. The instrument
+bank uses hand-authored wavetables and seeded percussion. The title,
+stage and boss arrangements share that bank. No recording is embedded.
+
+The Spectral Engine draws on the independent composer lanes and source
+lineage of the SPECTRAL revision above. Its integer mappings, FFT and
+Ion Trail score use original code, wavetables and synthetic telemetry.
+No SPECTRAL audio, external measurements or live services are used.
+
+Midnight Intercept uses an original synthetic pursuit trace and short
+stinger phrases. Its four continuous score layers use the existing seeded
+Demolab sequencer. No samples, third-party tracks or recordings are used.
+
+Airlock combines the Demolab synthesizers with two original room profiles.
+The listener model and reverb run locally without external impulse responses.
+
+Relay Run uses an original three-lane course, graphics and a synthetic
+event log. The bank stores Demolab recipes and verification hashes.
+All sounds are synthesized by the shared Rust renderer.

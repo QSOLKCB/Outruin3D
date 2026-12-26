@@ -48,7 +48,7 @@ test('signed bends, grades, call vocabulary and fog follow one continuous road',
       expect(caption.toLowerCase()).toContain(n.side>0?'right':'left');
       expect(caption.toLowerCase()).toContain(['','easy','medium','hard'][n.severity]);
       expect(caption.startsWith('Fog')).toBe(n.fog);
-      expect(radio.voice(n.key).length/radio.rate).toBeLessThan(2);
+      expect(radio.voice(n.key).text).toBe(caption);
       expect(rally.mist(r,n.s,2)).toBe(n.fog?1:0);
       if(n.fog){
         expect(rally.mist(r,n.s-182,2)).toBe(0);

@@ -6,6 +6,9 @@ import '../src/airwatch.js';
 import '../src/radio-lines.js';
 import '../src/radio.js';
 import '../src/synth.js';
+import '../vendor/demolab.js';
+import '../src/score.js';
+import '../src/bank.js';
 import '../src/audio.js';
 import {pilot} from './patrol-driver.js';
 
@@ -113,31 +116,34 @@ test('searchlight meets the road or marked target and both rotor frames stay fin
   }
 });
 
-test('all captions have bounded deterministic LPC output with room for the key-off tail',()=>{
-  const bytes=a=>Buffer.from(a.buffer);
-  for(const [key,[name,caption,data]] of Object.entries(Ruin.radioLines)){
-    expect(name.length*caption.length).toBeGreaterThan(0);
-    expect(atob(data).length%12).toBe(0);
-    const pcm=radio.voice(key);
-    expect(pcm.length/radio.rate).toBeLessThan(2.5);
-    expect(bytes(pcm).equals(bytes(radio.voice(key)))).toBe(true);
-    expect(pcm.every(x=>Math.abs(x)<=1)).toBe(true);
-    expect(pcm.some(x=>Math.abs(x)>.4)).toBe(true);
+test('each caption selects its intended Demolab voice and fits its simulation slot',async()=>{
+  const render=await Ruin.synth.open(Ruin.demolab),cast=new Set();
+  expect(Object.keys(Ruin.radioLines)).toHaveLength(41);
+  for(const [key,[name,caption]] of Object.entries(Ruin.radioLines)){
+    const sound=radio.voice(key);
+    expect(sound.text).toBe(caption);
+    cast.add(sound.pitch);
+    const recipe=Ruin.bank.recipe('radio/'+key);
+    const {receipt,wav}=render(recipe);
+    expect(receipt.frames/receipt.rate).toBeLessThan(name==='Co-driver'?2:2.5);
+    expect(receipt.peak).toBeGreaterThan(12000);
+    const frozen=render(recipe,'freeze');
+    expect(frozen.cues[0].sound.phones.length).toBeGreaterThan(0);
+    expect(Buffer.from(wav).equals(Buffer.from(render(frozen).wav))).toBe(true);
   }
-  expect(bytes(radio.rotor()).equals(bytes(radio.rotor()))).toBe(true);
-});
+  expect(cast.size).toBe(4);
+},30000);
 
-test('radio and siren playback coexist, seek on resume and stop on mute',()=>{
+test('radio and siren playback coexist, seek on resume and stop on mute',async()=>{
   const savedWindow=globalThis.window,savedContext=globalThis.AudioContext;
   const starts=[],stops=[];
   const param={setTargetAtTime(value){if(!Number.isFinite(value))throw Error('Non-finite mix');}};
-  const node=()=>({gain:param,frequency:param,connect(){},disconnect(){},start(){},stop(){}});
+  const node=()=>({gain:param,playbackRate:param,connect(){},disconnect(){},start(){},stop(){}});
   class Context{
     currentTime=0;
     sampleRate=22050;
     createGain=node;
-    createOscillator=node;
-    createBiquadFilter=node;
+    createDynamicsCompressor=()=>({...node(),threshold:{},knee:{},ratio:{},attack:{},release:{}});
     createBuffer(channels,n,rate){
       return {duration:n/rate,getChannelData:()=>new Float32Array(n)};
     }
@@ -149,11 +155,13 @@ test('radio and siren playback coexist, seek on resume and stop on mute',()=>{
     globalThis.window={AudioContext:Context};globalThis.AudioContext=Context;
     const audio=Ruin.audio(true),g=pursuit.start();
     audio.volume('music',0);audio.init();
+    await Promise.all(['radio/air','radio/turnEasyRight','rotor','wail','yelp',
+      'idle0','pull0','wind'].map(key=>audio.prepare(key)));
     g.clock=1;g.pursuit.phase='contact';g.cars[1].s=8;
     g.pursuit.call={key:'air',start:1};
     audio.update(g);audio.update(g);
     expect(starts.filter(x=>!x.loop)).toHaveLength(1);
-    expect(starts.filter(x=>x.loop)).toHaveLength(3);
+    expect(starts.filter(x=>x.loop)).toHaveLength(6);
     audio.silence();g.clock=1.35;audio.update(g);
     expect(starts.filter(x=>!x.loop)[1].offset).toBeCloseTo(.35);
     audio.enable(false);audio.update(g);

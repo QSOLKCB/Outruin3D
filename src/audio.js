@@ -1,158 +1,215 @@
-// All playback stays behind the master gain and starts on user input.
+// Web Audio owns playback and the live mix. Demolab owns the source material.
 Ruin.audio = function(enabled) {
-  let ctx,bus,motor,level,noise,skid,band,call,transmission;
-  const {synth,clamp}=Ruin;
-  const buffers=new Map(),pending=new Set(),active=new Map();
-  const mix={music:.65,siren:.55,voice:.8,radio:.85};
-  function volume(name,value){mix[name]=clamp(value);}
-  function store(key,channels,rate=synth.rate){
-    const buffer=ctx.createBuffer(channels.length,channels[0].length,rate);
-    channels.forEach((data,i)=>buffer.getChannelData(i).set(data));
-    buffers.set(key,buffer);
+  'use strict';
+  const {synth,score,clamp}=Ruin;
+  const mix={music:.65,engine:.7,effects:.8,siren:.55,voice:.8,radio:.85};
+  const buses={},active=new Map(),buffers=new Map(),pending=new Map(),failed=new Set();
+  let ctx,master,call,transmission,song,session=0,previewEnd,warmed;
+  function volume(name,value){
+    mix[name]=clamp(value);
+    if(ctx)buses[name].gain.setTargetAtTime(mix[name],ctx.currentTime,.015);
   }
-  function prepare(key){
-    if(buffers.has(key)||pending.has(key))return;
-    pending.add(key);
-    // A late worker reply only fills the cache. It cannot start stale music.
-    synth.render(key,channels=>{store(key,channels);pending.delete(key);});
+  function init(){
+    if(!enabled||!window.AudioContext)return;
+    if(!ctx){
+      try{ctx=new AudioContext();}catch{return;}
+      master=ctx.createGain();master.gain.value=.64;
+      const limiter=ctx.createDynamicsCompressor();
+      limiter.threshold.value=-5;limiter.knee.value=5;limiter.ratio.value=14;
+      limiter.attack.value=.003;limiter.release.value=.16;
+      master.connect(limiter);limiter.connect(ctx.destination);
+      for(const [name,value] of Object.entries(mix)){
+        const bus=buses[name]=ctx.createGain();
+        bus.gain.value=value;bus.connect(master);
+      }
+    }
+    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
   }
-  function source(key,loop,offset,gain){
+  function enable(value){
+    if(!value)silence();
+    enabled=value;init();
+    if(master)master.gain.setTargetAtTime(value?.64:0,ctx.currentTime,.015);
+  }
+  async function load(key,urgent){
+    try{
+      const channels=await synth.render(key,urgent);
+      const buffer=ctx.createBuffer(2,channels[0].length,synth.rate);
+      channels.forEach((data,i)=>buffer.getChannelData(i).set(data));
+      return buffer;
+    }catch(error){
+      if(!failed.size)console.warn('Demolab audio unavailable',key,error);
+      failed.add(key);
+    }
+  }
+  function prepare(key,urgent=true){
+    if(buffers.has(key))return Promise.resolve(buffers.get(key));
+    if(failed.has(key))return Promise.resolve();
+    if(!pending.has(key))pending.set(key,load(key,urgent).then(buffer=>{
+      pending.delete(key);
+      if(buffer)buffers.set(key,buffer);
+      return buffer;
+    }));
+    return pending.get(key);
+  }
+  // Keep only one pair of long stereo stems. A completed job never starts playback.
+  function pair(mode){
+    if(song?.mode!==mode){
+      const parts=['base','drive'].map(part=>load('music/'+mode+'/'+part));
+      const entry=song={mode};
+      entry.ready=Promise.all(parts).then(parts=>{
+        if(parts.every(Boolean))entry.parts=parts;
+        return entry.parts;
+      });
+    }
+    return song;
+  }
+  function source(buffer,bus,gain,offset=0,loopId=null,when=ctx.currentTime){
     const node=ctx.createBufferSource(),amp=ctx.createGain();
-    node.buffer=buffers.get(key);node.loop=loop;
-    node.connect(amp);amp.connect(bus);amp.gain.value=gain;
-    const id=loop?key:node;
-    node.onended=()=>{
-      if(active.get(id)?.node===node)active.delete(id);
-      node.disconnect();amp.disconnect();
-    };
-    node.start(0,offset%node.buffer.duration);
-    const handle={node,amp};
+    node.buffer=buffer;node.loop=!!loopId;
+    node.connect(amp);amp.connect(buses[bus]);amp.gain.value=gain;
+    const id=loopId||node;
+    const handle={node,amp,id};
     active.set(id,handle);
+    node.onended=()=>{
+      if(active.get(id)===handle)active.delete(id);
+      node.disconnect();amp.disconnect();
+      handle.ended?.();
+    };
+    node.start(when,offset%buffer.duration);
     return handle;
   }
   function fade(id){
+    if(!active.has(id))return;
     const {node,amp}=active.get(id),t=ctx.currentTime;
     amp.gain.setTargetAtTime(0,t,.012);
     node.stop(t+.06);active.delete(id);
   }
   function silence(){
-    engine(null);
-    call=transmission=null;
+    session++;call=transmission=null;
     for(const id of active.keys())fade(id);
+    const done=previewEnd;previewEnd=null;done?.();
   }
-  function loop(key,time,gain){
-    const handle=active.get(key)||source(key,true,time,0);
-    handle.amp.gain.setTargetAtTime(gain,ctx.currentTime,.075);
+  function loop(key,bus,time,gain,rate=1){
+    if(!buffers.has(key)){
+      if(!pending.has(key)&&!failed.has(key))prepare(key);
+      return;
+    }
+    const track=active.get(key)||source(buffers.get(key),bus,0,Math.max(0,time),key);
+    track.amp.gain.setTargetAtTime(gain,ctx.currentTime,.055);
+    track.node.playbackRate.setTargetAtTime(rate,ctx.currentTime,.046);
+  }
+  function engine(car,time,gas,duck){
+    const model=car.model,speed=car.v;
+    const gear=Math.min(5,Math.floor(speed/15));
+    const rev=1+gear*.39+(speed-gear*15)*.086+(car.nitro?.61:0);
+    const load=clamp((rev-1.55)*.42+(gas?.15:0)),gain=car.down?0:duck*(gas?.41:.29);
+    // The higher throttle bed has four times the idle firing rate.
+    loop('idle'+model,'engine',time,gain*(1-load),rev);
+    loop('pull'+model,'engine',time,gain*load,rev/4);
+    loop('wind','engine',time,.22*duck*clamp(speed/85)**2,.68+speed*.008);
+    const slip=car.tyreNoise??clamp((Math.abs(car.vx)-5)/9+(car.braking&&speed>22?.3:0));
+    if(slip||active.has('tyres'))loop('tyres','engine',time,.42*slip*duck,.82+.47*slip);
+  }
+  const levels={
+    tick:.46,go:.55,select:.31,supply:.51,sighted:.49,clear:.5,escape:.53,mine:.53,
+    gun:.82,rail:.85,kite:.67,breach:1,bolt:.5,rocket:.82,coil:.8,emp:.8,
+    blast:.93,wreck:1,bump:.85,impact:.72,scrape:.56,turbo:.82,
+    step0:.33,step1:.33,reload:.64,rack:.64,down0:.85,down1:.85,down2:.85
+  };
+  function play(key){
+    if(!enabled||!ctx||!Object.hasOwn(levels,key))return;
+    const bus=key.startsWith('down')?'voice':'effects';
+    if(!mix[bus])return;
+    const token=session,deadline=ctx.currentTime+.24;
+    function fire(buffer){
+      if(buffer&&session===token&&enabled&&mix[bus]&&ctx.currentTime<=deadline)
+        source(buffer,bus,levels[key]);
+    }
+    if(buffers.has(key))fire(buffers.get(key));
+    else prepare(key).then(fire);
   }
   function radio(g){
-    const next=mix.radio&&(g.pursuit?.call || g.rally?.call);
+    const next=mix.radio&&(g.pursuit?.call||g.rally?.call);
     if(next!==call){
-      if(transmission&&active.has(transmission))fade(transmission);
-      call=next;transmission=null;
-      if(call){
-        const key='radio/'+call.key;
-        if(!buffers.has(key))store(key,[Ruin.radio.voice(call.key)],Ruin.radio.rate);
+      fade(transmission);transmission=null;call=next;
+    }
+    if(call&&!transmission){
+      const key='radio/'+call.key,buffer=buffers.get(key);
+      if(!buffer){
+        if(!pending.has(key)&&!failed.has(key))prepare(key);
+      }else{
         const elapsed=g.clock-call.start;
-        if(elapsed<buffers.get(key).duration)
-          transmission=source(key,false,elapsed,.82*mix.radio).node;
+        if(elapsed>=0&&elapsed<buffer.duration)transmission=source(buffer,'radio',1.4,elapsed).id;
       }
     }
     return active.has(transmission)?mix.radio:0;
   }
-  function update(g){
+  function music(g,time,level){
+    if(!mix.music){fade('base');fade('drive');return;}
+    const {parts}=pair(score.style(g));
+    if(time<0||!parts)return;
+    if(!active.has('base')){
+      const when=ctx.currentTime+.012;
+      source(parts[0],'music',0,time,'base',when);
+      source(parts[1],'music',0,time,'drive',when);
+    }
+    active.get('base').amp.gain.setTargetAtTime(level,ctx.currentTime,.08);
+    active.get('drive').amp.gain.setTargetAtTime(level*1.4*score.intensity(g),ctx.currentTime,.18);
+  }
+  function warm(g){
+    // Prime the short first cues before the countdown ends. Keep other modes lazy.
+    const keys=g.raid?['gun','step0','step1','impact','bolt','down0','down1','down2']:
+      ['tick','go','tyres','impact','supply','clear','turbo','scrape'];
+    if(g.pursuit)keys.unshift('radio/roll','radio/go','radio/air','wail','yelp','bump','sighted');
+    if(g.rally)for(const note of g.rally.notes||[])keys.push('radio/'+note.key);
+    for(const key of keys)prepare(key,false);
+  }
+  function update(g,gas=false){
     if(!enabled||!ctx)return;
-    const key=g.raid?'raid':g.pursuit?'pursuit':'road',time=g.raid?g.raid.t:g.clock;
-    const speech=radio(g),close=synth.proximity(g),alarm=close*mix.siren*(1-.76*speech);
+    const time=g.raid?g.raid.t:g.clock;
+    const speech=radio(g),close=synth.proximity(g),alarm=close*mix.siren;
+    if(!g.raid&&g.cars)engine(g.cars[0],time,gas,1-.52*speech);
     if(g.pursuit){
-      if(!buffers.has('rotor'))store('rotor',[Ruin.radio.rotor()],Ruin.radio.rate);
-      const thrum=.088+.032*Math.sin(time*.73+g.pursuit.index);
-      loop('rotor',time+3,thrum*(1-.65*speech));
+      loop('rotor','effects',time+3,(.13+.035*Math.sin(time*.73+g.pursuit.index))*(1-.65*speech));
     }
-    if(mix.music)prepare(key);
-    if(time>=0&&mix.music&&buffers.has(key))loop(key,time,mix.music*(1-.28*alarm)*(1-.65*speech));
     if(alarm){
-      const fast=clamp((close-.62)*3.2);
-      loop('wail',time,.29*alarm*(1-fast));
-      loop('yelp',time,.26*alarm*fast);
+      const fast=clamp((close-.62)*3.2),volume=close*(1-.76*speech);
+      loop('wail','siren',time,.3*volume*(1-fast));
+      loop('yelp','siren',time,.27*volume*fast);
     }else{
-      for(const name of ['wail','yelp'])if(active.has(name))fade(name);
+      fade('wail');fade('yelp');
     }
+    music(g,time,(1-.28*alarm)*(1-.67*speech));
+    const run=g.raid||g;
+    if(run!==warmed){warmed=run;warm(g);}
   }
-  function init() {
-    if(!enabled || !window.AudioContext) return;
-    if(!ctx) {
-      try{ctx=new AudioContext();}catch{return;}
-      bus=ctx.createGain();bus.gain.value=.42;bus.connect(ctx.destination);
-      level=ctx.createGain();level.gain.value=0;level.connect(bus);
-      const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=370;filter.connect(level);
-      motor=ctx.createOscillator();motor.type='sawtooth';motor.connect(filter);motor.start();
-      noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
-      const samples=noise.getChannelData(0),rng=Ruin.random(57);
-      for(let i=0;i<samples.length;i++) samples[i]=rng()*2-1;
-      for(let role=0;role<3;role++)store('down'+role,[synth.scream(role)]);
-      store('wail',[synth.siren(false)]);store('yelp',[synth.siren(true)]);
-    }
-    if(ctx.state==='suspended') ctx.resume().catch(()=>{});
+  // Listen to the actual buffers through their gameplay buses from Controls.
+  function auditionLevel(key){
+    if(key.startsWith('radio/'))return ['radio',1.4];
+    if(key==='wail'||key==='yelp')return ['siren',.3];
+    if(key==='rotor')return ['effects',.21];
+    if(/^(pull|idle|tyres|wind)/.test(key))return ['engine',.41];
+    return [key.startsWith('down')?'voice':'effects',levels[key]];
   }
-  function enable(value) {
-    if(!value)silence();
-    enabled=value;
-    init();
-    if(bus) bus.gain.setTargetAtTime(value?.42:0,ctx.currentTime,.015);
+  async function preview(key,done){
+    silence();init();
+    if(!enabled||!ctx){done('Sound off');return;}
+    previewEnd=done;
+    const token=session,track=Object.hasOwn(score.songs,key);
+    const data=track?await pair(key).ready:await prepare(key);
+    if(token!==session)return;
+    if(!data){previewEnd=null;done('Audio unavailable');return;}
+    const when=ctx.currentTime+.02;
+    let handle;
+    if(track){
+      handle=source(data[0],'music',1,0,null,when);
+      const drive=source(data[1],'music',0,0,null,when);
+      drive.amp.gain.setTargetAtTime(1.4,when+4,.35);
+    }else{
+      const [bus,level]=auditionLevel(key);
+      handle=source(data,bus,level,0,null,when);
+    }
+    handle.ended=()=>{if(token===session)silence();};
   }
-  function engine(car) {
-    if(!ctx) return;
-    const t=ctx.currentTime;
-    const slide=car?.tyreNoise||0;
-    if(slide && !skid){
-      const loop=ctx.createBufferSource();
-      skid=ctx.createGain();skid.gain.value=0;skid.connect(bus);
-      band=ctx.createBiquadFilter();band.type='bandpass';band.Q.value=5;band.connect(skid);
-      loop.buffer=noise;loop.loop=true;loop.connect(band);loop.start();
-    }
-    if(skid){
-      band.frequency.setTargetAtTime(680+slide*850,t,.044);
-      skid.gain.setTargetAtTime(.63*slide,t,.036);
-    }
-    level.gain.setTargetAtTime(car&&!car.down?.066+car.v*.0014:0,t,.05);
-    if(!car) return;
-    const rev=42+car.v*1.15+car.v%14*3.1+(car.nitro?39:0);
-    motor.frequency.setTargetAtTime(rev,t,.042);
-  }
-  function play(kind) {
-    if(!enabled || !ctx) return;
-    if(kind.startsWith('down')&&buffers.has(kind)){
-      if(mix.voice)source(kind,false,0,.61*mix.voice);
-      return;
-    }
-    const spec={
-      tick:[420,420,.1,.27],go:[870,870,.29,.27],select:[580,245,.09,.16],
-      breach:[0,0,.34,.54],kite:[182,52,.063,.24],rail:[1640,85,.42,.23],
-      gun:[133,40,.08,.3],rocket:[640,44,.38,.29],bolt:[254,68,.19,.29],
-      scrape:[0,0,.18,.19],impact:[0,0,.11,.35],wreck:[0,0,.96,.76],
-      turbo:[173,920,.48,.17],sighted:[542,1240,.39,.18],bump:[93,27,.33,.36],
-      clear:[607,1550,.58,.21],escape:[276,73,.76,.19],
-      mine:[112,410,.14,.22],coil:[2150,71,.41,.31],emp:[945,37,.74,.4],thump:[112,25,.48,.28],
-      blast:[0,0,.6,.58],supply:[530,1220,.17,.26]
-    }[kind];
-    if(!spec) return;
-    if(kind==='blast' || kind==='wreck')play('thump');
-    const [hz,end,length,volume]=spec,t=ctx.currentTime;
-    const gain=ctx.createGain();
-    gain.gain.setValueAtTime(volume,t);gain.gain.exponentialRampToValueAtTime(.0001,t+length);
-    gain.connect(bus);
-    let node;
-    if(hz) {
-      node=ctx.createOscillator();
-      node.type=hz>400?'sine':'sawtooth';
-      node.frequency.setValueAtTime(hz,t);node.frequency.exponentialRampToValueAtTime(end,t+length);
-      node.connect(gain);
-    } else {
-      const filter=ctx.createBiquadFilter();
-      filter.type='lowpass';filter.frequency.value=length>.4?550:2100;
-      node=ctx.createBufferSource();node.buffer=noise;node.connect(filter);filter.connect(gain);
-    }
-    node.start();node.stop(t+length);
-  }
-  return {init,enable,engine,play,volume,update,silence};
+  return {init,enable,play,volume,update,silence,preview,prepare};
 };

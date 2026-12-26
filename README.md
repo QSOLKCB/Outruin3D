@@ -306,13 +306,31 @@ The first mouse click captures without firing. If capture is unavailable, drag t
 
 ## Signal Shift
 
-Three original stereo tracks play during a run. The combat grid gets a 148 BPM chip tune, the depots switch to a slower 108 BPM pulse, and Pursuit runs on 124 BPM disco with octave bass, offbeat guitar chops, horns and strings. The browser synthesises the instruments, voices and sirens locally.
+**Open Controls → Demolab · Soundcheck** to hear the game’s sounds from the garage. Choose a track and press **Play**. Four seconds in, listen for the extra percussion and synth line. On the road your driving brings that part in. In Pursuit, closing the last 150 metres on a suspect brings up both the disco groove and the siren.
+
+| Mode | Track | BPM | Listen for the extra part when… |
+| --- | --- | ---: | --- |
+| Combat | Fuse Runner | 148 | Your guns heat up or you catch a tow |
+| Pursuit & police career | Vice Detail | 124 | You close on the suspect |
+| Flag Run | Thread the Needle | 158 | You string together clean gates |
+| Midnight Courier | Sodium Vapour | 98 | The cargo shifts or the clock runs low |
+| Slipstream Relay | Wake Vector | 166 | You draft and chain passes |
+| Blackout Rally | White Lines | 132 | You enter fog |
+| Switchback Drift | Countersteer | 140 | Your tyres slide and the chain grows |
+| Last Car Running | Closing Teeth | 174 | A cut approaches or you fall to last |
+| Supply raids | Cold Storage | 108 | You fire, take a hit or run low on health |
+
+The Jackal, Mako and Rampart have their own idle and power sounds. Listen for the change in revs as you shift up, the tyres breaking loose, and the rush of wind as you build speed. On foot, metal footsteps alternate with distance. Reloading has separate magazine and bolt sounds.
+
+[Demolab](https://github.com/QSOLKCB/Demolab) synthesises the music, effects, radio calls, co-driver notes and cries locally. All 41 spoken lines share their scripts with the captions. The voices have a deliberately electronic arcade sound. Radio traffic briefly lowers the soundtrack, engine, siren and helicopter.
+
+**Want to edit a sound?** Use **Recipe JSON** in Soundcheck. Tracks have separate **Base JSON** and **Drive JSON** buttons. Open either file in the [Demolab studio](https://qsolkcb.github.io/Demolab/) or its offline copy. [Under the bonnet](docs/ENGINEERING.md#procedural-sound-and-defeat-timing) explains how the game mixes the parts.
 
 ![A Kiln 09 skirmisher breaking into cyan and pink fragments through the carbine sight](docs/desync.webp)
 
 A downed driver lets out a short arcade scream as their armour breaks into coloured fragments. Rivals you disable on the road glitch and re-form under the blast. The system’s reduced-motion setting keeps the physical fall and skips the breakup.
 
-Press **M** for master mute. Open **Controls** in the garage or pause with **P** to adjust **Music**, **Police siren**, **Radio & co-driver** and **Driver cries** independently. Slide any channel to zero to silence it. The game remembers your mix when browser storage is available.
+Press **M** for master mute. Open **Controls** in the garage or pause with **P** to adjust **Music**, **Engine & tyres**, **Effects**, **Police siren**, **Radio & co-driver** and **Driver cries** independently. Slide any channel to zero to silence it. The game remembers your mix when browser storage is available.
 
 ## Controls
 
@@ -360,7 +378,7 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The combat and elimination races, drift courses, night stages, co-driver calls, convoy relays, night deliveries, solo trials, ghost replays, police careers, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
+Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The combat and elimination races, drift courses, night stages, co-driver calls, convoy relays, night deliveries, solo trials, ghost replays, police careers, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps. Sound needs a modern browser with Web Audio, WebAssembly and gzip decompression. The first preview may take a moment to render.
 
 Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 

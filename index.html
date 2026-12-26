@@ -39,10 +39,14 @@
   <script defer src="src/career-view.js"></script>
   <script defer src="src/casebook.js"></script>
   <script defer src="src/view.js"></script>
+  <script defer src="vendor/demolab.js"></script>
   <script defer src="src/synth.js"></script>
+  <script defer src="src/score.js"></script>
   <script defer src="src/radio-lines.js"></script>
   <script defer src="src/radio.js"></script>
+  <script defer src="src/bank.js"></script>
   <script defer src="src/audio.js"></script>
+  <script defer src="src/soundcheck.js"></script>
   <script defer src="src/game.js"></script>
 </head>
 <body>
@@ -352,9 +356,21 @@
     </div>
     <div id="audioPrefs" class="keys" hidden>
       <label for="musicLevel">Music</label><input id="musicLevel" type="range" min="0" max="100" step="5" value="65">
+      <label for="engineLevel">Engine &amp; tyres</label><input id="engineLevel" type="range" min="0" max="100" step="5" value="70">
+      <label for="effectsLevel">Effects</label><input id="effectsLevel" type="range" min="0" max="100" step="5" value="80">
       <label for="radioLevel">Radio &amp; co-driver</label><input id="radioLevel" type="range" min="0" max="100" step="5" value="85">
       <label for="sirenLevel">Police siren</label><input id="sirenLevel" type="range" min="0" max="100" step="5" value="55">
       <label for="voiceLevel">Driver cries</label><input id="voiceLevel" type="range" min="0" max="100" step="5" value="80">
+      <div id="soundcheck">
+        <label class="tiny green" for="audition">Demolab · Soundcheck</label>
+        <select id="audition"></select>
+        <button id="listen" type="button">Play</button>
+        <span id="listening" role="status"></span>
+        <div id="patches">Export to Demolab
+          <button id="savePatch" type="button">Base JSON</button>
+          <button id="saveDrive" type="button">Drive JSON</button>
+        </div>
+      </div>
     </div>
     <div id="results" hidden></div>
     <button class="primary" id="action"></button>

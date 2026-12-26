@@ -35,7 +35,7 @@
     scene=view($('world'),$('effects'));
   }
   const audio=Ruin.audio(read('sound')!=='off');
-  for(const name of ['music','siren','voice','radio']){
+  for(const name of ['music','engine','effects','siren','voice','radio']){
     const slider=$(name+'Level'),stored=read(slider.id);
     if(stored!==null&&Number.isFinite(Number(stored)))slider.value=stored;
     audio.volume(name,slider.value/100);
@@ -43,6 +43,7 @@
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let route=number('route',routes.length),model=number('car',garage.length);
+  Ruin.soundcheck(audio);
   let sound=read('sound')!=='off',far=read('far')==='true';
   let level=read('class')===null?1:number('class',Ruin.classes.length);
   const recordKey=raid=>'road4.'+level+'.'+(raid?'raid.':'time.')+route;
@@ -64,7 +65,7 @@
     txt('camera',far?'Far view':'Chase view');
   }
   function toggleSound(){
-    sound=!sound;save('sound',sound?'on':'off');audio.enable(sound);audio.play('select');refreshSound();
+    txt('listening','');sound=!sound;save('sound',sound?'on':'off');audio.enable(sound);audio.play('select');refreshSound();
   }
   function toggleCamera(){far=!far;save('far',far);refreshSound();dirty=true;}
   function fullscreen(){
@@ -134,12 +135,12 @@
     document.activeElement?.blur();
   }
   function start(raid=false,session=null) {
-    audio.init();audio.play('tick');scene.clear();
+    audio.init();scene.clear();
     g=session||create(route,model,level);
     const patrol=g.pursuit;quality=1;frames=sample=0;
     ordnance=0;
     if(raid)depot.enter(g);
-    transition('run');
+    transition('run');audio.play('tick');
     $('hud').classList.toggle('pursuing',!!patrol);
     $('patrolHud').hidden=!patrol;
     $('tracker').classList.remove('working','exposed');
@@ -257,7 +258,7 @@
   function startPatrol(){start(false,Ruin.pursuit.start(model,level));}
   function stop() {
     if(mode!=='run'||!depot.available(g)||!depot.enter(g))return;
-    audio.play('select');transition('run');raidHud();
+    transition('run');audio.play('select');raidHud();
   }
   function resumeRace(){
     depot.settle(g);transition('run');hud();
@@ -359,7 +360,13 @@
       txt('quit',end?'Garage':'End shift');
       $('retry').hidden=end&&(won||!q.checkpoint);
     }
-    audio.silence();
+    audio.silence();txt('listening','');
+    // Results replace the running mix on the crossing frame, including its last cue.
+    if(end||haul){
+      const failed=haul?r.result!=='extracted':g.pursuit?.phase==='lost'||g.lastCar?.phase==='out'||
+        g.courier?.phase==='failed'||g.relay?.phase==='lost';
+      audio.play(failed?'escape':'clear');
+    }
     $('audioPrefs').hidden=!help&&kind!=='paused';
     $('panel').showModal();$('action').focus({preventScroll:true});$('panel').scrollTop=0;
   }
@@ -367,7 +374,7 @@
   function close(){
     if(mode==='haul')resumeRace();
     else if(mode==='end') menu();
-    else if(mode==='menu') {$('panel').close();$('start').focus();}
+    else if(mode==='menu') {audio.silence();$('panel').close();$('start').focus();}
     else transition('run');
   }
   function careerResults(){
@@ -587,9 +594,9 @@
   };
   $('quit').onclick=()=>g.casework && mode==='paused'?openCareer(g.casework.slot):menu();$('help').onclick=()=>panel('help');
   $('pauseGame').onclick=pause;$('close').onclick=close;
-  addEventListener('blur',()=>{pause();release();});
+  addEventListener('blur',()=>{pause();audio.silence();release();});
   addEventListener('gamepaddisconnected',()=>{if(gamepad)pause();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();audio.silence();}});
   addEventListener('resize',()=>{dirty=true;});
   // Only claim gameplay chords after left Ctrl starts aiming in a live raid.
   const aimChords=new Set([
@@ -1065,7 +1072,7 @@
       if(e.type==='tick' || Math.abs(e.s-g.cars[0].s)<62) audio.play(e.type==='tick' && g.clock>=0?'go':e.type);
     }
     g.events.length=0;
-    audio.engine(g.cars[0]);hud();
+    hud();
   }
   function raidFrame(input){
     const r=g.raid;
@@ -1083,7 +1090,7 @@
       accum+=dt;
       if(g.raid)raidFrame(input);
       else {time+=dt;roadFrame(input);}
-      audio.update(g);
+      audio.update(g,input.gas);
       scene.draw(g,mode,time,dt,far,quality);
       if(g.raid?.result)panel('haul');
       else if(g.done)results();

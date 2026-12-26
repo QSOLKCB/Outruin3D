@@ -10,7 +10,14 @@ chassis, difficulty settings, seeded four-lane traffic, breakaway behaviour,
 case retry and scoring integration. The 3D patrol kit, HUD and scenery are
 implemented locally. No commercial arcade game assets are included.
 
-The Airwatch radio scripts are original. tools/encode_radio.py analyses
-speech synthesised with CMU Flite's stock slt, rms and awb voices through
-FFmpeg. The browser uses the resulting linear prediction parameters and
-a local synthesiser. No Flite engine or voice library is bundled.
+Outruin 3D — Demolab audio
+
+vendor/demolab.js packages the unmodified Rust WebAssembly module from
+QSOLKCB/Demolab at d1db26473f953745024c49f098131c06ad2ef9f0.
+Copyright 2026 QSOL-IMC / Trent Slade and contributors. Apache-2.0.
+See LICENSE and vendor/NOTICE for the upstream attribution.
+
+src/synth.js adapts the studio WebAssembly interface for offline loading,
+worker rendering and Web Audio. Outruin supplies its own tracker charts,
+instrument tables, effect patches, radio scripts, pronunciation overrides
+and live mix. No external voice library, samples or recordings are bundled.
