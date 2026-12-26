@@ -2,11 +2,45 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Blackout Rally](#blackout-rally) · [Slipstream Relay](#slipstream-relay) · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Police career](#police-career) · [Blackout Rally](#blackout-rally) · [Slipstream Relay](#slipstream-relay) · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
 This is an original single-player arcade combat racer from QSOL-IMC. It brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together in a new 3D game built with experiments from [GameTricks](https://github.com/QSOLKCB/GameTricks).
+
+## Police career
+
+**Press K**, click **Police career** or press **L3** in the garage. A stolen toll tag leads from a freight road to a network of cloned registrations. Work five wanted files across 15 stages, from Constable to Superintendent. For the original five-case arcade shift, [Pursuit](#pursuit) still starts with **V**.
+
+![The casebook shows Mirage, her purple Mako and the newly issued Jackal Vector](docs/career.webp)
+
+1. **Trace.** Follow Air One’s searchlight and drive through enough cyan scanners to identify the suspect. Line up your blue marker inside the green window. Every missed scanner uses one of your remaining chances.
+2. **Shadow.** Follow the marked car. The gauge now shows distance. Keep the pointer in the green band to record evidence. Brake before you get too close. Two seconds of exposure or an overtake blows your cover. Gaining distance clears exposure and keeps the evidence you recorded during this attempt.
+3. **Arrest.** Close to 150 m to start the contact clock. Land separate rear bumps to stop the car. Weave through traffic and use the open side of each roadblock. Backup can slow the suspect while you line up a hit.
+
+| Trace · Neon Harbour | Shadow · Pine Ridge |
+| --- | --- |
+| ![The Rampart Guard approaching a cyan scanner under a helicopter searchlight](docs/career-trace.webp) | ![The Jackal tracking Switch in the safe distance band](docs/career-shadow.webp) |
+
+| Wanted | Vehicle | Watch for | Unlock after arrest |
+| --- | --- | --- | --- |
+| Nia “Switch” Vale | Pink Mako XR | Late lane changes | Mako Sprint |
+| Otis “Kiloton” Crane | Orange Rampart V8 | Reinforced rear | Rampart Guard |
+| Iris “Echo” Kade | Green Jackal GT | Speed bursts | Jackal Vector |
+| Remy “Mirage” Sol | Purple Mako XR | Rapid weaving | Mako Spectre |
+| Axel “King Tide” Voss | Yellow Rampart V8 | Weaving and speed bursts | Rampart Gold |
+
+![The Mako Spectre closes on King Tide in the rain on Stormfront](docs/career-arrest.webp)
+
+**Choose your unit.** Start with the Jackal 01. Preview any car with the arrows. The patrol builds trade top speed, acceleration, grip, armour and turbo capacity. Try the 145-armour Rampart Guard in heavy traffic or save the Mako Spectre’s fourth burst for a breakaway. Each arrest promotes you and unlocks the next car, including the Rampart Gold for replays.
+
+**Keep your evidence.** Each stage starts with full armour and turbo. The casebook saves completed stages and your best score on each. Your total is the sum of those best scores. A failed or abandoned stage leaves earlier evidence intact. Tour, Rival and Redline have separate careers. With browser storage disabled, progress lasts for the current page session.
+
+| Shadow difficulty | Recording distance |
+| --- | --- |
+| Tour | 24–116 m |
+| Rival | 28–100 m |
+| Redline | 32–89 m |
 
 ## Blackout Rally
 
@@ -249,6 +283,10 @@ Press **M** for master mute. Open **Controls** in the garage or pause with **P**
 | Start Midnight Courier | N | B |
 | Start Flag Run | T | Y |
 | Show / hide ghost during Flag Run | G | X |
+| Open Police career | K | L3 |
+| Browse suspects / patrol units | Left and right / up and down | D-pad |
+| Choose investigation stage | 1–3 | LB / RB |
+| Deploy / leave casebook | Enter / Esc | A / B |
 | Start Pursuit | V | X |
 | Pursuit turbo | Tap Shift | Tap X |
 | Accelerate / brake | W and S or ↑ and ↓ | RT / LT |
@@ -274,7 +312,7 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, night stages, co-driver calls, convoy relays, night deliveries, solo trials, ghost replays, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
+Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, night stages, co-driver calls, convoy relays, night deliveries, solo trials, ghost replays, police careers, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
 
 Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 

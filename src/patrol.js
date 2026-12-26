@@ -157,7 +157,7 @@
   }
 
   function damageStage(c,q){
-    const loss=c.patrol?1-c.hp/100:c.suspect?q.hits/q.file.hits:c.hit?.5:0;
+    const loss=c.patrol?1-c.hp/(c.capacity||100):c.suspect?q.hits/q.file.hits:c.hit?.5:0;
     return Math.ceil(Ruin.clamp(loss)*4);
   }
 

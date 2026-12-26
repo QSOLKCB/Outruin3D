@@ -130,7 +130,7 @@
       model:file.model,spec:Ruin.garage[file.model],suspect:true,burst:0});
     const side=index%2?1:-1;
     const q=g.pursuit={file,rule,index,entry:{score,armour},phase:'catch',remaining:rule.catch,
-      score,chain:0,hits:0,passed:0,crashes:0,immune:0,spent:0,turbo:0,held:false,
+      score,chain:0,hits:0,passed:0,crashes:0,immune:0,spent:0,turbos:3,turbo:0,held:false,
       recover:false,latched:false,shoulder:0,traffic:[],spawn:1.4,reason:'',
       blocks:[block(925+index*43,side)],units:[unit(2,side,18)],boxed:false,call:null,
       roll:random(1988^Math.imul(index+1,0x9e3779b9))};
@@ -138,6 +138,7 @@
     return g;
   }
   function retry(g){
+    if(g.casework)return Ruin.career.retry(g);
     const {entry,index}=g.pursuit;
     return start(g.model,g.level,index,entry.score,entry.armour);
   }
@@ -160,7 +161,9 @@
     const q=g.pursuit,[p,t]=g.cars,gap=t.s-p.s;
     if(gap<0)q.recover=true;
     if(gap>32)q.recover=false;
-    const pace=q.file.speed+q.rule.pace-(q.boxed?4:0);
+    const career=g.casework?.stage===2,style=career?g.casework.id:-1;
+    const surge=(style===2||style===4) && g.clock%9>6;
+    const pace=q.file.speed+q.rule.pace-(q.boxed?4:0)+(surge?7:0);
     t.pitch*=Math.exp(-6*dt);
     t.burst=Math.max(0,t.burst-dt);
     const sprint=q.recover || q.latched || t.burst>0;
@@ -168,6 +171,8 @@
     t.v+=clamp(desired-t.v,-22*dt,32*dt);
     t.s+=t.v*dt;
     let lane=4.55*Math.sin(g.clock*(.69+q.index*.041)+q.index)+Math.sin(g.clock*.24);
+    if(style===0)lane+=1.22*Math.sin(g.clock*1.7);
+    if(style>=3)lane=4.95*Math.sin(g.clock*1.14)+.86*Math.sin(g.clock*2);
     // Read the next slower car in travel time, then blend around its lane.
     let earliest=1.68;
     for(const c of q.traffic){
@@ -264,7 +269,7 @@
     for(const c of q.traffic)c.s+=c.v*dt;
     for(const u of q.units){u.v=Math.max(0,u.v-50*dt);u.s+=u.v*dt;u.braking=true;}
     if(q.stop>=2.45){
-      q.phase=q.index===cases.length-1?'won':'cleared';g.done=true;
+      q.phase=g.casework?'filed':q.index===cases.length-1?'won':'cleared';g.done=true;
     }
   }
   function step(g,input,dt){
@@ -273,19 +278,23 @@
     for(const c of g.cars)c.hit=Math.max(0,c.hit-dt);
     if(q.phase==='stopping')return pullOver(g,dt);
     q.remaining=Math.max(0,q.remaining-dt);
-    if(!q.remaining)return escape(g);
+    if(!q.remaining){
+      escape(g);
+      if(g.casework?.stage<2)q.reason='Time expired';
+      return;
+    }
     q.immune=Math.max(0,q.immune-dt);
-    if(input.boost && !q.held && !q.turbo && q.spent<3 && !input.brake){
+    if(input.boost && !q.held && !q.turbo && q.spent<q.turbos && !input.brake){
       q.turbo=3;q.spent++;event(g,'turbo');
     }
     q.held=!!input.boost;
     p.braking=!!input.brake;p.nitro=q.turbo>0 && !p.braking;
     q.turbo=Math.max(0,q.turbo-dt);
-    const old=p.s,before=t.s-old,oldX=p.x,oldHits=q.hits,oldCrashes=q.crashes;
+    const old=p.s,before=t?t.s-old:0,oldX=p.x,oldHits=q.hits,oldCrashes=q.crashes;
     // Taller pursuit gearing keeps the heavier shells competitive in case five.
-    motion(g,p,input.steer||0,input.gas?1:0,p.braking,81+Math.max(-.5,(p.spec.max-66)*.3),dt);
+    motion(g,p,input.steer||0,input.gas?1:0,p.braking,q.top??(81+Math.max(-.5,(p.spec.max-66)*.3)),dt);
     escort(g,dt);
-    evade(g,dt);
+    if(t)evade(g,dt);
     traffic(g,old,dt);
     roadblocks(g,old,oldX);
     if(Math.abs(p.x)>8.1 && p.v>25){
@@ -293,6 +302,7 @@
       if(q.shoulder>=1){p.hp--;q.shoulder--;}
     }
     if(p.hp<=0)return escape(g);
+    if(g.casework?.stage<2)return Ruin.career.investigate(g,old,oldX,dt);
     const gap=t.s-p.s;
     if(q.phase==='catch' && gap<=150){
       q.phase='contact';q.remaining=q.rule.contact;
@@ -307,5 +317,5 @@
       gap<=4.75 && before>gap && p.v>25 && Math.abs(p.x-t.x)<1.9)contact(g);
     dispatch(g,before,oldHits,oldCrashes);
   }
-  Ruin.pursuit={cases,start,retry,next,step,nextBlock};
+  Ruin.pursuit={cases,start,retry,next,step,nextBlock,transmit};
 })();

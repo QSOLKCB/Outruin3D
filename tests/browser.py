@@ -43,7 +43,7 @@ def check(browser, software):
     frame()
     assert page.locator('#course').inner_text().lower() == 'cinder pass'
     assert page.evaluate("!!document.querySelector('#world').getContext('2d')") == software
-    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#flagStart','#courierStart','#relayStart','#rallyStart','#ride','#help','#course','#vehicle'].every(s=>{
+    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#careerStart','#flagStart','#courierStart','#relayStart','#rallyStart','#ride','#help','#course','#vehicle'].every(s=>{
        const r=document.querySelector(s).getBoundingClientRect();
        return r.x>=0 && r.right<=innerWidth && r.y>=0 && r.bottom<=innerHeight;
     })""")
@@ -63,7 +63,7 @@ def check(browser, software):
     }""")
     assert page.evaluate("localStorage.getItem('outruin3d.sirenLevel')") == '0'
     page.keyboard.press('Escape')
-    assert not page.locator('dialog').is_visible()
+    assert not page.locator('#panel').is_visible()
     click('#sound')
     for course, vehicle in [('Breaker Bay','Mako XR'),('Neon Divide','Rampart V8'),('Cinder Pass','Jackal GT')]:
         click('[data-route="1"]')
@@ -285,6 +285,53 @@ def check(browser, software):
     click('#pauseGame')
     click('#quit')
     assert page.locator('#home').is_visible()
+    # Career starts independently from the classic shift. Locked previews
+    # cannot launch and abandoned investigations leave the casebook intact.
+    if software:
+        page.locator('#careerStart').tap()
+    else:
+        page.keyboard.press('k')
+    frame()
+    assert page.locator('#casebook').is_visible()
+    assert page.locator('#rankName').text_content() == 'Constable'
+    assert page.locator('#alias').text_content() == 'Switch'
+    assert 'scanners' in page.locator('#assignmentGoal').text_content()
+    assert page.locator('#suspectPhoto').evaluate("""el => {
+        const px=el.getContext('2d').getImageData(0,0,el.width,el.height).data;
+        return px.some((v,i)=>i%4===0 && v>170 && px[i+1]<130);
+    }""")
+    page.keyboard.press('ArrowDown')
+    assert page.locator('#deploy').is_disabled()
+    page.keyboard.press('ArrowUp')
+    click('[data-part="2"]')
+    assert page.locator('#deploy').is_disabled()
+    page.keyboard.press('1')
+    assert page.locator('#deploy').is_enabled()
+    if software:
+        page.locator('#deploy').tap()
+    else:
+        page.keyboard.press('Enter')
+    frame()
+    assert page.locator('#phase').text_content() == 'Trace'
+    assert page.locator('#weapons').is_hidden()
+    assert page.locator('#stop').is_hidden()
+    assert page.locator('#laneMap').get_attribute('class') == 'scanning'
+    if software:
+        assert page.locator('#touch button:visible').count() == 4
+        frame(16)
+        assert 'Trace' in page.locator('#message').text_content()
+    click('#pauseGame')
+    frozen = page.locator('#timeLeft').text_content()
+    frame(3)
+    assert page.locator('#timeLeft').text_content() == frozen
+    click('#retry')
+    assert page.locator('#gap').text_content() == '340 m'
+    click('#pauseGame')
+    click('#quit')
+    assert page.locator('#casebook').is_visible()
+    assert page.locator('#serviceTotal').text_content().startswith('0 / 5')
+    click('#leaveBook')
+    assert page.locator('#home').is_visible()
     # A raid via visible controls. No level skips, state edits or shortcuts.
     click('#raidStart')
     assert page.locator('#raidHud').is_visible()
@@ -419,13 +466,13 @@ def check(browser, software):
         assert '3 RKT' in page.locator('#missiles').inner_text()
     assert page.evaluate("document.querySelector('#heat').style.transform") != 'scaleX(0)'
     page.keyboard.press('Escape')
-    assert page.locator('dialog').is_visible()
+    assert page.locator('#panel').is_visible()
     before = page.locator('#lap').inner_text()
     frame(4)
     assert before == page.locator('#lap').inner_text()
     click('#camera')
     click('#action')
-    assert not page.locator('dialog').is_visible()
+    assert not page.locator('#panel').is_visible()
     click('#pauseGame')
     click('#retry')
     assert page.locator('#speed').inner_text() == '0'
@@ -461,7 +508,7 @@ def check(browser, software):
         click('#pauseGame')
     else:
         page.evaluate("window.dispatchEvent(new Event('blur'))")
-        assert page.locator('dialog').is_visible()
+        assert page.locator('#panel').is_visible()
     click('#quit')
     assert page.locator('#home').is_visible()
     page.reload()
@@ -484,6 +531,15 @@ def check(browser, software):
             page.evaluate('keys=>window.pressed=keys', list(down))
             frame()
 
+        buttons(10)
+        assert page.locator('#casebook').is_visible()
+        buttons(13)
+        assert page.locator('#deploy').is_disabled()
+        buttons(12)
+        assert page.locator('#deploy').is_enabled()
+        buttons(1)
+        assert page.locator('#casebook').is_hidden()
+        buttons()
         buttons(5)
         assert page.locator('#levelName').inner_text().lower() == 'redline'
         buttons()

@@ -148,6 +148,41 @@ The trace begins at the start line and records elapsed seconds and centimetre po
 
 [The tests](../tests/flag-run.test.js) check front and rear clips, damage scaling, repeatability, trace bounds, malformed records, placement and split timing. The [analogue test driver](../tests/flag-driver.js) samples the line at 20 Hz. It cleared all 55 pairs across the three venues with each of the three cars, for 165 clean crossings and zero impacts. It reads the exact opening position. The result establishes reachability with that input sequence.
 
+## Police career
+
+The [career ledger and stage rules](../src/career.js) sit on top of the weaponless [Pursuit simulation](../src/pursuit.js). Each file chooses three road environments independently of the suspect’s identity. Stages share the 120 Hz motion, radio, roadblock, civilian and escort code. They start with a fresh unit and clock. Each successful stage earns 2,000 points plus 100 per remaining second rounded up, on top of its objective and road points.
+
+- **Trace** removes the suspect car from the road. The next scanner becomes the helicopter’s searchlight target. When the car centre crosses its plane, interpolate lateral position within that tick and allow 1.1 m for each half of the car. Each capture adds 500 points. The stage ends once the quota is reached or the remaining scanners cannot supply it.
+- **Shadow** changes the tracker to a 150 m distance scale. The driver collects 8 to 14 seconds within the class-specific band, earning 1,000 points on completion. Too close builds exposure in real time. Returning to a safe distance clears 1.5 seconds of exposure per second. Passing the suspect or accumulating two seconds of exposure ends the attempt. The brake cue estimates the distance to lose closing speed plus 0.6 seconds for reaction.
+- **Arrest** runs the classic catch and contact clocks with distinct suspect tactics. Switch makes extra direction changes. Kiloton takes an extra contact. Echo accelerates for three seconds in every nine. Mirage weaves more quickly. King Tide combines both manoeuvres. Only the final pull-over files the arrest.
+
+### Fleet and rendering
+
+| Unit | Base chassis | Top speed before turbo | Power | Grip | Armour | Bursts |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Jackal 01 | Jackal GT | 82 m/s | 11.5 | 1.16 | 100 | 3 |
+| Mako Sprint | Mako XR | 88 m/s | 11 | 1.28 | 90 | 3 |
+| Rampart Guard | Rampart V8 | 81 m/s | 13.5 | 1.10 | 145 | 3 |
+| Jackal Vector | Jackal GT | 85 m/s | 12 | 1.23 | 110 | 4 |
+| Mako Spectre | Mako XR | 92 m/s | 12 | 1.26 | 95 | 4 |
+| Rampart Gold | Rampart V8 | 87 m/s | 14 | 1.18 | 150 | 4 |
+
+The unit overrides its local chassis spec. Combined grip and load transfer use GameTricks Labs 16 and 20. The damage stages divide remaining armour by that unit’s capacity. [The equipment meshes](../src/career-view.js) use the same deformation and distance-based drawing as their patrol shells. The [casebook](../src/casebook.js) uses the CPU depth buffer and contact shadow mesh to render a still of each selected vehicle on demand. Its canvases need no extra WebGL contexts. Air One’s tapered light and a projected pool adapt Lab 17. Scanner posts and segmented approach lights share the same road geometry on WebGL and CPU.
+
+### Saves and replay
+
+The local key `outruin3d.pursuit.career.v1.<difficulty>` stores the selected unit and a contiguous list of up to 15 positive stage bests. Every three entries imply one arrest, one promotion and another available unit. The ledger validates access at launch, keeps the higher score on replay and retains session progress when storage is unavailable. The classic shift still uses `outruin3d.patrol.<difficulty>`.
+
+[Career tests](../tests/career.test.js) exercise gate clearance, exposure, case access, armour, replays and malformed records. The [20 Hz test driver](../tests/career-driver.js) reads exact distances and supplies steering, throttle, brake and turbo. It repeats the stages with the most recent unlock and also drives each with the starter on every difficulty.
+
+With Bun on the path and Chromium available as described under [Optional browser pass](#optional-browser-pass), replay a full Rival career from disk with the following command.
+
+```sh
+uv run --no-project --with playwright==1.62.0 python tests/career-replay.py
+```
+
+The [browser replay](../tests/career-replay.py) sends controls from a fresh profile, reloads between Trace and Shadow, deploys the final vehicle and checks the saved rank after another reload. It skips intermediate draws. The software and separate WebGL walkthroughs each finished all 15 stages with 158,250 points. These are scripted results. Physical controller feel and human difficulty remain unmeasured.
+
 ## Pursuit
 
 [The patrol simulation](../src/pursuit.js) adapts the case files and timed catch/contact loop from [VANILLAJS Pursuit Lab](https://github.com/QSOLKCB/VANILLAJS/tree/b0aac97725e16e6797a2ff85a87ab716f3684cbd/demos/pursuit-lab). The upstream case identities, starting gaps, contact quotas, base speeds, seeded traffic idea, pass multiplier and turbo budget carry over. The source notices and changes are recorded in [NOTICE](../NOTICE).
@@ -200,7 +235,7 @@ The mixer starts on user input. A completed render only populates the cache. The
 
 Both police tones integrate a cosine sweep with an integer number of cycles per loop. In the contact phase, planar separation controls gain and the crossfade between a three-second wail and a half-second yelp. The music ducks slightly while the siren is audible. The siren falls silent outside 150 m, on stopping or when leaving play.
 
-[Police radio](../src/radio.js) uses 22 original lines for Dispatch, Air One and Patrol. Events compete for one 2.5 s transmission slot on the simulation clock. A roadblock warning interrupts routine calls and the final stop takes priority. The HUD reads the same call and remains available with audio off. Resuming seeks into the current transmission. Speech briefly lowers the music, siren and rotor levels.
+[Police radio](../src/radio.js) uses 22 original lines for the classic shift. Six additional calls cover career scanner hits and misses, tracking and exposure. Events compete for one 2.5 s transmission slot on the simulation clock. A roadblock warning interrupts routine calls and the final stop takes priority. The HUD reads the same call and remains available with audio off. Resuming seeks into the current transmission. Speech briefly lowers the music, siren and rotor levels.
 
 Each 15 ms frame stores a pitch period, gain and ten linear prediction coefficients. Playback at 8 kHz reconstructs speech from pulses and seeded noise, then adds handset filtering, a key tone and squelch. The rotor loop has its own noise seed. Neither generator consumes traffic randomness. To edit the script, change [tools/encode_radio.py](../tools/encode_radio.py) and run `uv run --no-project python tools/encode_radio.py` with FFmpeg built with Flite. Different voice or encoder versions may change the output. The game uses the [checked-in parameters](../src/radio-lines.js) offline.
 
