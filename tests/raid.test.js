@@ -97,12 +97,12 @@ test('centred carbine, headshots, ADS and reload conserve ammo',()=>{
   expect(sight(r).head).toBe(true);
   raidStep(r,{fire:true});
   expect(r.kills).toBe(1);
-  expect(r.magazine).toBe(16);
+  expect(r.ammo.loaded).toBe(16);
   run(r,145,{reload:true});
-  expect([r.magazine,r.reserve]).toEqual([18,88]);
-  r.reserve=0;r.magazine=1;
+  expect([r.ammo.loaded,r.ammo.reserve]).toEqual([18,88]);
+  r.ammo.reserve=0;r.ammo.loaded=1;
   run(r,400,{fire:true});
-  expect([r.magazine,r.reserve]).toEqual([0,0]);
+  expect([r.ammo.loaded,r.ammo.reserve]).toEqual([0,0]);
 });
 
 test('one mid-race opportunity freezes the entire race until extraction',()=>{
@@ -159,9 +159,12 @@ test('going down or leaving loses all loot and preserves the grid',()=>{
 test('all three live depots can be cleared with movement, aiming, fire and use',()=>{
   // Scripted waypoint walk with perfect aim at the closest visible driver.
   const routes=[
-    [[-2,5],[0,9],[3,9],[6,11],[2.75,11],[2.75,19],[-2.9,19],[-3,23],[0,25]],
-    [[1.8,5],[.8,5],[.8,12],[6,14],[1,14],[1,18],[-6,19],[1,19],[1,23],[0,25]],
-    [[-1,6],[0,9],[6,9],[6,11],[6,9],[-3.8,9],[-3.8,17],[-7,18],[-7,22],[0,25]]
+    [[-2,5],[0,9],[3,9],[10,11],[10,19],[2.75,19],[2.75,27],[10,27.5],[2,27.5],[-10,28],[-10,35],
+      [-8,37.5],[0,37.5],[0,47]],
+    [[1.8,5],[.8,5],[.8,12],[11,13],[11,17],[8,21],[1,21],[1,26],[-5,26],[-5,29],
+      [-13,29],[-13,38],[-13,44],[-4,44],[-4,50],[0,53]],
+    [[-1,6],[0,9],[6,9],[6,11],[12,14],[12,18],[1.6,18],[1.6,27],[14,27],[1,27],[-5,27],[-15,28],
+      [-15,39],[-15,43],[-9,43],[-9,49],[3,49],[3,56],[0,59]]
   ];
   for(let i=0;i<routes.length;i++){
     const g=create(i),r=depot.enter(g),p=r.p;

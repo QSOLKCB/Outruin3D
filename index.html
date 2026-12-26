@@ -12,9 +12,12 @@
   <script defer src="src/software.js"></script>
   <script defer src="src/car.js"></script>
   <script defer src="src/road.js"></script>
-  <script defer src="assets/drivers.js"></script>
   <script defer src="src/raid.js"></script>
   <script defer src="src/raid-input.js"></script>
+  <script defer src="src/armour.js"></script>
+  <script defer src="src/drivers.js"></script>
+  <script defer src="src/arsenal.js"></script>
+  <script defer src="src/depot.js"></script>
   <script defer src="src/depot-view.js"></script>
   <script defer src="src/view.js"></script>
   <script defer src="src/audio.js"></script>
@@ -104,11 +107,11 @@
     <button id="pauseRaid" aria-label="Pause raid"><svg><use href="#pause"/></svg></button>
     <div id="objective"><div class="tiny" id="depotName"></div><strong id="goal"></strong></div>
     <div id="vitals"><div class="tiny">Suit</div><b id="suit"></b></div>
-    <div id="rounds"><div class="tiny" id="rifle"></div><b id="ammo"></b><em id="reserve"></em></div>
+    <div id="rounds"><div id="slotName"></div><div class="tiny" id="rifle"></div><b id="ammo"></b><em id="reserve"></em></div>
     <div id="prompt" role="status"></div>
     <div id="footKeys"></div>
     <div id="raidPad">
-      <button data-fps="ads">Aim</button><button data-fps="reload">Load</button>
+      <button data-fps="swap">Swap</button><button data-fps="ads">Aim</button><button data-fps="reload">Load</button>
       <button data-fps="use">Use</button><button data-fps="fire">Fire</button>
     </div>
   </section>
@@ -129,6 +132,7 @@
       <p>Touch uses auto-throttle. Gamepad uses left stick, RT / LT, A for guns, B for seekers, X for nitro, Y for camera and Start to pause.</p>
       <p><strong class="green">Supply raid · Q / LB</strong> before a race or at 35–52% distance. Grab a case and use the far exit. Red laser? Sidestep or find cover. Leave early or go down and you lose the haul.</p>
       <div class="keys">
+        <span>Switch weapon</span><b>1–4 / wheel / RB</b>
         <span>Move / sprint</span><b>WASD / Shift</b><span>Look</span><b>Mouse or ← → PgUp PgDn</b>
         <span>Fire / aim</span><b>LMB or Space / RMB</b><span>Use / reload</span><b>E / R</b>
       </div>

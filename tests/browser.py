@@ -75,7 +75,21 @@ def check(browser, software):
         page.mouse.down()
         frame()
         page.mouse.up()
-    assert int(page.locator('#ammo').inner_text()) < 18
+    remaining = int(page.locator('#ammo').inner_text())
+    assert remaining < 18
+    if software:
+        bounds = page.locator('[data-fps="swap"]').bounding_box()
+        page.touchscreen.tap(bounds['x']+12,bounds['y']+12)
+    else:
+        page.mouse.wheel(0,100)
+        page.wait_for_timeout(100)
+    frame(2)
+    assert page.locator('#ammo').inner_text() == '6'
+    for key, name, count in [('3','kite 36',36),('4','ion pike',4),('1','vektor ar',remaining)]:
+        page.keyboard.press(key)
+        frame(2)
+        assert page.locator('#rifle').inner_text().lower() == name
+        assert int(page.locator('#ammo').inner_text()) == count
     page.keyboard.press('p')
     assert page.locator('#aimPrefs').is_visible()
     assert page.locator('#camera').is_hidden()
@@ -112,6 +126,9 @@ def check(browser, software):
     hold('d',3)
     hold('w',17)
     hold('a',3)
+    page.keyboard.down('Shift')
+    hold('w',16)
+    page.keyboard.up('Shift')
     assert 'EXTRACT' in page.locator('#prompt').inner_text().upper()
     page.keyboard.press('e')
     frame()
@@ -216,6 +233,9 @@ def check(browser, software):
         page.evaluate('window.pressed=[7]')
         frame()
         assert int(page.locator('#ammo').inner_text()) < 18
+        page.evaluate('window.pressed=[5]')
+        frame(3)
+        assert page.locator('#ammo').inner_text() == '6'
         page.evaluate('window.pressed=[9]')
         frame()
         assert page.locator('#heading').inner_text().lower() == 'raid paused'

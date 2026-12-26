@@ -32,17 +32,36 @@ Use a short steering tap to adjust your line. Hold for a lane change, then relea
 
 Choose **Raid & race** or press **Q** in the garage for an on-foot start. Prefer to drive first? Select **Start race** and watch for the supply raid prompt between 35% and 52% of the course. You get one visit per race. All six cars, projectiles and the race clock wait for you.
 
-![A skirmisher guarding the armour case in Kiln 09](docs/depot.webp)
+![A skirmisher lines up a shot while a marksman covers the aisle in Kiln 09](docs/depot.webp)
 
 **Try Kiln 09 on Cinder Pass first.** Fire a burst at the skirmisher ahead. Walk to the green case on your left and press **E**. Take the aisle to the right of the centre column. You can hunt for more supplies or head for the green shutter at the top of the map. Press **E** near that shutter with at least one case to extract. A red beam shows where a driver is about to fire. Take a step sideways or get behind a column.
 
-| Route | Depot | Drivers |
-| --- | --- | --- |
-| Cinder Pass | Kiln 09 | 3, one of each type |
-| Breaker Bay | Tide Lock | 4, including two fast skirmishers |
-| Neon Divide | Grid Zero | 5, with marksmen watching both flanks |
+| Route | Depot | Floor plan | Drivers | What to watch |
+| --- | --- | --- | ---: | --- |
+| Cinder Pass | [Kiln 09](docs/depot.webp) | 32 × 48 m | 6 | Orange furnace grilles mark the outer aisles. Cut back to the middle for the gap between workshops. |
+| Breaker Bay | [Tide Lock](docs/tide.webp) | 36 × 54 m | 8 | Follow the blue turbines to flank the central barriers. Look across the hall before leaving cover. |
+| Neon Divide | [Grid Zero](docs/grid-zero.webp) | 40 × 60 m | 10 | Pink server banks flank a long second hall. Watch both sides of the numbered pillars. |
+
+Every driver is a jointed 3D character. The orange skirmisher closes the distance, the teal marksman lines up longer shots and the red enforcer wears heavy armour. The radar shows enemies in red, cases in colour and the exit in green.
 
 The **green** case gives your car 45 armour, even above its starting value. **Amber** adds four seekers up to a total of nine. **Cyan** banks a full nitro refill that kicks in at 8% or below. If your suit fails or you choose **Forfeit raid** in the pause menu, the car continues without the haul. Killing all the drivers is optional.
+
+### Weapons
+
+All four weapons are available at the start of each raid. Each keeps its own magazine and reserve. Switching interrupts a reload. Empty magazines reload automatically while you have spare rounds.
+
+| Key | Weapon | Loaded + spare | Use |
+| --- | --- | ---: | --- |
+| 1 | Vektor AR | 18 + 90 | Fire controlled bursts through the open reflex sight. |
+| 2 | Breach 6 | 6 + 30 | A pump-action scattergun with nine pellets per shot. Aim to tighten the spread. |
+| 3 | Kite 36 | 36 + 144 | A compact SMG for fast targets and close encounters. |
+| 4 | Ion Pike | 4 + 20 | A scoped rail rifle. Line up multiple drivers for one shot. Steel columns stop it. |
+
+| [Kite 36 at Tide Lock](docs/tide.webp) | [Ion Pike at Grid Zero](docs/grid-zero.webp) |
+| --- | --- |
+| ![The Kite 36 and a marksman in the turbine hall](docs/tide.webp) | ![The Ion Pike and its scope in Grid Zero](docs/grid-zero.webp) |
+
+### On-foot controls
 
 | On foot | Keyboard and mouse | Standard gamepad |
 | --- | --- | --- |
@@ -50,10 +69,11 @@ The **green** case gives your car 45 armour, even above its starting value. **Am
 | Move / sprint | WASD / Shift | Left stick / L3 |
 | Look | Click once to capture, then move mouse, or use ← → and PgUp PgDn | Right stick |
 | Fire / aim down sights | Left click or Space / right click or left Ctrl | RT / LT |
+| Switch weapon | 1–4 or mouse wheel | RB cycles |
 | Take case or extract / reload | E / R | A / X |
 | Pause | P or Esc | Start |
 
-The first mouse click captures without firing. If capture is unavailable, drag to look and use Space to fire. Adjust look sensitivity and invert vertical look in **Controls** or the raid pause menu. On touchscreens, drag on the left to move and on the right to look. Hold the on-screen buttons to aim and fire.
+The first mouse click captures without firing. If capture is unavailable, drag to look and use Space to fire. Adjust look sensitivity and invert vertical look in **Controls** or the raid pause menu. On touchscreens, drag on the left to move and on the right to look. Hold the on-screen buttons to aim and fire. Tap **Swap** to cycle weapons.
 
 ## Controls
 

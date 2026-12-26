@@ -27,6 +27,9 @@ Ruin.software = canvas => {
     x0=x0*f*z0+w*.5;x1=x1*f*z1+w*.5;x2=x2*f*z2+w*.5;
     y0=h*.5-y0*f*z0;y1=h*.5-y1*f*z1;y2=h*.5-y2*f*z2;
     if(Math.max(x0,x1,x2)<0 || Math.min(x0,x1,x2)>w || Math.max(y0,y1,y2)<0 || Math.min(y0,y1,y2)>h)return;
+    // Tiny, distant bevels often cover no pixel centre.
+    if(Math.ceil(Math.min(y0,y1,y2)-.5)>=Math.ceil(Math.max(y0,y1,y2)-.5) ||
+       Math.ceil(Math.min(x0,x1,x2)-.5)>Math.floor(Math.max(x0,x1,x2)-.5))return;
     if(y1<y0){[x0,x1]=[x1,x0];[y0,y1]=[y1,y0];[z0,z1]=[z1,z0];}
     if(y2<y1){[x2,x1]=[x1,x2];[y2,y1]=[y1,y2];[z2,z1]=[z1,z2];}
     if(y1<y0){[x0,x1]=[x1,x0];[y0,y1]=[y1,y0];[z0,z1]=[z1,z0];}
@@ -67,20 +70,20 @@ Ruin.software = canvas => {
     const p=new Float64Array(9),offset=sub(pos,eye);
     const matrix=view.map(axis=>basis.map(b=>dot(axis,b)).concat(dot(offset,axis)));
     const light=basis.map(b=>dot(b,sun)),vertical=basis.map(b=>b[1]);
+    const [right,upAxis,front]=matrix;
     for(let i=0;i<data.length;i+=30) {
       for(let j=0;j<3;j++) {
-        const k=i+j*10;
-        for(let t=0;t<3;t++) {
-          const m=matrix[t];
-          p[j*3+t]=m[0]*data[k]+m[1]*data[k+1]+m[2]*data[k+2]+m[3];
-        }
+        const k=i+j*10,a=data[k],b=data[k+1],c=data[k+2];
+        p[j*3]=right[0]*a+right[1]*b+right[2]*c+right[3];
+        p[j*3+1]=upAxis[0]*a+upAxis[1]*b+upAxis[2]*c+upAxis[3];
+        p[j*3+2]=front[0]*a+front[1]*b+front[2]*c+front[3];
       }
       if(Math.max(p[2],p[5],p[8])<=.15)continue;
       const mat=data[i+9],x=data[i+3],y=data[i+4],k=data[i+5];
       const side=matrix[2][0]*x+matrix[2][1]*y+matrix[2][2]*k>0?-1:1;
       const diff=Math.max(0,side*(x*light[0]+y*light[1]+k*light[2]));
       const up=side*(x*vertical[0]+y*vertical[1]+k*vertical[2]);
-      const shade=mat===3||mat===4||mat===8||mat===11?1:(.57+.26*up+.65*diff)*(1-night*.36);
+      const shade=mat===12?.65+.21*up+.41*diff:mat===3||mat===4||mat===8||mat===11?1:(.57+.26*up+.65*diff)*(1-night*.36);
       const haze=clamp((p[2]+p[5]+p[8])*.00076,0,.82);
       const a=255*shade*(1-haze)*(1-flash),b=255*haze;
       const col=pack(data[i+6]*a+fog[0]*b+flash*255,data[i+7]*a+fog[1]*b+flash*80,data[i+8]*a+fog[2]*b);
@@ -89,30 +92,5 @@ Ruin.software = canvas => {
       else raster(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],col,alpha);
     }
   }
-  let texture;
-  function atlas(img) {
-    const scratch=document.createElement('canvas');
-    scratch.width=img.width;scratch.height=img.height;
-    const source=scratch.getContext('2d');
-    source.drawImage(img,0,0);
-    texture=source.getImageData(0,0,img.width,img.height).data;
-  }
-  function sprite(pos,size,region,flash) {
-    const offset=sub(pos,eye),d=dot(view[2],offset);
-    if(d<=.15 || !texture)return;
-    const height=f*size/d,width=height*region[2]/region[3];
-    const left=w/2+dot(view[0],offset)*f/d-width/2,top=h/2-dot(view[1],offset)*f/d-height/2;
-    for(let y=Math.max(0,Math.ceil(top));y<Math.min(h,top+height);y++) {
-      const v=Math.floor(region[1]+region[3]*(y-top)/height);
-      for(let x=Math.max(0,Math.ceil(left));x<Math.min(w,left+width);x++) {
-        const j=y*w+x;
-        if(z[j]>1/d)continue;
-        const u=Math.floor(region[0]+region[2]*(x-left)/width),k=(v*1536+u)*4;
-        if(texture[k+3]<116)continue;
-        z[j]=1/d;
-        pixels[j]=pack(texture[k]+flash*186,texture[k+1]+flash*75,texture[k+2]);
-      }
-    }
-  }
-  return {low:true,begin,draw,atlas,sprite,end:()=>ctx.putImageData(image,0,0)};
+  return {low:true,begin,draw,end:()=>ctx.putImageData(image,0,0)};
 };

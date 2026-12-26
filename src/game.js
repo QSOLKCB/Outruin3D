@@ -176,7 +176,7 @@
   // Only claim gameplay chords after left Ctrl starts aiming in a live raid.
   const aimChords=new Set([
     'KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
-    'PageUp','PageDown','ShiftLeft','ShiftRight','Space','KeyE','KeyR','Escape','KeyP'
+    'PageUp','PageDown','ShiftLeft','ShiftRight','Space','KeyE','KeyR','Escape','KeyP','Digit1','Digit2','Digit3','Digit4'
   ]);
   addEventListener('keydown',e=>{
     const k=e.code;
@@ -281,15 +281,17 @@
     const r=g.raid,c=depot.nearby(r);
     txt('depotName',r.map.name+'  /  '+r.haul+' of 3');
     txt('goal',r.haul?'Reach the far exit':'Take a supply case');
-    txt('suit',r.p.hp);txt('ammo',r.magazine);txt('reserve','/ '+r.reserve);
-    txt('rifle',r.reload?'Reloading':!r.reserve&&!r.magazine?'Empty':'AR-18');
+    txt('suit',r.p.hp);txt('ammo',r.ammo.loaded);txt('reserve','/ '+r.ammo.reserve);
+    txt('rifle',r.reload?'Reloading':!r.ammo.reserve&&!r.ammo.loaded?'Empty':r.weapon.name);
+    txt('slotName',(r.slot+1)+' / 4  ·  '+r.weapon.type);
+    $('rounds').style.setProperty('--weapon','#'+r.weapon.colour.toString(16).padStart(6,'0'));
     $('raidHud').style.boxShadow='inset 0 0 120px rgba(255,45,0,'+r.damage*2.8+')';
     const use=touch?'Use':gamepad?'A':'E';
     const hint=c===r.exit?(r.haul?use+' · Extract':'Find a case first'):c?use+' · '+depot.loot[c.id]:'';
     txt('prompt',hint||(r.note>0?r.message:''));
     const look=foot.captured()?'LMB fire · RMB aim':foot.drag()?'Drag to look · Space fire':'Click to look · Space fire';
-    txt('footKeys',touch?'Drag left to move · Right to look':gamepad?'Sticks move / look · RT fire · LT aim · A use · X reload':
-      'WASD move · '+look+' · E use · R reload');
+    txt('footKeys',touch?'Drag left to move · Right to look':gamepad?'Sticks move / look · RT fire · LT aim · A use · X reload · RB swap':
+      'WASD move · '+look+' · E use · R reload · 1–4 swap');
   }
   function roadFrame(input){
     while(accum>=STEP && !g.done){step(g,input);accum-=STEP;}

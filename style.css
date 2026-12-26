@@ -183,3 +183,14 @@ dialog .primary{height:54px;font-size:21px}
   #raidPad button{width:48px;height:48px}
   .touch #rounds,.touch #vitals{bottom:64px}
 }
+#rounds,#vitals{border-bottom:3px solid var(--weapon,var(--lime));padding:7px 14px;background:linear-gradient(0deg,#060b17dc,#060b1726)}
+#rifle{color:var(--weapon);font-size:clamp(11px,1.1vw,17px)}
+#slotName{margin-bottom:5px;font:800 clamp(9px,.8vw,14px) Arial;letter-spacing:.09em;text-transform:uppercase}
+#objective{padding:6px 20px;background:linear-gradient(90deg,transparent,#080f1ce6 25%,#080f1ce6 75%,transparent)}
+@media(max-width:570px){
+  #raidPad{gap:3px}
+  #raidPad button{min-width:0;width:12.5vw;height:12.5vw;font-size:9px}
+  #slotName{font-size:8px}
+  #objective{padding:3px 7px}
+  #rounds,#vitals{padding:5px}
+}
