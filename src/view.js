@@ -394,8 +394,8 @@
       const q=g.pursuit,environment=courier?5+stage:q?.index??-1;
       patrol=q;
       red=reduced.matches?.5:.5+.48*Math.sin(time*11);
-      const gun=q?null:target(g);
-      focus=q?null:player.slot===0?target(g,player,true):gun;
+      const gun=q||g.relay?null:target(g);
+      focus=q||g.relay?null:player.slot===0?target(g,player,true):gun;
       if(player.slot===3 && player.coils)focus=Ruin.coilTarget(g,player) || gun;
       inSight=focus===gun && !(player.slot===3 && player.coils && Ruin.inBeam(player,focus));
       const s=menu?160:player.s,x=menu?1.5:player.x;
@@ -416,7 +416,8 @@
         const near=g.cars.slice(1).reduce((n,c)=>c.place?n:Math.max(n,clamp((11-Math.hypot(c.x-x,c.s-s))/7)),0);
         a.pack=follow(a.pack,near,4);
         // Lift the sight line as the bumpers close, keeping the target above the light bar.
-        a.lift=follow(a.lift,q?clamp((24-Math.abs(g.cars[1].s-s))/17):0,4);
+        const ahead=g.relay?.target || (q && g.cars[1]);
+        a.lift=follow(a.lift,ahead?clamp((24-Math.abs(ahead.s-s))/17):0,4);
         a.high=follow(a.high,far?1:0,5);
         a.speed=follow(a.speed,player.v,3.6);
         a.boost=follow(a.boost,player.nitro?1:0,6);
@@ -426,11 +427,11 @@
         a.bank=follow(a.bank,player.steer*player.v*.00041,5);
         const distance=7.05+a.high*3.5+a.speed*.009+a.pack*.35;
         // Leave sight of the nearest obstacle above the spoiler in solo runs.
-        const raise=(courier?3.94:g.trial?3.54:2.88)+a.high*1.88+a.pack*.22+a.lift*1.16;
+        const raise=(courier?3.94:g.relay?3.67:g.trial?3.54:2.88)+a.high*1.88+a.pack*.22+a.lift*1.16;
         const eye=add(world(x,s,raise),[-distance*Math.sin(a.yaw),0,-distance*Math.cos(a.yaw)]);
         eye[1]-=distance*Math.cos(a.yaw)*slope(r,s);
         const shake=g.damage*Math.sin(time*96)*.039;
-        const pitch=(q?-.089:courier?-.205:g.trial?-.18:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
+        const pitch=(q?-.089:courier?-.205:g.relay?-.18:g.trial?-.18:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
         cam={eye,basis:axes(a.yaw+travel*.029,pitch,a.bank+shake),
           f:((q?1.59:1.69)-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
       }
@@ -461,6 +462,7 @@
           if(c.s<s-3 || c.s>s+215 || (c.id && c.place))continue;
           car(c,time,c.s-s<35);
         }
+        if(g.relay)Ruin.relayView.draw(g,renderer,world,memo,(v,...args)=>halo(project(v),...args),reduced.matches);
         if(courier)Ruin.courierView.draw(g,renderer,world,memo,(v,...args)=>halo(project(v),...args));
         if(g.trial)Ruin.flagView.drawGhost(g,renderer,world,memo);
         for(const b of g.shots){
@@ -493,7 +495,7 @@
           ctx.beginPath();ctx.moveTo(...p.slice(0,2));ctx.lineTo(...q.slice(0,2));ctx.stroke();
           halo(p,b.kind==='gun'?.27:.86,ctx.strokeStyle);
         }
-        if(player.nitro || player.v>69) {
+        if((player.nitro || player.v>69) && !(g.relay && reduced.matches)) {
           ctx.strokeStyle='#ccf6ff55';ctx.lineWidth=1.55;
           for(let i=0;i<39;i++){
             const k=(i*.323+time*1.8)%1;

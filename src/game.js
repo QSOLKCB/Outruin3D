@@ -6,10 +6,10 @@
   const read=key=>{try{return localStorage.getItem('outruin3d.'+key);}catch{return null;}};
   const save=(key,v)=>{try{localStorage.setItem('outruin3d.'+key,String(v));}catch{/* Storage is optional. */}};
   const trials=Ruin.flagRun.records(read,save);
-  const courierBests=new Map();
-  function courierBest(key){
+  const pointBests=new Map();
+  function pointBest(key){
     const stored=Number(read(key));
-    return Math.max(courierBests.get(key)||0,Number.isSafeInteger(stored)?stored:0);
+    return Math.max(pointBests.get(key)||0,Number.isSafeInteger(stored)?stored:0);
   }
   const number=(key,limit)=>clamp(parseInt(read(key))||0,0,limit-1);
   function format(t) {
@@ -83,8 +83,10 @@
     txt('levelName',Ruin.classes[level].name);
     const patrol=Number(read('patrol.'+level));
     txt('patrolBest',patrol>0?'Best '+patrol.toLocaleString('en-US')+' · V':'5 cases · V');
-    const points=courierBest(Ruin.courier.key(route,model,level));
+    const points=pointBest(Ruin.courier.key(route,model,level));
     txt('courierBest',(points?points.toLocaleString('en-US')+' pts':'3 drops')+' · N');
+    const relay=pointBest(Ruin.relay.key(route,model,level));
+    txt('relayBest',(relay?relay.toLocaleString('en-US')+' pts':Ruin.relay.size(route)+' cars')+' · R');
     const trace=trials.best(route,model);
     txt('flagBest',(trace?'Best '+format(Ruin.flagRun.total(trace)):'Time trial')+' · T');
     const pb=Number(read(recordKey(false)));
@@ -128,8 +130,17 @@
     $('flagHud').hidden=!g.trial;
     $('hud').classList.toggle('solo',!!(g.trial||g.courier));
     $('courierHud').hidden=!g.courier;
+    $('hud').classList.toggle('relaying',!!g.relay);
+    $('relayHud').hidden=!g.relay;
     $('notice').classList.remove('fault');
     $('notice').classList.remove('opening');
+    if(g.relay){
+      $('world').setAttribute('aria-label','Slipstream Relay convoy race');
+      $('stop').hidden=$('gateGuide').hidden=true;
+      txt('boostTouch','Boost');
+      relayHud();
+      return;
+    }
     if(g.courier){
       $('world').setAttribute('aria-label','Midnight Courier timed deliveries');
       $('stop').hidden=$('gateGuide').hidden=true;
@@ -173,6 +184,7 @@
     run.trial.hideGhost=!$('showTrace').checked;
     start(false,run);
   }
+  function startRelay(){start(false,Ruin.relay.start(route,model,level));}
   function startCourier(){start(false,Ruin.courier.start(route,model,level));}
   function startPatrol(){start(false,Ruin.pursuit.start(model,level));}
   function stop() {
@@ -232,6 +244,13 @@
       txt('retry','Restart trial');
     }
     if(!end || !g.pursuit)$('retry').hidden=!!(end&&g.trial);
+    if(g.relay && !help){
+      txt('panelLabel','Slipstream Relay · '+g.r.name);
+      txt('heading',end?(g.relay.phase==='won'?'Convoy clear':'Convoy escaped'):'Relay paused');
+      txt('action',end?'Race again':'Resume');
+      txt('retry','Restart relay');$('retry').hidden=end;
+      txt('quit',end?'Garage':'End relay');
+    }
     if(g.courier && !help){
       const q=g.courier,won=q.phase==='delivered';
       txt('panelLabel','Midnight Courier · '+g.r.name);
@@ -292,24 +311,45 @@
     }
     panel('end');
   }
-  function courierResults(){
-    const q=g.courier,key=Ruin.courier.key(g.route,g.model,g.level);
-    const record=q.phase==='delivered'&&q.score>courierBest(key);
-    if(record){courierBests.set(key,q.score);save(key,q.score);}
+  function scoreRows(rows){
     const list=$('results');
     list.replaceChildren();
-    const rows=[
-      [g.rules.name+' · '+garage[g.model].name,q.receipts.length+' / 3 delivered'],
-      ...q.receipts.map(r=>[r.name,r.time.toFixed(2)+' s · '+Math.ceil(r.health)+'% · '+r.points+' pts']),
-      ['Cargo condition',Math.ceil(q.health)+'%'],
-      ['Impacts',q.crashes],
-      [record?'Personal best':'Shift score',q.score.toLocaleString('en-US')+' pts']
-    ];
     for(const [label,value] of rows){
       const row=document.createElement('div'),field=document.createElement('span');
       row.className='split'+(label==='Personal best'?' green':'');
       field.textContent=value;row.append(label,field);list.append(row);
     }
+    return list;
+  }
+  function relayResults(){
+    const q=g.relay,key=Ruin.relay.key(g.route,g.model,g.level);
+    const won=q.phase==='won',record=won && q.score>pointBest(key);
+    if(record){pointBests.set(key,q.score);save(key,q.score);}
+    const list=scoreRows([
+      [g.rules.name+' · '+garage[g.model].name,q.passes+' / '+q.count+' passed'],
+      ['Clean passes',q.clean],['Longest chain',q.longest],['Contacts',q.hits],
+      ['Boost earned',q.earned.toFixed(2)+' tanks'],
+      ['Time bonus',Math.floor(q.remaining*10)+' pts'],
+      [record?'Personal best':'Relay score',q.score.toLocaleString('en-US')+' pts']
+    ]);
+    if(!won){
+      const tip=document.createElement('p');
+      tip.textContent='Accelerate in the wake to charge, then steer clear and boost towards the purple marker.';
+      list.append(tip);
+    }
+    panel('end');
+  }
+  function courierResults(){
+    const q=g.courier,key=Ruin.courier.key(g.route,g.model,g.level);
+    const record=q.phase==='delivered'&&q.score>pointBest(key);
+    if(record){pointBests.set(key,q.score);save(key,q.score);}
+    const list=scoreRows([
+      [g.rules.name+' · '+garage[g.model].name,q.receipts.length+' / 3 delivered'],
+      ...q.receipts.map(r=>[r.name,r.time.toFixed(2)+' s · '+Math.ceil(r.health)+'% · '+r.points+' pts']),
+      ['Cargo condition',Math.ceil(q.health)+'%'],
+      ['Impacts',q.crashes],
+      [record?'Personal best':'Shift score',q.score.toLocaleString('en-US')+' pts']
+    ]);
     if(q.phase==='failed'){
       const tip=document.createElement('p');
       tip.textContent=q.reason==='Missed delivery'?'Stay in the turquoise lane at 60 km/h or less for 0.6 seconds.':
@@ -320,6 +360,7 @@
     panel('end');
   }
   function results() {
+    if(g.relay)return relayResults();
     if(g.courier)return courierResults();
     if(g.trial)return trialResults();
     if(g.pursuit)return patrolResults();
@@ -343,6 +384,7 @@
   }
   $('action').onclick=()=>{
     if(mode!=='end')return close();
+    if(g.relay)return startRelay();
     if(g.courier)return g.courier.phase==='delivered'?startCourier():start(false,Ruin.courier.retry(g));
     if(g.trial)return startTrial();
     if(!g.pursuit){select(route+1,model);start();return;}
@@ -353,10 +395,12 @@
   $('start').onclick=()=>start();
   $('flagStart').onclick=startTrial;
   $('courierStart').onclick=startCourier;
+  $('relayStart').onclick=startRelay;
   $('pursuitStart').onclick=startPatrol;
   $('raidStart').onclick=()=>start(true);
   $('stop').onclick=stop;$('pauseRaid').onclick=pause;
   $('retry').onclick=()=>{
+    if(g.relay)return startRelay();
     if(g.courier)return mode==='end'?startCourier():start(false,Ruin.courier.retry(g));
     if(g.trial)return startTrial();
     if(g.pursuit)return start(false,Ruin.pursuit.retry(g));
@@ -395,6 +439,7 @@
       if(k==='KeyG')difficulty();
       if(k==='KeyT')startTrial();
       if(k==='KeyN')startCourier();
+      if(k==='KeyR')startRelay();
       if(k==='KeyV')startPatrol();
       if(k==='KeyQ')start(true);
       if(k==='KeyH')panel('help');
@@ -407,7 +452,7 @@
       if(!g.raid && k==='KeyQ'&&!e.repeat){stop();return;}
       if(g.pursuit && !e.repeat && (k==='ShiftLeft'||k==='ShiftRight'))turboTap=true;
       if(g.trial && k==='KeyG' && !e.repeat)$('showTrace').click();
-      if(!g.raid && !g.pursuit && !g.trial && !g.courier && !e.repeat){
+      if(!g.raid && !g.pursuit && !g.trial && !g.courier && !g.relay && !e.repeat){
         if(/^Digit[1-4]$/.test(k))ordnance=Number(k[5])-1;
         if(k==='KeyR')cycle();
         if(k==='KeyE')launchTap=true;
@@ -421,13 +466,13 @@
   addEventListener('keyup',e=>keys.delete(e.code));
   $('hud').oncontextmenu=e=>e.preventDefault();
   $('hud').addEventListener('wheel',e=>{
-    if(mode!=='run'||g.raid||g.pursuit||g.trial||g.courier||e.ctrlKey||!e.deltaY)return;
+    if(mode!=='run'||g.raid||g.pursuit||g.trial||g.courier||g.relay||e.ctrlKey||!e.deltaY)return;
     e.preventDefault();cycle(Math.sign(e.deltaY));
   },{passive:false});
   // Mouse button chords emit one pointerdown. Listen to each mouse button
   // separately so a special can launch during a sustained gun burst.
   $('hud').onmousedown=e=>{
-    if(mode!=='run'||e.target.closest('button')||g.raid||g.pursuit||g.trial||g.courier)return;
+    if(mode!=='run'||e.target.closest('button')||g.raid||g.pursuit||g.trial||g.courier||g.relay)return;
     mouse=e.buttons;
     if(e.button===2)launchTap=true;
   };
@@ -467,6 +512,7 @@
       else if(tap(4))start(true);
       else if(tap(3))startTrial();
       else if(tap(1))startCourier();
+      else if(tap(6))startRelay();
       else if(tap(2))startPatrol();
       else if(tap(0)||tap(9))start();
       else if(tap(14)||tap(15))choose(tap(14)?-1:1,0);
@@ -474,7 +520,7 @@
     } else {
       if(tap(9)) pause();
       else if(g.trial && tap(2))$('showTrace').click();
-      else if(!g.raid && !g.pursuit && !g.trial && !g.courier && tap(5))cycle();
+      else if(!g.raid && !g.pursuit && !g.trial && !g.courier && !g.relay && tap(5))cycle();
       else if(!g.raid && tap(4))stop();
       else if(!g.raid && tap(3))toggleCamera();
     }
@@ -562,6 +608,35 @@
     $('notice').classList.toggle('fault',!!g.noticeTime&&!!f.fault);
     $('danger').style.opacity=g.damage*1.7;
   }
+  function relayHud(){
+    const q=g.relay,p=g.cars[0],target=q.target;
+    const gap=target?target.s-p.s:0,following=target && g.cars[target.id+1];
+    const colour=['#88d5ff','#46ffcc','#ffb64c'][Ruin.relay.signal(g)];
+    $('tow').style.setProperty('--flow',colour);
+    txt('relayRank',position(g));txt('fieldSize',' / '+(q.count+1));
+    txt('relayTime',q.remaining.toFixed(1)+'s');
+    $('relayClock').classList.toggle('urgent',q.remaining<10);
+    txt('towCue',Ruin.relay.advice(g));
+    txt('towGap',gap>0?Math.ceil(gap)+' m':target?'Alongside':'Clear');
+    txt('towRate',q.rate?'+'+Math.round(100*q.rate)+'% / s':p.nitro?'Boost active':
+      p.boost>=1?'Fully charged':g.draft?'In wake':'Slipstream');
+    txt('towNext',following?'Next '+(following.x>target.x?'right ›':'‹ left'):'Leader');
+    $('towZone').style.left=50+5*(target?.x||0)+'%';
+    $('towZone').style.width=10*Ruin.relay.width(clamp(gap,0,Ruin.relay.range))+'%';
+    $('towCar').style.left=50+5*p.x+'%';
+    txt('links','×'+q.chain);
+    txt('linkTime',q.chain?q.left.toFixed(1)+'s':'—');
+    meter('linkBar',q.left/q.window);
+    txt('cleans',q.clean+' clean');txt('relayScore',q.score.toLocaleString('en-US')+' pts');
+    txt('speed',Math.round(p.v*3.6));meter('boost',p.boost);
+    txt('boostName',p.nitro?'Boosting':p.boost>=Ruin.relay.minimum?'Boost ready':'Charge');
+    txt('boostValue',Math.floor(p.boost*100)+'%');
+    txt('count',g.clock<0?Math.ceil(-g.clock):g.clock<.68?'GO':'');
+    const button=touch?'Boost':gamepad?'X':'Shift';
+    txt('notice',g.noticeTime?g.notice:g.clock<0?'Pass the convoy':g.clock<3 && !p.nitro?'Pull out · Hold '+button:'');
+    $('notice').classList.toggle('fault',!!g.noticeTime&&g.damage>0);
+    $('danger').style.opacity=g.damage*1.7;
+  }
   function courierHud(){
     const q=g.courier,p=g.cars[0],bay=Ruin.courier.destination(q)||q.stops.at(-1);
     const remaining=bay.s-p.s,health=Math.ceil(q.health),colour=health<=30?'#ff6045':health<=60?'#ffbd55':'#52ffcf';
@@ -597,6 +672,7 @@
     $('danger').style.opacity=g.damage*1.7;
   }
   function hud(){
+    if(g.relay)return relayHud();
     if(g.courier)return courierHud();
     if(g.trial)return trialHud();
     if(g.pursuit)return patrolHud();

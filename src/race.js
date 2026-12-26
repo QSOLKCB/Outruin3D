@@ -300,7 +300,7 @@ globalThis.Ruin = (() => {
     c.boost=clamp(c.boost+dt*(c.nitro?-.28:!ai && g.draft?.16:input.boost && g.level?0:.042));
     motion(g,c,steer,throttle,brake,speed,dt,curve);
   }
-  // Shared by all three driving modes. Only this function advances
+  // Shared by all driving modes. Only this function advances
   // the driven chassis. Each mode owns its own throttle limits and boost rules.
   function motion(g,c,steer,throttle,brake,speed,dt,curve=bend(g.r,c.s)) {
     const ai=c.id!==0,off=Math.abs(c.x)>8.1;
@@ -357,13 +357,14 @@ globalThis.Ruin = (() => {
   }
   function step(g,input={},dt=STEP) {
     if(g.done || g.raid) return;
-    if(!g.pursuit && !g.trial && !g.courier && Number.isInteger(input.ordnance) && weapons[input.ordnance])g.cars[0].slot=input.ordnance;
+    if(!g.pursuit && !g.trial && !g.courier && !g.relay && Number.isInteger(input.ordnance) && weapons[input.ordnance])g.cars[0].slot=input.ordnance;
     const old=g.clock;
     g.clock+=dt;
     if(Math.ceil(old)!==Math.ceil(g.clock) && old<=0) event(g,'tick',g.cars[0]);
     if(g.clock<0) return;
     g.damage=Math.max(0,g.damage-dt);
     g.noticeTime=Math.max(0,g.noticeTime-dt);
+    if(g.relay)return Ruin.relay.step(g,input,dt);
     if(g.courier)return Ruin.courier.step(g,input,dt);
     if(g.trial)return Ruin.flagRun.step(g,input,dt);
     if(g.pursuit)return Ruin.pursuit.step(g,input,dt);
