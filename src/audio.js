@@ -1,12 +1,12 @@
 // All playback stays behind the master gain and starts on user input.
 Ruin.audio = function(enabled) {
-  let ctx,bus,motor,level,noise;
+  let ctx,bus,motor,level,noise,call,transmission;
   const {synth,clamp}=Ruin;
   const buffers=new Map(),pending=new Set(),active=new Map();
-  const mix={music:.65,siren:.55,voice:.8};
+  const mix={music:.65,siren:.55,voice:.8,radio:.85};
   function volume(name,value){mix[name]=clamp(value);}
-  function store(key,channels){
-    const buffer=ctx.createBuffer(channels.length,channels[0].length,synth.rate);
+  function store(key,channels,rate=synth.rate){
+    const buffer=ctx.createBuffer(channels.length,channels[0].length,rate);
     channels.forEach((data,i)=>buffer.getChannelData(i).set(data));
     buffers.set(key,buffer);
   }
@@ -37,18 +37,39 @@ Ruin.audio = function(enabled) {
   }
   function silence(){
     engine(null);
+    call=transmission=null;
     for(const id of active.keys())fade(id);
   }
   function loop(key,time,gain){
     const handle=active.get(key)||source(key,true,time,0);
     handle.amp.gain.setTargetAtTime(gain,ctx.currentTime,.075);
   }
+  function radio(g){
+    const next=mix.radio&&g.pursuit?.call;
+    if(next!==call){
+      if(transmission&&active.has(transmission))fade(transmission);
+      call=next;transmission=null;
+      if(call){
+        const key='radio/'+call.key;
+        if(!buffers.has(key))store(key,[Ruin.radio.voice(call.key)],Ruin.radio.rate);
+        const elapsed=g.clock-call.start;
+        if(elapsed<buffers.get(key).duration)
+          transmission=source(key,false,elapsed,.82*mix.radio).node;
+      }
+    }
+    return active.has(transmission)?mix.radio:0;
+  }
   function update(g){
     if(!enabled||!ctx)return;
     const key=g.raid?'raid':g.pursuit?'pursuit':'road',time=g.raid?g.raid.t:g.clock;
-    const close=synth.proximity(g),alarm=close*mix.siren;
+    const speech=radio(g),close=synth.proximity(g),alarm=close*mix.siren*(1-.76*speech);
+    if(g.pursuit){
+      if(!buffers.has('rotor'))store('rotor',[Ruin.radio.rotor()],Ruin.radio.rate);
+      const thrum=.088+.032*Math.sin(time*.73+g.pursuit.index);
+      loop('rotor',time+3,thrum*(1-.65*speech));
+    }
     if(mix.music)prepare(key);
-    if(time>=0&&mix.music&&buffers.has(key))loop(key,time,mix.music*(1-.28*alarm));
+    if(time>=0&&mix.music&&buffers.has(key))loop(key,time,mix.music*(1-.28*alarm)*(1-.65*speech));
     if(alarm){
       const fast=clamp((close-.62)*3.2);
       loop('wail',time,.29*alarm*(1-fast));

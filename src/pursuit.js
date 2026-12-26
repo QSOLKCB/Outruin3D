@@ -30,6 +30,97 @@
       break;
     }
   }
+  // The support channel uses the simulation clock, including expiry and
+  // pre-emption. Neither muted audio nor a missed render changes the call order.
+  function transmit(g,key,priority=1){
+    const q=g.pursuit;
+    if(q.call && g.clock<q.call.until && q.call.priority>=priority)return false;
+    q.call={key,priority,start:g.clock,until:g.clock+2.5};
+    return true;
+  }
+  function block(s,side){
+    return {s,side,warned:false,result:'',hitX:0};
+  }
+  function nextBlock(q){return q.blocks.find(b=>!b.result);}
+  function unit(id,side,s,v=0){
+    return {id,side,s,x:8.87*side,v,model:id===2?2:0,patrol:true,hp:100,paint:0xe9f1ff,
+      lean:0,pitch:0,steer:0,vx:0};
+  }
+  function escort(g,dt){
+    const q=g.pursuit,[p,t]=g.cars,first=q.blocks[0];
+    if(q.units.length===1 && p.s>first.s+230){
+      q.units.push(unit(3,-first.side,p.s-65,p.v));
+      transmit(g,'cover');
+    }
+    for(const u of q.units){
+      // Run along the open shoulder. The pilot car stops beyond the first
+      // gate. The relief car comes up from behind to constrain the getaway.
+      const leading=u.id===2;
+      const target=leading?Math.min(first.s+55,p.s+19):p.s+23;
+      const end=leading?first.s+55:Infinity;
+      let desired=clamp(p.v+(target-u.s)*1.3,0,111);
+      if(end<Infinity)desired=Math.min(desired,Math.sqrt(56*Math.max(0,end-u.s)));
+      if(u.s<p.s && Math.abs(u.x-p.x)<2.6)desired=Math.min(desired,Math.max(0,p.v+(p.s-u.s-9)*2));
+      u.v+=clamp(desired-u.v,-31*dt,17*dt);
+      u.s=Math.min(end,u.s+u.v*dt);
+      if(u.s===end)u.v=0;
+      u.braking=desired<u.v-1||u.s===end;
+    }
+    const cover=q.units[1];
+    q.boxed=!!cover && q.phase==='contact' && t.s>p.s && Math.abs(cover.s-t.s)<32;
+    if(q.boxed&&!q.announced)q.announced=transmit(g,'press');
+  }
+  function roadblocks(g,old,oldX){
+    const q=g.pursuit,p=g.cars[0],b=nextBlock(q);
+    if(!b)return;
+    const distance=b.s-p.s;
+    if(!b.warned&&distance<=330){
+      b.warned=true;
+      transmit(g,(b.side<0?'left':'right')+(b===q.blocks[0]?'':'2'),4);
+    }
+    // Sweep the nose across the line and allow for the patrol car's half width.
+    const plane=b.s-2.4;
+    if(p.s<plane || old>=plane)return;
+    const x=oldX+(p.x-oldX)*clamp((plane-old)/(p.s-old));
+    if(x*b.side>=1.2){
+      b.result='clear';q.score+=350;
+      notice(g,'Roadblock clear  +350');event(g,'clear');
+      transmit(g,'clear',2);
+    }else{
+      b.result='hit';b.hitX=x;
+      p.v*=.58;p.hp=Math.max(0,p.hp-8);p.pitchRate=-.46;
+      p.hit=.23;p.vx=3*b.side;q.chain=0;g.damage=.31;
+      notice(g,'Barricade  −8 armour');event(g,'impact');
+      transmit(g,'barrier',3);
+    }
+  }
+  function dispatch(g,oldGap,oldHits,oldCrashes){
+    const q=g.pursuit,[p,t]=g.cars,gap=t.s-p.s;
+    if(!q.launched){
+      q.launched=true;
+      transmit(g,q.index%2?'go':'roll');
+    }
+    if(!q.airborne&&g.clock>=3.3){
+      q.airborne=true;
+      transmit(g,'air');
+    }
+    if(q.phase==='stopping'){
+      transmit(g,q.index===cases.length-1?'done':'stop',6);
+    }else if(q.crashes>oldCrashes){
+      transmit(g,p.hp<=32?'low':'traffic',2);
+    }else if(q.hits!==oldHits){
+      if(q.hits===q.file.hits-1)transmit(g,'last',3);
+      else if(q.hits===1)transmit(g,'bump',2);
+      else if(q.hits===Math.ceil(q.file.hits/2))transmit(g,'smoke',2);
+    }else if(oldGap>=0&&gap<0){
+      transmit(g,'behind',3);
+    }else if(oldGap>70&&gap<=70){
+      transmit(g,'light');
+    }else if(oldGap>275&&gap<=275){
+      transmit(g,'closing');
+    }
+  }
+
   function start(model=0,level=1,index=0,score=0,armour=100){
     const file=cases[index],rule=rules[level],g=Ruin.create(file.route,model,level);
     const [p,t]=g.cars;
@@ -37,9 +128,11 @@
     Object.assign(p,{x:0,paint:0xedeff1,patrol:true,hp:armour});
     Object.assign(t,{x:0,s:file.gap,v:file.speed+rule.pace,name:file.name,paint:file.paint,
       model:file.model,spec:Ruin.garage[file.model],suspect:true,burst:0});
+    const side=index%2?1:-1;
     const q=g.pursuit={file,rule,index,entry:{score,armour},phase:'catch',remaining:rule.catch,
       score,chain:0,hits:0,passed:0,crashes:0,immune:0,spent:0,turbo:0,held:false,
       recover:false,latched:false,shoulder:0,traffic:[],spawn:1.4,reason:'',
+      blocks:[block(925+index*43,side)],units:[unit(2,side,18)],boxed:false,call:null,
       roll:random(1988^Math.imul(index+1,0x9e3779b9))};
     for(let s=105;s<470;s+=84)spawn(g,s+q.roll()*30);
     return g;
@@ -67,7 +160,7 @@
     const q=g.pursuit,[p,t]=g.cars,gap=t.s-p.s;
     if(gap<0)q.recover=true;
     if(gap>32)q.recover=false;
-    const pace=q.file.speed+q.rule.pace;
+    const pace=q.file.speed+q.rule.pace-(q.boxed?4:0);
     t.pitch*=Math.exp(-6*dt);
     t.burst=Math.max(0,t.burst-dt);
     const sprint=q.recover || q.latched || t.burst>0;
@@ -84,8 +177,12 @@
       lane=c.x+(c.x>0?-3.4:3.4);
     }
     if(q.recover && gap<8 && Math.abs(lane-p.x)<3)lane=p.x+(p.x>0?-3.8:3.8);
+    // The suspect commits to the open lane before reaching the cordon.
+    const gate=q.blocks.find(b=>b.s-t.s>=-9&&b.s-t.s<192);
+    if(gate)lane=gate.side*3;
+    else if(q.boxed)lane=clamp(lane,-4,4);
     t.vx+=clamp((lane-t.x)*13-6.2*t.vx,-20,20)*dt;
-    t.x=clamp(t.x+t.vx*dt,-7,7);
+    t.x=clamp(t.x+t.vx*dt,-6.4,6.4);
     t.lean=clamp(t.vx*.011,-.05,.05);
     t.braking=t.v>desired+.5;
   }
@@ -96,9 +193,31 @@
       if(q.traffic.length<24)spawn(g,p.s+420+q.roll()*130);
       q.spawn=q.file.traffic*q.rule.spacing/60;
     }
-    for(const c of q.traffic){
-      const before=c.s-old;
+    // Resolve merging traffic nose to tail before stepping into the taper.
+    // The lane speed is restored once each car has room to pull away.
+    q.traffic.sort((a,b)=>b.s-a.s);
+    for(let i=0;i<q.traffic.length;i++){
+      const c=q.traffic[i],before=c.s-old;
+      const merging=q.blocks.some(b=>b.s-c.s<204 && b.s-c.s> -128);
+      if(c.lane!==undefined){
+        c.v=Math.min(44-c.lane*4,c.v+4*dt);
+        for(let j=i-1;j>=0;j--){
+          const front=q.traffic[j],space=front.s-c.s;
+          if(space>33)break;
+          if(merging || Math.abs(c.x-front.x)<2.55){
+            const speed=Math.max(0,front.v+(space-9)*.58);
+            c.v=Math.min(c.v,speed);
+          }
+        }
+      }
       c.s+=c.v*dt;
+      // Route traffic into the outer open lane, leaving the inside clear.
+      const gate=q.blocks.find(b=>b.s-c.s<148&&b.s-c.s> -100);
+      if(c.lane!==undefined){
+        const d=gate?gate.s-c.s:0;
+        const k=gate?clamp(Math.min((148-d)/94,(100+d)/68)):0;
+        c.x=Ruin.mix(lanes[c.lane],gate?6*gate.side:0,k*k*(3-2*k));
+      }
       const gap=c.s-p.s;
       if(!c.hit && Math.abs(c.x-p.x)<2.1 &&
         (Math.abs(gap)<(c.van?5.05:4.48) || before*gap<=0)){
@@ -127,7 +246,7 @@
     event(g,'impact',t);event(g,'bump');
     notice(g,'Contact  '+q.hits+' / '+q.file.hits);
     if(q.hits===q.file.hits){
-      q.phase='stopping';q.stop=0;
+      q.phase='stopping';q.stop=0;q.boxed=false;
       q.score+=2000+Math.ceil(q.remaining)*100;
       q.turbo=0;p.nitro=false;
       p.v=Math.min(t.v-2,p.v);
@@ -143,12 +262,14 @@
       c.pitch=-.025*clamp(c.v/12);
     }
     for(const c of q.traffic)c.s+=c.v*dt;
+    for(const u of q.units){u.v=Math.max(0,u.v-50*dt);u.s+=u.v*dt;u.braking=true;}
     if(q.stop>=2.45){
       q.phase=q.index===cases.length-1?'won':'cleared';g.done=true;
     }
   }
   function step(g,input,dt){
     const q=g.pursuit,[p,t]=g.cars;
+    if(q.call&&g.clock>=q.call.until)q.call=null;
     for(const c of g.cars)c.hit=Math.max(0,c.hit-dt);
     if(q.phase==='stopping')return pullOver(g,dt);
     q.remaining=Math.max(0,q.remaining-dt);
@@ -160,11 +281,13 @@
     q.held=!!input.boost;
     p.braking=!!input.brake;p.nitro=q.turbo>0 && !p.braking;
     q.turbo=Math.max(0,q.turbo-dt);
-    const old=p.s,before=t.s-old;
+    const old=p.s,before=t.s-old,oldX=p.x,oldHits=q.hits,oldCrashes=q.crashes;
     // Taller pursuit gearing keeps the heavier shells competitive in case five.
     motion(g,p,input.steer||0,input.gas?1:0,p.braking,81+Math.max(-.5,(p.spec.max-66)*.3),dt);
+    escort(g,dt);
     evade(g,dt);
     traffic(g,old,dt);
+    roadblocks(g,old,oldX);
     if(Math.abs(p.x)>8.1 && p.v>25){
       q.shoulder+=dt;
       if(q.shoulder>=1){p.hp--;q.shoulder--;}
@@ -173,6 +296,8 @@
     const gap=t.s-p.s;
     if(q.phase==='catch' && gap<=150){
       q.phase='contact';q.remaining=q.rule.contact;
+      q.blocks.push(block(Math.max(q.blocks[0].s+560,t.s+412),-q.blocks[0].side));
+      transmit(g,'visual',2);
       notice(g,'In sight  ·  Bump the marked car',2.2);event(g,'sighted');
     }
     // A pass beside the suspect is legal. An overtake from behind by the
@@ -180,6 +305,7 @@
     if(gap>9)q.latched=false;
     if(q.phase==='contact' && !q.latched && !q.recover && before>0 &&
       gap<=4.75 && before>gap && p.v>25 && Math.abs(p.x-t.x)<1.9)contact(g);
+    dispatch(g,before,oldHits,oldCrashes);
   }
-  Ruin.pursuit={cases,start,retry,next,step};
+  Ruin.pursuit={cases,start,retry,next,step,nextBlock};
 })();
