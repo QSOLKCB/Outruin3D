@@ -2,7 +2,7 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Supply raids](#supply-raids) · [Controls](#controls) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Controls](#controls) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
@@ -10,11 +10,11 @@ This is an original single-player arcade combat racer from QSOL-IMC. It brings t
 
 ## First run
 
-Select **Cinder Pass** and the **Jackal GT**, then press **Start race**. Hold W through the countdown. Fire short bursts when the target brackets turn amber. Follow the green roadside crosses if you need repairs. Leave a little nitro for the final straight.
+Select **Cinder Pass** and the **Jackal GT**, then press **Start race**. The default **Rival** class has eight gates on this route. The first opening is on the left at 460 m. Hold W through the countdown. Fire short bursts when the target brackets turn amber. Follow the green roadside crosses if you need repairs. Leave a little nitro for the final straight.
 
 Use a short steering tap to adjust your line. Hold for a lane change, then release or briefly steer back to settle the car. The chase camera looks further ahead with speed and lifts as the pack closes in.
 
-![The Jackal GT firing its twin guns while overtaking on Cinder Pass](docs/cinder.webp)
+![A seeker explodes ahead of the Jackal GT as it passes a Rampart on Cinder Pass](docs/cinder.webp)
 
 | Route | Sprint | What to watch |
 | --- | ---: | --- |
@@ -27,6 +27,27 @@ Use a short steering tap to adjust your line. Hold for a lane change, then relea
 | Jackal GT | 238 km/h | 120 | Balanced launch and grip |
 | Mako XR | 259 km/h | 94 | Fastest on a clear road, lightest armour |
 | Rampart V8 | 220 km/h | 162 | Strong launch and enough armour to trade hits |
+
+## Racing classes
+
+Press **G** or select the difficulty in the garage. **Tour** gives you an open road, a slower field and lighter enemy fire. **Rival** adds slalom gates, passing bursts and tighter gun aim. **Redline** puts narrower gates closer together and pits you against faster, more aggressive drivers. The same choice changes how hard and how often the depot guards shoot.
+
+Watch the gate indicator from 240 m out. It turns green when your car lines up with the opening. A clean pass restores **17% nitro**. Hit a panel and you lose 22 armour, 45% of your speed and 1.15 seconds of weapons and boost. Rivals have to make the same gap. Release nitro between bursts to refill, tuck into a slipstream, or disable an opponent for a 35% refill.
+
+| [Breaker Bay](docs/bay.webp) | [Neon Divide](docs/neon.webp) |
+| --- | --- |
+| ![The Mako XR on the coastal bridge](docs/bay.webp) | ![The Rampart V8 on Neon Divide](docs/neon.webp) |
+
+## Vehicle weapons
+
+Hold **Space** for the twin guns. Tap **E** once per special. The four specials share a cooldown, so firing a seeker can leave you without a defensive EMP when the pack catches up.
+
+| Key | Special | Start | Cooldown | Best use |
+| --- | --- | ---: | ---: | --- |
+| 1 | Seeker | 4 | 1.35 s | Track a rival up to 220 m ahead for 86 damage. A failed lock keeps your round. |
+| 2 | EMP | 30% nitro per pulse | 4 s | Clear incoming rounds within 38 m and interrupt nearby unshielded rivals for 1.85 s. |
+| 3 | Mine | 3 | 1.5 s | Drop a charge behind you for 92 damage. Watch for a rear distance in the weapon panel. It arms after 0.1 s and lasts 8 s. |
+| 4 | Coil | 3 | 1.65 s | Line up several rivals in your lane. One shot hits each for 104 damage up to 155 m ahead. |
 
 ## Supply raids
 
@@ -80,17 +101,19 @@ The first mouse click captures without firing. If capture is unavailable, drag t
 | Action | Keyboard and mouse | Standard gamepad |
 | --- | --- | --- |
 | Pick route / car | Left and right / up and down | D-pad |
+| Change difficulty in garage | G | RB |
 | Start | Enter | A |
 | Accelerate / brake | W and S or ↑ and ↓ | RT / LT |
 | Steer | A and D or ← and → | Left stick or D-pad |
 | Twin guns | Space or left mouse | A |
-| Seeker | E or right mouse | B |
+| Select special | 1–4, R or mouse wheel | RB cycles |
+| Launch special | Tap E or right mouse | B |
 | Nitro | Shift | X |
 | Change chase camera | C | Y |
 | Pause / resume | Esc or P | Start |
 | Sound / fullscreen | M / F | On-screen controls |
 
-On touchscreens the throttle is automatic. Hold the steering and weapon buttons together. Brake to slow down. Landscape gives the widest view of rivals on your flanks.
+On touchscreens the throttle is automatic. Hold steering and fire together. Tap **Swap** to change the special and tap its name to launch. Brake to slow down. Landscape gives the widest view of rivals on your flanks.
 
 **Guns** cool when you stop firing. An overheated gun has to cool before it can fire again. **Seekers** follow a forward rival up to 220 m away. Blue brackets indicate a seeker target outside the guns’ aim. A red arrow behind the car warns you to change lanes. An opponent you disable also gets back on the road.
 
@@ -98,14 +121,14 @@ On touchscreens the throttle is automatic. Hold the steering and weapon buttons 
 | --- | --- |
 | Green cross | Restore up to 55 armour |
 | Cyan chevrons | Refill nitro |
-| Amber cartridges | Reload three seekers and clear gun heat |
+| Amber cartridges | Add three seekers, one mine and one coil charge, and clear gun heat |
 | Orange stripes | Avoid the barrier or lose speed and armour |
 
 ## Offline
 
 Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The race, depots, driver artwork, shaders and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
 
-Browser storage keeps separate best driving times per route for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
+Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 
 ```sh
 uv run --no-project python -m http.server 8000 --bind 127.0.0.1

@@ -38,9 +38,9 @@
         [0,14,33],[1,-12,42],[0,4,49],[2,1,56]]}
   ];
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-  function createRaid(route=0) {
+  function createRaid(route=0,level=1) {
     const map=depots[route];
-    return {map,route,t:0,p:{x:0,z:2,yaw:0,pitch:-.035,hp:100},
+    return {map,route,rules:Ruin.classes[level],t:0,p:{x:0,z:2,yaw:0,pitch:-.035,hp:100},
       boxes:map.cover.map(([x,z,w,d])=>({x,z,w,d})),exit:{x:0,z:map.length-1},
       cases:map.cases.map(([x,z],id)=>({id,x,z,taken:false})),
       enemies:map.drivers.map(([role,x,z],i)=>({role,x,z,hp:roles[role].hp,ready:1.9+i*.48,
@@ -166,10 +166,10 @@
       if(e.aim.left<=0) {
         const a=e.aim,dx=p.x-e.x,dz=p.z-e.z;
         if(Math.abs(dx*a.dz-dz*a.dx)<.54 && dx*a.dx+dz*a.dz>0 && clear(r,e,p)) {
-          p.hp=Math.max(0,p.hp-role.damage);r.damage=.34;r.events.push('impact');
+          p.hp=Math.max(0,p.hp-Math.round(role.damage*r.rules.raidDamage));r.damage=.34;r.events.push('impact');
           if(!p.hp)r.result='down';
         }
-        e.flash=.14;r.events.push('bolt');e.ready=r.t+role.delay;e.aim=null;
+        e.flash=.14;r.events.push('bolt');e.ready=r.t+role.delay*r.rules.raidDelay;e.aim=null;
       }
       return;
     }
@@ -236,7 +236,7 @@
   function enter(g) {
     if(g.raidUsed || (g.clock>=0 && !available(g)))return null;
     g.raidUsed=true;
-    return g.raid=createRaid(g.route);
+    return g.raid=createRaid(g.route,g.level);
   }
   function settle(g) {
     const r=g.raid,p=g.cars[0];

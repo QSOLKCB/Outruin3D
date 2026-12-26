@@ -32,6 +32,20 @@
     }
     return finish();
   }
+  function ordnanceMesh(mine) {
+    const {tube,box,finish}=mesh();
+    if(mine){
+      tube([0,0,0],[0,.32,0],.592,0x1e1d28,12,10,.407);
+      tube([0,.3,0],[0,.374,0],.4,0xff5811,3,10);
+      for(const d of [-1,1])box(d*.45,.244,0,.19,.097,.58,0xffae21,3);
+    }else{
+      tube([0,0,-.61],[0,0,.47],.134,0xc3c9cc,10);
+      tube([0,0,.47],[0,0,.8],.135,0xef5423,1,8,.026);
+      box(0,0,-.41,.68,.032,.316,0x363443,12);
+      box(0,0,-.41,.032,.64,.316,0x363443,12);
+    }
+    return finish();
+  }
   function view(canvas,fx) {
     const renderer=Ruin.renderer(canvas) || Ruin.software(canvas);
     const ctx=fx.getContext('2d'),roll=random(61);
@@ -59,7 +73,9 @@
       ctx.fillStyle=gradient;ctx.fillRect(x-rad,y-rad,2*rad,2*rad);
       ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
     }
+    const pyro=Ruin.pyro(renderer,ctx,world,project,halo);
     function spawn(v,col,count,size=1) {
+      if(particles.length>280)return;
       for(let i=0;i<count;i++){
         const t=.15+roll()*.66;
         particles.push({pos:[...v],vx:(roll()-.5)*11*size,vy:roll()*7*size,
@@ -67,9 +83,11 @@
       }
     }
     function effect(e) {
+      if(!r || Math.abs(e.s-player.s)>230)return;
+      pyro.ignite(e);
       const v=world(e.x,e.s,.91);
       if(e.type==='wreck' || e.type==='blast'){
-        spawn(v,'#ff510c',34,2.55);spawn(v,'#ffda4e',20,1.3);
+        spawn(v,'#ff7121',28,2.65);spawn(v,'#ffea85',23,1.81);
       } else if(e.type==='impact' || e.type==='scrape') spawn(v,'#ffb736',9);
       else if(e.type==='supply') spawn(v,'#4affed',16);
     }
@@ -81,8 +99,11 @@
         const p=project(a.pos);
         if(!p)continue;
         const radius=Math.min(75,p[2]*a.size*a.t/a.life);
-        ctx.fillStyle=a.col;ctx.globalAlpha=a.t/a.life;
-        ctx.fillRect(p[0]-radius/2,p[1]-radius/2,radius,radius);
+        const q=project(add(a.pos,[-a.vx*.041,-a.vy*.041,-a.vz*.041]));
+        if(!q)continue;
+        ctx.strokeStyle=a.col;ctx.globalAlpha=a.t/a.life;
+        ctx.lineWidth=clamp(radius*.31,.9,5);
+        ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
         halo(p,a.size*2,a.col,a.t/a.life*.69);
       }
       ctx.globalAlpha=1;
@@ -92,24 +113,40 @@
       const at=world(x,s,.025);
       const yaw=Math.atan(tangent(r,s))+Math.atan2(c.vx,Math.max(17,c.v))*.7;
       const grade=Math.atan(slope(r,s)*Math.cos(yaw));
-      const pitch=grade+(c.nitro?.017:c.braking?-.03:0);
-      const bank=clamp(c.steer*c.v*.00072,-.041,.041);
-      const basis=axes(yaw,pitch,bank);
+      const basis=axes(yaw,grade+c.pitch,c.lean),axles=axes(yaw,grade);
       const point=(a,b,d)=>add(at,add(mul(basis[0],a),add(mul(basis[1],b),mul(basis[2],d))));
       renderer.draw(memo('contact',contact),world(x,s,.046),axes(yaw,grade));
       const lod=!near || (renderer.low && c.id!==0);
       const key='body/'+[model,paint,lod].join('/');
       renderer.draw(memo(key,()=>body(model,paint,lod)),at,basis,c.hit>0?.54:c.down?.18:0);
+      if(!lod)renderer.draw(memo('mount'+c.slot+model,()=>Ruin.mount(c.slot,model===2)),at,basis);
+      if(near && c.jam)halo(project(point(0,1.48,0)),2.16,'#39cbff',.35+.27*Math.sin(time*37));
       for(const side of [-1,1]) {
         if(near || !renderer.low) for(const end of [-1,1]) {
-          const pos=point(side*1.014,.428,end*1.46);
+          const pos=add(at,add(mul(axles[0],side*1.014),add(mul(axles[1],.428),mul(axles[2],end*1.46))));
           renderer.draw(memo('wheel'+lod,()=>wheel(lod)),pos,
             axes(yaw+(side<0?Math.PI:0)+(end===1?.26*c.steer:0),-side*s/.424));
         }
         if(near) {
-          halo(project(point(.67*side,.714,-2.405)),c.braking?.92:.57,model===1?'#20ddff':'#ff1e08',c.braking?.88:.45);
+          halo(project(point(.67*side,.714,-2.405)),c.braking?.93:.49,model===1?'#20ddff':'#ff1e08',c.braking?.88:.45);
           if(c.nitro) {
-            halo(project(point(.74*side,.33,-2.64)),.75,'#00c8ff');
+            for(const dx of [-.113,.113]){
+              const jet=project(point(.72*side+dx,.33,-2.51));
+              const tail=project(point(.72*side+dx,.3,-3.51-.22*Math.sin(time*47+side+dx*9)));
+              if(!jet || !tail)continue;
+              const gradient=ctx.createLinearGradient(jet[0],jet[1],tail[0],tail[1]);
+              gradient.addColorStop(0,'#fff');gradient.addColorStop(.26,'#6ffaff');
+              gradient.addColorStop(.64,'#287dff88');gradient.addColorStop(1,'#009aff00');
+              ctx.fillStyle=gradient;ctx.beginPath();
+              for(const d of [-1,1]){
+                const width=.071*d*jet[2];
+                ctx.moveTo(jet[0],jet[1]);ctx.lineTo(jet[0]+width,jet[1]);
+                ctx.quadraticCurveTo(jet[0]+width,(jet[1]+tail[1])*.5,tail[0],tail[1]);
+                ctx.closePath();
+              }
+              ctx.fill();
+              halo(jet,.26,'#00c8ff');
+            }
             halo(project(point(.74*side,.33,-2.92-.2*Math.sin(time*48))),.48,'#009cff');
           }
           if(c.flash>0) halo(project(point(.993*side,1.36,1.49)),.96,'#ff9600');
@@ -134,8 +171,9 @@
         ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 12px sans-serif';
         ctx.shadowColor='#000';ctx.shadowBlur=4;
         ctx.fillText(c.name+'  '+Math.round(c.s-player.s)+' m',0,-12);
-        if(!inSight && player.rockets>0) {
-          ctx.fillStyle='#60edff';ctx.fillText('SEEKER',0,-26);
+        if(!inSight && Ruin.ammo(player)>0) {
+          const weapon=Ruin.weapons[player.slot];
+          ctx.fillStyle=weapon.colour;ctx.fillText(weapon.name.toUpperCase(),0,-26);
         }
         ctx.restore();
       }
@@ -151,7 +189,10 @@
       if(g.raid){depot(g.raid,w,h);return;}
       const aspect=w/h,vertical=aspect<.93;
       stage=g.route;r=routes[stage];player=g.cars[0];menu=mode==='menu';
-      focus=target(g,player,true);inSight=focus===target(g);
+      const gun=target(g);
+      focus=player.slot===0?target(g,player,true):gun;
+      if(player.slot===3 && player.coils)focus=Ruin.coilTarget(g,player) || gun;
+      inSight=focus===gun && !(player.slot===3 && player.coils && Ruin.inBeam(player,focus));
       const s=menu?160:player.s,x=menu?1.5:player.x;
       const yaw=Math.atan(tangent(r,s));
       if(menu){
@@ -185,17 +226,21 @@
         cam={eye,basis:axes(a.yaw+travel*.029,pitch,a.bank+shake),
           f:(1.69-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
       }
-      renderer.begin(cam,stage,time);
+      renderer.begin(cam,stage,time,false,pyro.light(s),[...world(x,s),player.nitro?1:player.braking?-1:0]);
       renderer.draw(memo('sky'+stage,()=>horizon(stage)),[cam.eye[0],-5,cam.eye[2]]);
       const section=Math.floor(s/96);
       for(const [key,entry] of chunks) if(entry.stage!==stage || Math.abs(entry.i-section)>6) chunks.delete(key);
       for(let i=section+(renderer.low?2:5);i>=section-1;i--) {
         const key=stage+'/'+i;
-        if(!chunks.has(key)) chunks.set(key,{stage,i,data:road(r,stage,i)});
+        if(!chunks.has(key)) chunks.set(key,{stage,i,data:road(r,stage,i,renderer.low)});
         renderer.draw(chunks.get(key).data);
       }
       if(menu) car({...player,x,s},time,true);
       else {
+        for(const gate of g.gates) {
+          if(gate.s<s-4 || gate.s>s+240)continue;
+          renderer.draw(memo('gate/'+gate.x+'/'+gate.half,()=>Ruin.gateMesh(gate)),world(0,gate.s));
+        }
         for(const o of g.items) {
           if(o.used || o.s<s-4 || o.s>s+185)continue;
           const a=o.type==='barrier',v=world(o.x,o.s,a?0:1.15+.18*Math.sin(time*3));
@@ -218,7 +263,17 @@
             ctx.moveTo(a,y-11);ctx.lineTo(a+14,y+6);ctx.lineTo(a,y+1);ctx.lineTo(a-14,y+6);ctx.fill();
             halo([a,y,1],31,'#ff4800',.76);
           }
+          if(b.kind==='mine'){
+            if(b.s>=s-5 && b.s<=s+180){
+              const v=world(b.x,b.s,.05);
+              renderer.draw(memo('mine',()=>ordnanceMesh(true)),v);
+              halo(project(v),.95,'#ff6025',.62);
+            }
+            continue;
+          }
           if(b.s<s-1) continue;
+          if(b.kind==='rocket')renderer.draw(memo('rocket',()=>ordnanceMesh(false)),
+            world(b.x,b.s,1.16),axes(Math.atan(tangent(r,b.s))));
           const p=project(world(b.x,b.s,1.16)),q=project(world(b.x,b.s-b.sign*(b.kind==='gun'?3.8:1.41),1.16));
           if(!p || !q) continue;
           ctx.strokeStyle=b.kind==='bolt'?'#ff341b':b.kind==='rocket'?'#00dfff':'#ffd855';
@@ -238,11 +293,11 @@
         if(dt && player.v>17 && (Math.abs(x)>7.95 || player.braking || Math.abs(player.vx)>7)) {
           for(const d of [-1,1]) spawn(world(x+d,s-2,.19),player.braking?'#d8d8d7':'#e49d55',2,.67);
         }
-        drawParticles(dt);
+        pyro.draw(dt);drawParticles(dt);
       }
       renderer.end?.();
     }
-    return {draw,effect,clear:()=>{particles.length=0;},low:!!renderer.low};
+    return {draw,effect,clear:()=>{particles.length=0;pyro.clear();},low:!!renderer.low};
   }
   Ruin.view=view;
 })();

@@ -194,3 +194,26 @@ dialog .primary{height:54px;font-size:21px}
   #objective{padding:3px 7px}
   #rounds,#vitals{padding:5px}
 }
+#level{padding:0 14px;text-transform:uppercase;font-size:11px;letter-spacing:.1em}
+#level b{color:var(--lime)}#level:hover b{color:inherit}
+#level svg{width:14px}
+#special{display:flex;justify-content:space-between;letter-spacing:.08em;border-left:3px solid;padding:6px 9px;background:#09101de6;text-transform:uppercase;font:bold 12px Arial}
+#gateGuide{position:absolute;right:3.4%;top:calc(5% + 54px);text-transform:uppercase;font-weight:900;padding:8px 13px;text-align:right;background:#080b14c9;border-right:3px solid;color:#ffc442}
+#gateGuide.aligned{color:var(--lime)}
+#gateGuide .tiny,#gateRange{font-size:10px;color:white}
+#gateGuide b{display:block;font-size:18px}
+@media(max-width:830px),(max-height:570px){
+  #level span{display:none}
+  #level{padding:0 8px;gap:4px}
+  #special{font-size:10px;padding:4px 6px}
+  #gateGuide{padding:5px 7px;top:calc(5% + 44px)}
+  #gateGuide .tiny{display:none}
+  #gateGuide b{font-size:12px}
+  #gateRange{font-size:9px}
+}
+@media(max-width:545px){
+  .brand{font-size:0;gap:0}
+  #touch{left:1%;right:1%}
+  #touch button{min-width:0;width:12.9vw;font-size:9px}
+  .tools{gap:5px}
+}
