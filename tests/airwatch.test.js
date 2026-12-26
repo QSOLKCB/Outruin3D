@@ -161,6 +161,14 @@ test('radio and siren playback coexist, seek on resume and stop on mute',()=>{
     audio.volume('radio',0);audio.enable(true);audio.update(g);
     expect(starts.filter(x=>!x.loop)).toHaveLength(2);
     audio.silence();
+    const stage={clock:4.1,rally:{call:{key:'turnEasyRight',start:4}}};
+    audio.volume('radio',1);
+    audio.update(stage);audio.update(stage);
+    expect(starts.filter(x=>!x.loop)).toHaveLength(3);
+    expect(starts.at(-1).offset).toBeCloseTo(.1);
+    audio.volume('radio',0);audio.update(stage);
+    expect(stops.length).toBe(starts.length);
+    audio.silence();
   }finally{
     if(savedWindow===undefined)delete globalThis.window;else globalThis.window=savedWindow;
     if(savedContext===undefined)delete globalThis.AudioContext;else globalThis.AudioContext=savedContext;

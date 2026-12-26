@@ -61,8 +61,8 @@
   const common=`
   precision highp float;
   uniform vec3 eye,sun,fog,sky,tint;
-  uniform vec3 headlights; // lateral slope, road grade and courier enable
-  uniform float night,time;
+  uniform vec3 headlights; // lateral slope, road grade and mode (off, courier, low, high)
+  uniform float night,time,mist;
   uniform sampler2D grain;
   float noise(vec2 p){return texture2D(grain,p).r;}
   vec3 atmosphere(vec3 d){
@@ -98,6 +98,7 @@
       col+=vec3(.71,.86,1.)*star*step(.955,seed)*smoothstep(.04,.22,d.y);
       float moon=length(d-sun);
       col+=vec3(.64,.83,1.)*(.75*(1.-smoothstep(.029,.032,moon))+.22*exp(-moon*11.));
+      if(headlights.z>1.5)col=mix(col,fog,.67*mist*(1.-smoothstep(.0,.48,d.y)));
     }
     gl_FragColor=vec4(col,1.);
   }`;
@@ -109,6 +110,19 @@
   uniform vec3 lampOrigin;
   uniform vec2 course,beacons;
   void main(){
+    if(mat>18.5){
+      // Retroreflective sheeting. Return peaks near the beam axis and falls
+      // away in the fog. Keep a faint marker outside direct illumination.
+      vec3 diff=world-vehicle.xyz;
+      float z=max(.0,diff.z),high=step(2.5,headlights.z);
+      vec2 off=diff.xy-z*headlights.xy;
+      float side=off.x/(6.2+z*.19);
+      float aim=exp(-side*side)*(.4+.6*(1.-smoothstep(2.,6.,abs(off.y))));
+      float lit=aim*(1.-smoothstep(38.+high*24.,96.+high*62.,z));
+      float haze=1.-exp(-length(eye-world)*(.006+mist*(.012+.009*high)));
+      gl_FragColor=vec4(mix(colour*(.18+3.2*lit),fog,haze),1.);
+      return;
+    }
     if(mat>17.5){
       // Slipstream tint rises towards the two edges of the ribbon.
       gl_FragColor=vec4(colour,.085+.22*pow(min(1.,abs(local.x)),3.));
@@ -164,8 +178,10 @@
       float z=world.z;
       float lane=world.x-course.x*(51.*sin(z/151.)+22.*sin(z/87.+course.y)+8.*sin(z/55.));
       float edge=abs(lane);
-      col*=.78+.22*smoothstep(0.,2.,10.7-edge);
-      if(night>.9){
+      if(headlights.z<1.5)col*=.78+.22*smoothstep(0.,2.,10.7-edge);
+      if(headlights.z>1.5){
+        col+=vec3(.07,.10,.15)*rim*(.8+fine);
+      }else if(night>.9){
         vec2 bounce=vec2(lane,z)+ref.xz*7.95/max(.1,ref.y);
         float pool=exp(-length(vec2(edge-8.,mod(z+12.,24.)-12.)*.21));
         float ribbon=exp(-abs(abs(bounce.x)-9.+.45*(fine-.5))*.32);
@@ -243,7 +259,24 @@
         col*=.5+.5*smoothstep(0.,.46,world.y);
       }
     }
-    if(headlights.z>.5){
+    if(headlights.z>1.5){
+      // Project two lights along vehicle heading. High beam has a longer,
+      // narrower throw. Light scattered back from a bank reduces contrast.
+      float high=step(2.5,headlights.z);
+      vec3 delta=world-vehicle.xyz;
+      float z=delta.z;
+      if(mat<.5 || (mat>4.5 && mat<8.5))col*=vec3(.46,.53,.72);
+      if(z>1.5 && z<142.){
+        vec2 off=delta.xy-z*headlights.xy;
+        float spread=1.42+z*mix(.188,.139,high);
+        float side=(abs(off.x)-.96-z*.047)/spread;
+        float cone=exp(-side*side)*(1.-smoothstep(.95+high,2.65+high*2.,off.y));
+        float throwLight=smoothstep(1.5,5.,z)*(1.-smoothstep(24.+high*32.,76.+high*66.,z));
+        vec3 lamps=mix(vec3(1.,.86,.63),vec3(.7,.91,1.),high);
+        col+=lamps*cone*throwLight*(.98*colour+vec3(.17,.19,.21));
+        col+=lamps*mist*(.025+.16*high)*throwLight*exp(-.48*side*side);
+      }
+    }else if(headlights.z>.5){
       // Project twin dipped headlights onto the same wet road, posts and
       // traffic. Light falls off vertically above the cut-off of the beams.
       vec3 delta=world-vehicle.xyz;
@@ -293,6 +326,11 @@
     }
     col=mix(col,vec3(1.,.39,.10),flash);
     float haze=1.-exp(-dist*(night==.25?.014:(.00255+.0011*night)));
+    if(headlights.z>1.5){
+      float high=step(2.5,headlights.z);
+      float lowLayer=.79+.21*noise(world.xz*.006+time*.006);
+      haze=1.-exp(-max(0.,dist-8.)*(.007+mist*(.021+.014*high)*lowLayer));
+    }
     col=mix(col,fog,haze);
     gl_FragColor=vec4(col,alpha);
   }`;
@@ -309,10 +347,14 @@
     [0x101f40,0x62a49d,0xb2f7ff,[-.37,.23,.9],.7],
     [0x151441,0xc2478c,0xf55430,[.51,.12,.84],1],
     [0x0d1937,0x7f9eae,0x7589a0,[-.58,.37,.68],.95],
-    // Midnight Courier. The last three palettes follow the three road profiles.
+    // Midnight Courier. These three palettes follow the three road profiles.
     [0x060823,0x604268,0x26315b,[.31,.22,1],1],
     [0x030922,0x274976,0x193459,[.12,.21,1],1],
-    [0x080521,0x442b68,0x281441,[-.37,.24,1],1]
+    [0x080521,0x442b68,0x281441,[-.37,.24,1],1],
+    // Blackout Rally. Canyon, pine descent and snowy ridge.
+    [0x090a25,0x58405d,0x9a8278,[.32,.24,1],1],
+    [0x051028,0x295068,0x62879f,[-.26,.23,1],1],
+    [0x0a122d,0x475889,0x90b1cd,[.14,.26,1],1]
   ];
   function renderer(canvas) {
     const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true});
@@ -329,7 +371,7 @@
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
       const u={prog};
-      for(const key of 'origin model view eye scale time sky sun fog night tint flash flare vehicle course beacons spot escort lampOrigin headlights'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
+      for(const key of 'origin model view eye scale time sky sun fog night tint flash flare vehicle course beacons spot escort lampOrigin headlights mist'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
       return u;
     }
     const p=program(vert,frag), sky=program(skyVertex,skyFrag);
@@ -366,6 +408,7 @@
         gl.uniform2f(u.scale,cam.f/cam.aspect,cam.f);
         for(const [key,val] of Object.entries({eye:cam.eye,sky:rgb(top),fog:rgb(fog),tint:rgb(tint),sun:unit(sun)})) gl.uniform3fv(u[key],val);
         gl.uniform3fv(u.headlights,patrol?.headlights||[0,0,0]);
+        gl.uniform1f(u.mist,patrol?.fog||0);
         gl.uniform1f(u.night,night);gl.uniform1f(u.time,time);
         if(u===sky) {
           gl.disable(gl.DEPTH_TEST);

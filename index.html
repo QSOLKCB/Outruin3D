@@ -8,6 +8,7 @@
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="style.css">
   <script defer src="src/race.js"></script>
+  <script defer src="src/rally.js"></script>
   <script defer src="src/relay.js"></script>
   <script defer src="src/courier.js"></script>
   <script defer src="src/flag-run.js"></script>
@@ -27,6 +28,7 @@
   <script defer src="src/depot-view.js"></script>
   <script defer src="src/pyro.js"></script>
   <script defer src="src/flag-view.js"></script>
+  <script defer src="src/rally-view.js"></script>
   <script defer src="src/relay-view.js"></script>
   <script defer src="src/courier-view.js"></script>
   <script defer src="src/view.js"></script>
@@ -48,6 +50,7 @@
   <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
   <symbol id="arrow" viewBox="0 0 34 20"><path stroke-width="4" d="m3 2 8 8-8 8m9-16 8 8-8 8m9-16 8 8-8 8"/></symbol>
   <symbol id="exit" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="lamps" viewBox="0 0 24 24"><path d="M11 5q12 0 12 7t-12 7zM2 6h5m-6 4h6m-6 4h6m-5 4h5"/></symbol>
   <symbol id="wind" viewBox="0 0 24 24"><path d="M1 8h6m-4 4h7m-9 4h6M9 5l7 7-7 7m7-14 7 7-7 7"/></symbol>
   <symbol id="parcel" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12l9-5M3 7l9 5m-5-7 9 5v4"/></symbol>
   <symbol id="flags" viewBox="0 0 24 24"><path d="M3 21V3l7 4-7 4m18 10V3l-7 4 7 4M6 18h12"/></symbol>
@@ -92,6 +95,7 @@
         <button id="flagStart" title="Solo time trial · T"><svg><use href="#flags"/></svg> Flag Run <small id="flagBest"></small></button>
         <button id="courierStart" title="Midnight Courier · Three timed deliveries (N)"><svg><use href="#parcel"/></svg> Midnight Courier <small id="courierBest"></small></button>
         <button id="relayStart" title="Slipstream Relay · Draft and pass the convoy (R)"><svg><use href="#wind"/></svg> Slipstream Relay <small id="relayBest"></small></button>
+        <button id="rallyStart" title="Blackout Rally · Night stage (B)"><svg><use href="#lamps"/></svg> Blackout Rally <small id="rallyBest"></small></button>
       </div>
       <div id="best"></div>
     </section>
@@ -118,6 +122,21 @@
       <div class="meter"><i id="heat"></i></div>
       <div id="special"><span id="loadout"></span><span id="ready"></span></div>
     </div>
+    <section id="rallyHud" aria-label="Blackout Rally instruments" hidden>
+      <div id="stageClock"><span class="tiny" id="stageName"></span><b id="stageTime"></b><span id="stageGold"></span></div>
+      <div id="paceCard">
+        <svg id="turnIcon" viewBox="0 0 48 48" aria-hidden="true"><path id="turnPath" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        <div><div class="split"><span>Co-driver</span><span id="paceRange"></span></div>
+          <b id="paceCaption" role="status"></b>
+          <div class="split"><span id="paceSpeed"></span><span id="paceBrake"></span></div>
+        </div>
+      </div>
+      <div id="stageInfo">
+        <div class="split"><span id="beamState"></span><span id="fogState"></span></div>
+        <div class="meter"><i id="mistBar"></i></div>
+        <div class="split"><span id="sector"></span><span id="stageCost"></span></div>
+      </div>
+    </section>
     <section id="relayHud" aria-label="Slipstream Relay instruments" hidden>
       <div id="field"><div class="tiny">Position</div><b id="relayRank"></b><em id="fieldSize"></em></div>
       <div id="relayClock"><div class="tiny">Time left</div><b id="relayTime"></b></div>
@@ -190,7 +209,7 @@
     <div id="hint">W / ↑ &nbsp; Accelerate &nbsp; · &nbsp; A D &nbsp; Steer &nbsp; · &nbsp; Space &nbsp; Fire &nbsp; · &nbsp; 1–4 &nbsp; Select &nbsp; · &nbsp; E &nbsp; Launch &nbsp; · &nbsp; Shift &nbsp; Nitro</div>
     <div id="touch">
       <div><button data-drive="left" aria-label="Steer left"><svg class="back"><use href="#next"/></svg></button><button data-drive="right" aria-label="Steer right"><svg><use href="#next"/></svg></button><button data-drive="brake">Brake</button></div>
-      <div><button data-drive="swap">Swap</button><button data-drive="rocket" id="launchWeapon">Seeker</button><button data-drive="boost"><svg><use href="#bolt"/></svg><span id="boostTouch">Nitro</span></button><button data-drive="fire"><svg><use href="#cross"/></svg>Fire</button></div>
+      <div><button data-drive="swap">Swap</button><button data-drive="rocket" id="launchWeapon">Seeker</button><button data-drive="boost"><svg><use id="boostIcon" href="#bolt"/></svg><span id="boostTouch">Nitro</span></button><button data-drive="fire"><svg><use href="#cross"/></svg>Fire</button></div>
     </div>
   </section>
   <section id="raidHud" hidden aria-label="Supply raid">
@@ -218,6 +237,7 @@
         <span>Nitro</span><b>Shift</b><span>Camera / pause</span><b>C / Esc</b>
         <span>Sound / fullscreen</span><b>M / F</b>
       </div>
+      <p><b>Blackout Rally · B / pad R3</b> starts a night stage. Follow your co-driver and the reflective chevrons. The pace card shows the distance to the apex and a suggested speed. Tap Space, gamepad X or Lights to change beams. Dip them in fog. Each rail strike costs two seconds and driving on the loose shoulder adds time. Beat the gold target on the stage clock.</p>
       <p><b>Slipstream Relay · R / pad LT</b> starts behind a rolling convoy. Clear the leader before time runs out. Accelerate in the blue wake to turn it mint and earn boost. Pull alongside, then hold Shift, pad X or Boost with at least 20% charge. Purple marks the following car. Clear each car completely to score once. Keep passing before the chain expires. Contact breaks it.</p>
       <p><b>Midnight Courier · N / pad B</b> gives you three fragile cases. Get to each named bay before its timer expires. Follow the turquoise marker, brake to 60 km/h or slower and stay in the marked lane for 0.6 seconds to unload. A stop inside the bay works too. Impacts, loose shoulders and prolonged hard turns damage cargo. Ease off when the load gauge turns amber. Deliver all three for a best score. Retry a failed stop from the previous delivery.</p>
       <p><b>Flag Run · T / pad Y</b> starts a solo time trial on the selected route. Steer the whole car through each pair of pennants. A miss adds two seconds. Walls and tyre stacks cut your speed. The white pointer shows your car. Steer into the opening and avoid striped sections on the bar. Beat your adjusted best for this car and course to save a new ghost. Press G or pad X during a run to hide or show it. Touch drivers can use the pause menu.</p>
@@ -244,7 +264,7 @@
     </div>
     <div id="audioPrefs" class="keys" hidden>
       <label for="musicLevel">Music</label><input id="musicLevel" type="range" min="0" max="100" step="5" value="65">
-      <label for="radioLevel">Police radio</label><input id="radioLevel" type="range" min="0" max="100" step="5" value="85">
+      <label for="radioLevel">Radio &amp; co-driver</label><input id="radioLevel" type="range" min="0" max="100" step="5" value="85">
       <label for="sirenLevel">Police siren</label><input id="sirenLevel" type="range" min="0" max="100" step="5" value="55">
       <label for="voiceLevel">Driver cries</label><input id="voiceLevel" type="range" min="0" max="100" step="5" value="80">
     </div>

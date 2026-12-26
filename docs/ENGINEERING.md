@@ -68,6 +68,22 @@ Run `bun tests/balance.js` for all 81 starts or `bun tests/balance.js 1` for Riv
 
 The held-input run won all nine races on [the merged PR #3 build](https://github.com/QSOLKCB/Outruin3D/tree/a019637e80c7efda5bd2cf5d62eb932a7ab6add0). For that baseline, run each route and car with `step(g,{gas:true,fire:true,rocket:true,boost:true})` from countdown to finish. These deterministic comparisons can reveal a dominant strategy. How quickly a person can learn a route needs playtesting.
 
+## Blackout Rally
+
+[The stage generator](../src/rally.js) takes a sequence of signed grades. Sign selects left or right, magnitude selects difficulty. Integrating a raised cosine between two headings gives a continuous centre line with straight approaches. A double bend first unwinds the old heading. Elevation combines a downhill gradient with two slower undulations. The longest route has 13 corners. Distance is measured along the simulation axis.
+
+**Handling and timing.** Rally keeps the shared steering response, suspension, load transfer and combined grip limits from Labs 04, 16 and 20. It removes the player's automatic lateral compensation and applies 97% of the curvature acceleration. Brake before turning to leave tyre grip available. The HUD estimates braking distance from the difference of squared speeds at 15 m/s² with a 32 m margin. Apex speeds are suggestions.
+
+The car centre meets loose ground at 4.45 m from the centre line and the rail at 6.35 m. A rail impact above 8 m/s costs 32% of speed and two seconds, with 60 cm of clearance required before another strike. Above 12 m/s, each second on the shoulder costs another 0.85 s. Split times interpolate the crossing within a 120 Hz tick. The medal and record use the same rounded centiseconds. Keys under `outruin3d.rally.v1` include route, model and class.
+
+**Pace notes.** The same corner data places the warning board 102 m before the apex and triggers one call at 222 m. Even at top speed the next call is more than two seconds away. The voice slot closes after two seconds. The caption and arrow persist through the apex, even if the driver stops. At closely spaced turns the next approach can replace the card before the previous bend has fully straightened. The last call marks the home straight. Thirteen original lines use the offline [radio decoder](../src/radio.js), mixer and pause behaviour shared with Pursuit.
+
+**Visibility.** [The stage renderer](../src/rally-view.js) streams 96 m chunks with distant tree silhouettes (Labs 01 and 09). There are no street lamps. The [shader](../src/render.js) projects twin cones onto the road and scenery, using grade and lateral velocity to aim. Dipped beams fade by 76 m, high beams by 142 m. Reflective material 19 returns a stronger signal near the beam axis. The lamp geometry and analytic attenuation adapt Labs 13 and 17. They approximate scattering without marching rays or tracking occluders.
+
+Fog begins 182 m before a marked apex, eases in over 96 m and clears by 118 m beyond it. Local density increases distance haze and brightens the beam, especially on high. The software fallback samples at triangle centres. Both renderers read the same density and leave physics and call timing unchanged.
+
+**Repeatability.** [The tests](../tests/rally.test.js) drive each combination twice with [20 Hz inputs](../tests/rally-driver.js) and compare splits. The driver uses road curvature and pace notes, brakes for the apex and dips the lights in fog. All 27 combinations can earn Gold. Holding the throttle without steering misses Gold in all 27. This checks feasibility with precise inputs. Human difficulty still needs playtesting.
+
 ## Slipstream Relay
 
 [The relay simulation](../src/relay.js) starts the player and convoy at the same speed. The first car is 34 m ahead. A route seed selects spacing and small lateral movements about a repeating centre, outside, centre, opposite lane pattern. Every convoy car travels at the same fixed speed. Slower players can lose position. The formation can move aside on a return pass without pushing the player forward.
@@ -228,6 +244,14 @@ On 26 December 2026, headless Chromium 151.0.7922.34 passed both paths. The chec
 | File URL | 1:19.55 | 3 / 6 | 10 | 10 | 3 |
 
 These software runs used touch auto-throttle and held guns, seeker and boost. They cleared two of eight Rival gates. These are simulation times with the test inputs. Performance on a physical phone, a hardware gamepad and a native desktop GPU remains unmeasured.
+
+On 27 December 2026 the local subdirectory pass also checked Blackout Rally on WebGL and software rendering. Both exercised a muted caption, low and high beams, pause, restart and the return to the garage. A separate file-URL run replayed 20 Hz gamepad inputs on all three Rival stages, skipping intermediate renders between captures. After each finish the garage showed the saved time on reload.
+
+| Stage | Car | Time | Rail strikes |
+| --- | --- | ---: | ---: |
+| Ember Gorge | Jackal GT | 0:59.98 | 0 |
+| Pinefall | Mako XR | 1:09.95 | 0 |
+| Frostline | Rampart V8 | 1:19.73 | 0 |
 
 A separate WebGL walkthrough played a full Rival shift with the Jackal GT using the scripted driver's gamepad inputs. A controlled animation clock advanced the simulation at 50 ms per input. Intermediate renders were skipped between captures. All five case summaries appeared in sequence, the shift scored 80,600 points and the garage displayed the best score. The walkthrough checks input plumbing, visuals and progression. It does not benchmark frame rate.
 

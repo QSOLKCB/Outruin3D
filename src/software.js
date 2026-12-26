@@ -5,10 +5,12 @@ Ruin.software = canvas => {
   const {axes,palettes,rgb,unit,sub,clamp}=Ruin;
   const ctx=canvas.getContext('2d',{alpha:false});
   const identity=axes(),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-  let image,pixels,z,w,h,f,eye,view,fog,sun,night,origin,midnight;
+  let image,pixels,z,w,h,f,eye,view,fog,sun,night,origin,midnight,lamps,car,mist,high;
   const pack=(r,g,b)=>0xff000000|(Math.min(255,b)<<16)|(Math.min(255,g)<<8)|Math.min(255,r);
   function begin(cam,route,time,foreground=false,flare,vehicle,patrol=null,rect=null) {
     origin=rect;midnight=!!patrol?.headlights;
+    lamps=patrol?.headlights?.[2]>1?patrol.headlights:null;
+    car=vehicle;mist=patrol?.fog||0;high=lamps?.[2]===3;
     w=rect?.w??canvas.width;h=rect?.h??canvas.height;f=cam.f*h/2;eye=cam.eye;view=cam.basis;
     if(!image || image.width!==w || image.height!==h) {
       image=ctx.createImageData(w,h);pixels=new Uint32Array(image.data.buffer);
@@ -18,7 +20,7 @@ Ruin.software = canvas => {
     const p=palettes[patrol?6+patrol.index:route],sky=rgb(p[0]);fog=rgb(p[1]);sun=unit(p[3]);night=p[4];
     if(foreground)return;
     for(let i=0;i<h;i++) {
-      const k=clamp(.13+(h*.5-i)/f*1.8);
+      const k=clamp(.13+(h*.5-i)/f*1.8)*(1-.6*mist);
       const col=fog.map((c,j)=>255*(c*(1-k)+sky[j]*k));
       pixels.fill(pack(...col),i*w,(i+1)*w);
     }
@@ -99,9 +101,27 @@ Ruin.software = canvas => {
       const diff=Math.max(0,side*(x*light[0]+y*light[1]+k*light[2]));
       const up=side*(x*vertical[0]+y*vertical[1]+k*vertical[2]);
       const shade=mat===12?.65+.21*up+.41*diff:mat===3||mat===4||mat===8||mat===11?1:(.57+.26*up+.65*diff)*(1-night*.36);
-      const haze=clamp((p[2]+p[5]+p[8])*.00076,0,.82);
+      const distance=(p[2]+p[5]+p[8])/3;
+      let haze=clamp(distance*.00228,0,.82);
+      let beam=0;
+      if(lamps){
+        // World-space road chunks have identity transforms. Sample the
+        // light cones at triangle centres rather than in the pixel loop.
+        haze=1-Math.exp(-Math.max(0,distance-8)*(.007+mist*(high?.034:.02)));
+        if(basis===identity && pos[2]===0){
+          const ahead=(data[i+2]+data[i+12]+data[i+22])/3-car[2];
+          if(ahead>1 && ahead<(high?142:76)){
+            const side=(data[i]+data[i+10]+data[i+20])/3-car[0]-ahead*lamps[0];
+            const up=(data[i+1]+data[i+11]+data[i+21])/3-car[1]-ahead*lamps[1];
+            const spread=mat===19?6.2+ahead*.19:2.6+ahead*(high?.18:.24);
+            beam=Math.exp(-((side/spread)**2))*clamp(5-up)*
+              clamp(((high?142:76)-ahead)/(high?78:52));
+          }
+        }
+      }
       const dim=midnight && (mat===0||mat===5||mat===7||mat===11)?.56:1;
-      const a=255*shade*dim*(1-haze)*(1-flash),b=255*haze;
+      const lit=mat===19?.2+3.6*beam:shade*dim+beam*(1.38+(high?.65*mist:0));
+      const a=255*lit*(1-haze)*(1-flash),b=255*haze;
       const col=pack(data[i+6]*a+fog[0]*b+flash*255,data[i+7]*a+fog[1]*b+flash*80,data[i+8]*a+fog[2]*b);
       const alpha=mat===17?2:mat===16?-data[i+6]:mat===6?1-data[i+6]:1;
       if(Math.min(p[2],p[5],p[8])<.15)clip(p,col,alpha);

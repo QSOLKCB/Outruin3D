@@ -32,9 +32,11 @@ globalThis.Ruin = (() => {
   }
   // An analytic ribbon keeps geometry, curvature, racing lines and hazards aligned.
   function centre(r,s) {
+    if(r.path)return r.path(s);
     return r.bend*(51*Math.sin(s/151)+22*Math.sin(s/87+r.seed)+8*Math.sin(s/55));
   }
   function height(r,s) {
+    if(r.elevation)return r.elevation(s);
     return r.rise*(5*Math.sin(s/110)+1.4*Math.sin(s/53+r.seed));
   }
   const slope=(r,s)=>(height(r,s+1)-height(r,s-1))*.5;
@@ -303,8 +305,9 @@ globalThis.Ruin = (() => {
   // Shared by all driving modes. Only this function advances
   // the driven chassis. Each mode owns its own throttle limits and boost rules.
   function motion(g,c,steer,throttle,brake,speed,dt,curve=bend(g.r,c.s)) {
-    const ai=c.id!==0,off=Math.abs(c.x)>8.1;
-    const corner=.37*curve*c.v*c.v;
+    const rail=g.r.rail??9.15,shoulder=g.r.shoulder??8.1;
+    const ai=c.id!==0,off=Math.abs(c.x)>shoulder;
+    const corner=(g.rally?.97:.37)*curve*c.v*c.v;
     let steering,downforce=1;
     if(ai) {
       c.steer+=((brake?steer*.82:steer)-c.steer)*dt*8;
@@ -317,7 +320,7 @@ globalThis.Ruin = (() => {
       downforce+=.68*clamp(c.v*c.v/(42*42));
     }
     const ax=brake?-17:c.jam?-2:c.nitro?16:throttle?throttle*(ai?11.6:c.spec.power)*(1-.43*clamp(c.v/speed)):-3;
-    const ay=steering+corner*(ai?.86:.53);
+    const ay=steering+corner*(ai?.86:g.rally?0:.53);
     const scale=grip(ax,ay,c.spec.grip*(off?.57:1),downforce);
     c.slip=1-scale;
     const limit=speed+(c.nitro?(ai?10:19):0);
@@ -325,10 +328,10 @@ globalThis.Ruin = (() => {
     c.v=clamp(c.v+dt*(propulsion-(off?.24*c.v:0)),0,Math.max(limit,c.v-dt*10));
     // Faster tyre recovery when the wheel is released or countersteered.
     const damping=ai?2.32:c.vx*c.steer<0?5.5:mix(3.8,1.28,Math.abs(c.steer));
-    c.vx+=(ay*scale-corner-c.vx*damping-clamp(Math.abs(c.x)-7,0,2)*Math.sign(c.x)*3.4)*dt;
+    c.vx+=(ay*scale-corner-c.vx*damping-clamp(Math.abs(c.x)-(g.r.returnAt??7),0,2)*Math.sign(c.x)*3.4)*dt;
     c.x+=c.vx*dt;
-    if(Math.abs(c.x)>9.15) {
-      c.x=clamp(c.x,-9.15,9.15);
+    if(Math.abs(c.x)>rail) {
+      c.x=clamp(c.x,-rail,rail);
       c.vx*=-.29;
       c.v=c.v*(1-.36*dt);
       if(!ai && c.v>14 && !c.hit) { c.hit=.14;event(g,'scrape',c); }
@@ -355,15 +358,17 @@ globalThis.Ruin = (() => {
     }
     return ay*scale; // Delivered lateral acceleration, used by fragile cargo.
   }
+  const combat=g=>!(g.pursuit || g.trial || g.courier || g.relay || g.rally);
   function step(g,input={},dt=STEP) {
     if(g.done || g.raid) return;
-    if(!g.pursuit && !g.trial && !g.courier && !g.relay && Number.isInteger(input.ordnance) && weapons[input.ordnance])g.cars[0].slot=input.ordnance;
+    if(combat(g) && Number.isInteger(input.ordnance) && weapons[input.ordnance])g.cars[0].slot=input.ordnance;
     const old=g.clock;
     g.clock+=dt;
     if(Math.ceil(old)!==Math.ceil(g.clock) && old<=0) event(g,'tick',g.cars[0]);
     if(g.clock<0) return;
     g.damage=Math.max(0,g.damage-dt);
     g.noticeTime=Math.max(0,g.noticeTime-dt);
+    if(g.rally)return Ruin.rally.step(g,input,dt);
     if(g.relay)return Ruin.relay.step(g,input,dt);
     if(g.courier)return Ruin.courier.step(g,input,dt);
     if(g.trial)return Ruin.flagRun.step(g,input,dt);
@@ -400,5 +405,5 @@ globalThis.Ruin = (() => {
     }
     ordnance(g,dt);
   }
-  return {routes,garage,classes,weapons,ammo,inBeam,coilTarget,nextGate,clamp,mix,random,centre,height,slope,tangent,bend,create,position,target,grip,step,STEP,motion};
+  return {routes,garage,classes,weapons,ammo,inBeam,coilTarget,nextGate,clamp,mix,random,centre,height,slope,tangent,bend,create,position,target,grip,step,STEP,motion,combat};
 })();

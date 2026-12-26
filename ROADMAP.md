@@ -2,7 +2,16 @@
 
 [Play the current release](https://qsolkcb.github.io/Outruin3D/) · [Player guide](README.md) · [Engineering notes](docs/ENGINEERING.md)
 
-The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases, three solo time trials, nine night deliveries and three convoy relays. Each mode works offline.
+The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases, three solo time trials, nine night deliveries, three convoy relays and three night rally stages. Each mode works offline.
+
+## Implemented · Blackout Rally
+
+[Blackout Rally](README.md#blackout-rally) opens with **B**. Run Ember Gorge, Pinefall or Frostline against the clock. The garage route, vehicle and class determine the stage and personal best to chase.
+
+- Co-driver calls and captions announce upcoming bends and fog. Reflective chevrons mark the outside of each corner.
+- Switch between high beam for reach and low beam for less glare in fog.
+- Two sector splits, shoulder time and rail strikes feed the medal and record at the finish.
+- The [engineering notes](docs/ENGINEERING.md#blackout-rally) cover the stage profiles, lighting and repeatable driving checks.
 
 ## Implemented · Slipstream Relay
 
@@ -37,7 +46,6 @@ The arcade reference is the flag threading and obstacle avoidance in *Buggy Boy*
 
 | Proposal | Driving challenge | First experiment |
 | --- | --- | --- |
-| **Blackout Rally** | Navigate a night stage by headlights, reflective boards and short co-driver calls. | Reuse the searchlight shading and radio captions for one foggy forest descent. |
 | **Switchback Drift** | Link marked corners while balancing slip angle, entry speed and a clean exit. | Test whether the tyre-grip model rewards controlled slides and rejects stationary spins. |
 | **Last Car Running** | Survive a shrinking pack as the last driver at each checkpoint drops out. | Try a weaponless six-car heat with five elimination lines and a visible distance to safety. |
 

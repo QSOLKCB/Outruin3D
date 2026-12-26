@@ -2,11 +2,33 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Slipstream Relay](#slipstream-relay) · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Blackout Rally](#blackout-rally) · [Slipstream Relay](#slipstream-relay) · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
 This is an original single-player arcade combat racer from QSOL-IMC. It brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together in a new 3D game built with experiments from [GameTricks](https://github.com/QSOLKCB/GameTricks).
+
+## Blackout Rally
+
+Select a route, car and difficulty in the garage. **Press B**, click **Blackout Rally** or click the right stick on a standard gamepad. You have the road to yourself. Beat the clock on a downhill night stage with no weapons, nitro or pit stops.
+
+![The co-driver calls a foggy left as the Mako XR approaches reflective chevrons on Pinefall](docs/blackout.webp)
+
+| Garage route | Stage | Length | Bends | Fog banks | Gold on Rival |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Cinder Pass | Ember Gorge | 2,988 m | 9 | 2 | 1:07.00 |
+| Breaker Bay | Pinefall | 3,408 m | 11 | 4 | 1:17.00 |
+| Neon Divide | Frostline | 3,756 m | 13 | 5 | 1:27.00 |
+
+**Listen for the corner.** “Fog. Hard left.” means a tight left under poor visibility. The arrow shows which way to steer. The distance counts down to the apex. Use the suggested speed as a starting point and brake early when the card turns red. Look for one, two or three bars above the advance board for easy, medium and hard bends. The smaller chevrons trace the outside edge. All calls stay captioned with sound off.
+
+**Read the light.** Tap **Space**, gamepad **X** or **Lights** on touch. High beam picks up distant signs. When the mist gauge warns **Dip lights**, switch back to the warmer low beam to cut glare.
+
+| Ember Gorge · high beam | Frostline · low beam |
+| --- | --- |
+| ![High beams illuminate the canyon road and the first right turn](docs/rally-gorge.webp) | ![The Rampart V8 approaches a hard left on the snowy ridge in fog](docs/rally-frost.webp) |
+
+Two splits show your progress. Each rail strike adds **2 seconds** and scrubs speed. Running wide on the loose shoulder above 12 m/s adds **0.85 seconds per second**. The final time includes both penalties. Tour gives you nine seconds more than Rival and lighter fog. Redline cuts six seconds and brings the thickest fog. Finish within 12% of Gold for Silver or 27% for Bronze. Each stage, car and difficulty has its own personal best.
 
 ## Slipstream Relay
 
@@ -103,7 +125,7 @@ Press **G** or gamepad **X** during a trial to show or hide the ghost. You can a
 
 **Watch the beam.** Air One sweeps the road ahead, lights the opening and tracks the suspect at close range. After the first roadblock a second patrol car comes up in the mirror. When **Boxed in** appears, your backup has narrowed the suspect’s escape line and lowered its cruising speed. Only your own contacts count.
 
-Dispatch, Patrol and Air One share one radio channel. Their calls are captioned even when muted. Press **P** to adjust **Police radio** separately from the siren.
+Dispatch, Patrol and Air One share one radio channel. Their calls are captioned even when muted. Press **P** to adjust **Radio & co-driver** separately from the siren.
 
 The siren fades in as you close inside 150 m. The long wail changes to a quick yelp at close range. If the target gets behind you the mirror lights up amber. Ease off and follow the small arrow in the glass to line up again.
 
@@ -211,7 +233,7 @@ Three original stereo tracks play during a run. The combat grid gets a 148 BPM c
 
 A downed driver lets out a short arcade scream as their armour breaks into coloured fragments. Rivals you disable on the road glitch and re-form under the blast. The system’s reduced-motion setting keeps the physical fall and skips the breakup.
 
-Press **M** for master mute. Open **Controls** in the garage or pause with **P** to adjust **Music**, **Police siren**, **Police radio** and **Driver cries** independently. Slide any channel to zero to silence it. The game remembers your mix when browser storage is available.
+Press **M** for master mute. Open **Controls** in the garage or pause with **P** to adjust **Music**, **Police siren**, **Radio & co-driver** and **Driver cries** independently. Slide any channel to zero to silence it. The game remembers your mix when browser storage is available.
 
 ## Controls
 
@@ -220,6 +242,8 @@ Press **M** for master mute. Open **Controls** in the garage or pause with **P**
 | Pick route / car | Left and right / up and down | D-pad |
 | Change difficulty in garage | G | RB |
 | Start a race | Enter | A |
+| Start Blackout Rally | B | R3 |
+| Toggle low / high beam | Space | X |
 | Start Slipstream Relay | R | LT |
 | Spend earned relay boost | Hold Shift | Hold X |
 | Start Midnight Courier | N | B |
@@ -250,7 +274,7 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, convoy relays, night deliveries, solo trials, ghost replays, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
+Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, night stages, co-driver calls, convoy relays, night deliveries, solo trials, ghost replays, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
 
 Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 

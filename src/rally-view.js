@@ -1,0 +1,114 @@
+// Unlit roads. Reflective paint (material 19) returns light to the driver.
+// Road chunks and the moving beam volumes share the driving ribbon.
+(() => {
+  'use strict';
+  const {random,axes,tangent,slope,mesh,mul,centre}=Ruin;
+  const amber=0xffbb34,white=0xe6f6ff,red=0xff4728,black=0x0b1018,steel=0x475261;
+  function road(r,route,start,low,parts){
+    const {quad,finish,pt,pole,strip,terrain,pine,mesa,cactus}=parts;
+    const roll=random(r.seed+start*23),snow=route===2;
+    const ground=[0x864939,0x253e38,0xbad5e5][route];
+    const asphalt=[0x52434a,0x303840,0x485870][route];
+    for(let s=start;s<start+96;s+=4){
+      const end=s+4;
+      strip(s,end,-5.55,5.55,0,asphalt,4);
+      if(s%12===0)strip(s,s+3,-.064,.064,.023,0xf8da92,8);
+      for(const d of [-1,1]){
+        const shoulder=snow?0xbad3e8:route?0x514c40:0x936450;
+        strip(s,end,5.54*d,10.6*d,0,shoulder,7);
+        strip(s,end,5.23*d,5.34*d,.032,white,8);
+        for(const x of [1.68,3.65])strip(s,end,d*x,d*(x+.32),.012,[.116,0,0],6);
+        // Brushed steel barrier with paired reflective delineators.
+        strip(s,end,d*7.5,d*7.5,.39,steel,10,.73);
+        strip(s,end,d*7.37,d*7.63,.736,0x979fa9,10);
+        pole(d*7.52,s,.46,.16,.91,.18,steel);
+        pole(d*5.42,s,.047,.123,.07,.31,white,19);
+        if(s%12===0){
+          pole(d*7.32,s,.98,.24,1.17,.19,black);
+          pole(d*7.32,s,1.38,.254,.32,.22,d>0?red:white,19);
+          pole(d*7.32,s,1.05,.25,.092,.21,white,19);
+        }
+        const bank=(x,a)=>pt(d*x,a,terrain(d*x,a));
+        const widths=[10.6,13,19,28,46,85,190];
+        for(let j=1;j<widths.length;j++){
+          const a=widths[j-1],b=widths[j];
+          quad(bank(a,s),bank(a,end),bank(b,end),bank(b,s),ground,7);
+        }
+      }
+    }
+    for(const d of [-1,1]){
+      if(!route){
+        for(let i=0;i<6;i++){
+          const s=start+i*16;
+          mesa(centre(r,s)+d*(32+roll()*22),s,9+roll()*6,19+roll()*26);
+          cactus(d*(12+roll()*6),s+4,1+roll()*.48);
+        }
+      }else{
+        const trees=low?37:87;
+        for(let i=0;i<trees;i++){
+          const x=d*(13+roll()*38),s=start+roll()*96;
+          pine(x,s,7+roll()*13,low || Math.abs(x)>27);
+        }
+      }
+      // Stagger boulders along the cut. Frostline has pale snow caps.
+      for(let i=0;i<13;i++){
+        const s=start+i*7+roll()*4,x=d*(10.8+roll()*7),size=.7+roll()*1.95;
+        const y=terrain(x,s);
+        pole(x,s,y+size*.21,size*1.4,size*.69,size,route?0x434959:0x894534,5);
+        if(snow)pole(x,s,y+size*.58,size*1.39,.21,size,0xd8f4ff,7);
+      }
+    }
+    function sign(n,s,large){
+      if(s<start || s>=start+96)return;
+      const x=-n.side*7.98,y=large?2.59:1.95;
+      const w=large?3.04:2.08,h=large?2.23:1.62;
+      const colour=n.severity===3?0xff7337:amber;
+      pole(x,s,1.02,.18,2.22,.22,steel);
+      pole(x,s,y,w,h,.14,colour,19);
+      pole(x,s-.09,y,w-.19,h-.18,.055,black);
+      // An extra bar for each grade, plus the direction chevron.
+      const v=(a,b)=>pt(x+n.side*a,s-.132,y+b);
+      for(const k of [-1,1])for(const a of large?[-1.05,.08]:[-.63]){
+        quad(v(a,.31*h*k),v(a+.46,.31*h*k),v(a+1.06,0),v(a+.6,0),colour,19);
+      }
+      if(large)for(let i=0;i<n.severity;i++){
+        pole(x+(i-(n.severity-1)*.5)*.6,s-.1,y+h*.5+.2,.43,.19,.166,white,19);
+      }
+    }
+    for(const n of r.notes){
+      sign(n,n.s-102,true);
+      for(const at of [-36,-12,12,36])sign(n,n.s+at,false);
+    }
+    if(r.end>=start && r.end<start+96){
+      for(const d of [-1,1])pole(7.9*d,r.end,3,.46,6,.53,amber,19);
+      pole(0,r.end,5.8,16.3,1.45,.45,black);
+      for(let i=-12;i<12;i++){
+        const x=i*.63;
+        pole(x+.315,r.end-.25,5.8+(i%2?.317:-.317),.63,.63,.09,white,19);
+        const s=r.end+(i%2?0:-.63);
+        strip(s,s+.63,x,x+.63,.062,white,19);
+      }
+    }
+    return finish();
+  }
+  function pod(model,high){
+    const {box,tube,finish}=mesh(),h=Ruin.patrol.roof(model);
+    for(const d of [-1,1])box(d*.59,h+.036,-.09,.12,.24,.31,steel);
+    box(0,h+.174,-.09,1.69,.25,.32,black);
+    for(let i=0;i<6;i++){
+      const x=(i-2.5)*.258;
+      tube([x,h+.19,.04],[x,h+.19,.135],.105,high?white:amber,3,8);
+      box(x,h+.18,-.263,.171,.071,.03,high?0x85edff:amber,3);
+    }
+    return finish();
+  }
+  function beams(g,renderer,world,memo){
+    const p=g.cars[0],q=g.rally,r=g.r;
+    const yaw=Math.atan(tangent(r,p.s))+.7*Math.atan2(p.vx,Math.max(17,p.v));
+    const pitch=Math.atan(slope(r,p.s)*Math.cos(yaw));
+    const frame=axes(yaw,pitch);
+    const volume=memo('dipped',Ruin.courierView.beams);
+    renderer.draw(volume,world(p.x,p.s),frame.map((v,i)=>mul(v,i===2?(q.high?1.68:1):i===0?1.36:1)));
+  }
+  Ruin.rallyView={road,pod,beams};
+})();

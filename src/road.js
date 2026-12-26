@@ -11,7 +11,7 @@
         const a=i*Math.PI/135;
         const x=radius*Math.sin(a),z=radius*Math.cos(a);
         const h=radius*(.083+.046*Math.sin(a*14+j)+.036*Math.cos(a*27-6*j)+.042*rng()+.043*Math.sin(a*7+j*3));
-        const p=[x,route===1 && x>0?h*.15:h,z],q=[x,-80,z];
+        const p=[x,route===1 && caseIndex<8 && x>0?h*.15:h,z],q=[x,-80,z];
         if(last) {
           const tint=caseIndex>=5?0x151b3a:caseIndex===2?0x244753:caseIndex===4?0x2f455b:[0x844145,0x48677a,0x34315c][route];
           const col=mul(rgb(tint),1.12-.20*j);
@@ -35,7 +35,7 @@
   function road(r,route,index,low=false,caseIndex=-1) {
     const {tri,quad,box,tube,finish}=mesh();
     const start=index*96, rng=random(r.seed+index*7919), night=route===2, bay=route===1;
-    const forest=caseIndex===2,courier=caseIndex>=5;
+    const rally=caseIndex>=8,forest=caseIndex===2 || (rally && route!==0),courier=caseIndex>=5 && !rally;
     const terrain=(x,s)=>forest?verge(1,-Math.abs(x),s):verge(route,x,s);
     const pt=(x,s,h=0)=>[centre(r,s)+x,height(r,s)+h,s];
     const ground=night?0x4c415e:bay?0xa39c70:0xca8553;
@@ -119,6 +119,7 @@
       for(const a of [-.84,.018]) for(const k of [-1,1])
         quad(v(a,.595*k),v(a+.438,.595*k),v(a+1,0),v(a+.561,0),accent,3);
     }
+    if(rally)return Ruin.rallyView.road(r,route,start,low,{quad,finish,pt,pole,strip,terrain,pine,mesa,cactus});
     for(let a=start;a<start+96;a+=6) {
       const b=a+6;
       strip(a,b,-10.6,10.6,0,courier?0x252b40:night?0x27273c:0x414248,4);

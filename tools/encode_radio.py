@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 # All copy is original. The cast uses the stock CMU Flite US English voices.
-CAST = {'Dispatch': 'slt', 'Air One': 'rms', 'Patrol': 'awb'}
+CAST = {'Dispatch': 'slt', 'Air One': 'rms', 'Patrol': 'awb', 'Co-driver': 'slt'}
 LINES = {
     'roll': ('Dispatch', 'All units. Pursuit authorised.'),
     'go': ('Dispatch', 'Control to patrol. Move in.'),
@@ -32,6 +32,14 @@ LINES = {
     'stop': ('Patrol', 'Suspect stopped. Code four.'),
     'done': ('Dispatch', 'All units, stand down.'),
 }
+
+for severity in ('Easy', 'Medium', 'Hard'):
+    for direction in ('left', 'right'):
+        for fog in (False, True):
+            key = ('fog' if fog else 'turn') + severity + direction.title()
+            caption = ('Fog. ' if fog else '') + severity + ' ' + direction + '.'
+            LINES[key] = ('Co-driver', caption)
+LINES['homeStraight'] = ('Co-driver', 'Straight to the finish.')
 
 RATE, HOP, ORDER = 8000, 120, 10
 
