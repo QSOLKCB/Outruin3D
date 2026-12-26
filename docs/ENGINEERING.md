@@ -68,6 +68,26 @@ Run `bun tests/balance.js` for all 81 starts or `bun tests/balance.js 1` for Riv
 
 The held-input run won all nine races on [the merged PR #3 build](https://github.com/QSOLKCB/Outruin3D/tree/a019637e80c7efda5bd2cf5d62eb932a7ab6add0). For that baseline, run each route and car with `step(g,{gas:true,fire:true,rocket:true,boost:true})` from countdown to finish. These deterministic comparisons can reveal a dominant strategy. How quickly a person can learn a route needs playtesting.
 
+## Flag Run
+
+[The time trial](../src/flag-run.js) keeps one physical car and steps the same steering rack, tyre loads, grip limit and suspension as the combat race. Each route has its own course seed, gate count and finish distance. The first pair is centred. The following openings narrow toward the finish. Wall and tyre positions come from the same layout as the steering guide. A raised chase view helps keep the nearest obstacle visible above the spoiler.
+
+### Gate timing and impacts
+
+The collision footprint is a 2.30 × 4.80 m rectangle aligned with the road coordinates for all three chassis. Each tick intersects the centre’s swept path with the obstacle’s longitudinal span expanded by half the car length. The two interpolated lateral positions bound the part of the path inside that span. A flag pair remembers any overlap until the rear clears it. That instant sets the gate split and commits one result. A miss adds two seconds. The finish uses the interpolated crossing of the car centre, consistent with the combat race.
+
+A wall or tyre stack reacts once. Lateral overlap sets the speed lost, from 12% at a scrape up to 50% for a wall or 39% for tyres. The car receives a lateral impulse away from the impact. Struck obstacles tumble aside, or disappear immediately under reduced motion. The tumble is cosmetic. The physics model does not simulate loose tyres, deformation or a second impact with the debris.
+
+### Best runs and rendering
+
+Each `outruin3d.flags.v1.<route>.<car>` entry holds driving time, misses, adjusted gate splits and a trace. Only a strictly lower adjusted finish replaces it. The garage difficulty never changes a trial. Storage failures fall back to the current session. The loader checks the revision, course, chassis, timing order, position bounds and finish. Local records are player-owned and provide no anti-cheat guarantees.
+
+The trace begins at the start line and records elapsed seconds and centimetre positions at 20 Hz, plus the exact finish time. At 4,096 samples it keeps alternate points and doubles the interval. Playback interpolates around the simulation clock, including stops. A penalty affects the comparison at a gate and leaves the replay clock untouched. The ghost stays outside the physical car list. It hides when the two centres are within 1.45 m, behind the camera or beyond 142 m ahead.
+
+[The course renderer](../src/flag-view.js) applies GameTricks Labs 01, 14 and 15 to distance-based detail, layered contact shading and road furniture. Pennants reuse eight folded shapes, with a fixed pose at distance or under reduced motion. The ghost uses one simplified shell with wheels. WebGL first draws depth with colour writes disabled so the translucent pass shades only visible surfaces. The software renderer uses alternating pixels for transparency. The flag posts, obstacles and finish share road coordinates on both paths.
+
+[The tests](../tests/flag-run.test.js) check front and rear clips, damage scaling, repeatability, trace bounds, malformed records, placement and split timing. The [analogue test driver](../tests/flag-driver.js) samples the line at 20 Hz. It cleared all 55 pairs across the three venues with each of the three cars, for 165 clean crossings and zero impacts. It reads the exact opening position. The result establishes reachability with that input sequence.
+
 ## Pursuit
 
 [The patrol simulation](../src/pursuit.js) adapts the case files and timed catch/contact loop from [VANILLAJS Pursuit Lab](https://github.com/QSOLKCB/VANILLAJS/tree/b0aac97725e16e6797a2ff85a87ab716f3684cbd/demos/pursuit-lab). The upstream case identities, starting gaps, contact quotas, base speeds, seeded traffic idea, pass multiplier and turbo budget carry over. The source notices and changes are recorded in [NOTICE](../NOTICE).
@@ -173,4 +193,4 @@ A separate WebGL walkthrough played a full Rival shift with the Jackal GT using 
 - [Circuit Overdrive at d30154e](https://github.com/QSOLKCB/Circuit-Overdrive/tree/d30154efc285318a9ffa781d7dbc0e33df83d21e) informed the six-car start, touring steering response, speed-sensitive chase cameras and sprint format.
 - [PhaseOne at 086cd79](https://github.com/QSOLKCB/PhaseOne/tree/086cd79fdd8edb4e53c0e4ebda68ce5695a30b4d) informed committed attack warnings and mouse capture.
 - [BlackSector at 4914276](https://github.com/QSOLKCB/BlackSector/tree/4914276742188da1e317b0b99a84ef904a3e0461) informed the role-based encounters, supply collection and extraction loop.
-- The three courses, vehicles and sound effects are original to this project. Screenshots were captured from the running game.
+- The routes, time trials, vehicles and sound effects are original to this project. Screenshots were captured from the running game.

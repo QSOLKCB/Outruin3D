@@ -2,11 +2,35 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
 This is an original single-player arcade combat racer from QSOL-IMC. It brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together in a new 3D game built with experiments from [GameTricks](https://github.com/QSOLKCB/GameTricks).
+
+## Flag Run
+
+Choose a route and car in the garage, then **press T, select Flag Run or press Y on a standard gamepad**. It’s just you, the clock and pairs of flags. Start with Breaker Bay for the widest openings. Difficulty settings belong to combat racing and Pursuit. Each solo course has a fixed layout.
+
+![A Mako XR chasing its translucent personal best through the first flags on the bridge](docs/flag-run.webp)
+
+| Garage route | Solo course | Length | Flag pairs |
+| --- | --- | ---: | ---: |
+| Breaker Bay | Seabird Sprint | 2.16 km | 15 |
+| Cinder Pass | Mesa Slalom | 2.40 km | 18 |
+| Neon Divide | Night Circuit | 2.64 km | 22 |
+
+**Steer the whole car through the flags.** The white pointer on the top bar represents your car. Fit it inside the opening, clear of the striped sections. Read the next direction before you leave the pair. Turning too soon can catch a post with your rear bumper. Each miss adds **two seconds**.
+
+**Lift or brake before a tight change of direction.** Clipping a stack of tyres costs less speed than hitting a wall square on. You can drive away from every hit. The speed loss costs driving time without a second penalty on the clock. There are no weapons, nitro, pickups, other drivers or raid stops.
+
+| Mesa Slalom | Night Circuit |
+| --- | --- |
+| ![The Jackal lines up between tyre stacks at Cinder Pass](docs/flag-tyres.webp) | ![The Rampart takes the inside line past a striped wall on Neon Divide](docs/flag-wall.webp) |
+
+**Beat your ghost.** The finish board adds penalties to your driving time. Your lowest adjusted time for that course and car saves a translucent cyan replay. Select **Run again** to chase it. It follows the original driving time, so a ghost can cross first and still lose on penalties. Gate splits compare adjusted times. A negative split means you’re ahead.
+
+Press **G** or gamepad **X** during a trial to show or hide the ghost. You can also use the checkbox in the pause menu. The ghost has no collision and disappears when you overlap. If browser storage is unavailable, your new records last until you reload the page.
 
 ## Pursuit
 
@@ -158,6 +182,8 @@ Press **M** for master mute. Open **Controls** in the garage or pause with **P**
 | Pick route / car | Left and right / up and down | D-pad |
 | Change difficulty in garage | G | RB |
 | Start a race | Enter | A |
+| Start Flag Run | T | Y |
+| Show / hide ghost during Flag Run | G | X |
 | Start Pursuit | V | X |
 | Pursuit turbo | Tap Shift | Tap X |
 | Accelerate / brake | W and S or ↑ and ↓ | RT / LT |
@@ -183,7 +209,7 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
+Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, solo trials, ghost replays, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
 
 Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 

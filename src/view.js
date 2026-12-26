@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {mesh,body,wheel,contact,axes,add,mul,sub,road,horizon,routes,centre,height,slope,
+  const {mesh,body,wheel,contact,axes,add,mul,sub,road,horizon,centre,height,slope,
     tangent,clamp,mix,target,random}=Ruin;
   function supply(type) {
     const {box,quad,finish}=mesh();
@@ -127,7 +127,7 @@
       const point=(a,b,d)=>add(at,add(mul(basis[0],a),add(mul(basis[1],b),mul(basis[2],d))));
       renderer.draw(memo('contact',contact),world(x,s,.046),axes(yaw,grade));
       const lod=!near || (renderer.low && c.id!==0);
-      const trim=c.patrol?'patrol':c.suspect?'suspect':'race';
+      const trim=c.patrol?'patrol':c.suspect?'suspect':c.solo?'solo':'race';
       const wear=patrol?Ruin.patrol.damageStage(c,patrol):0;
       let geo=shell(c,lod,trim,wear);
       if(c.disabledByPlayer&&c.down>1&&!reduced.matches){
@@ -226,7 +226,7 @@
     function scenery(pass,environment,eye,first,last){
       pass.draw(memo('sky'+stage+'/'+environment,()=>horizon(stage,environment)),[eye[0],-5,eye[2]]);
       for(let i=last;i>=first;i--){
-        const key=stage+'/'+i;
+        const key=stage+'/'+i+'/'+r.km;
         if(!chunks.has(key))chunks.set(key,{stage,i,environment,data:road(r,stage,i,renderer.low,environment)});
         pass.draw(chunks.get(key).data);
       }
@@ -383,7 +383,7 @@
       ctx.clearRect(0,0,w,h);
       if(g.raid){depot(g.raid,w,h);return;}
       const aspect=w/h,vertical=aspect<.93;
-      stage=g.route;r=routes[stage];player=g.cars[0];menu=mode==='menu';
+      stage=g.route;r=g.r;player=g.cars[0];menu=mode==='menu';
       const q=g.pursuit,environment=q?.index??-1;
       patrol=q;
       red=reduced.matches?.5:.5+.48*Math.sin(time*11);
@@ -418,11 +418,12 @@
         a.yaw=follow(a.yaw,mix(yaw,preview,.45)+travel*.46,10);
         a.bank=follow(a.bank,player.steer*player.v*.00041,5);
         const distance=7.05+a.high*3.5+a.speed*.009+a.pack*.35;
-        const raise=2.88+a.high*1.88+a.pack*.22+a.lift*1.16;
+        // Leave sight of the nearest obstacle above the spoiler in solo runs.
+        const raise=(g.trial?3.54:2.88)+a.high*1.88+a.pack*.22+a.lift*1.16;
         const eye=add(world(x,s,raise),[-distance*Math.sin(a.yaw),0,-distance*Math.cos(a.yaw)]);
         eye[1]-=distance*Math.cos(a.yaw)*slope(r,s);
         const shake=g.damage*Math.sin(time*96)*.039;
-        const pitch=(q?-.089:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
+        const pitch=(q?-.089:g.trial?-.18:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
         cam={eye,basis:axes(a.yaw+travel*.029,pitch,a.bank+shake),
           f:((q?1.59:1.69)-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
       }
@@ -435,6 +436,7 @@
       scenery(renderer,environment,cam.eye,section-1,section+(renderer.low?2:5));
       if(menu) car({...player,x,s},time,true);
       else {
+        if(g.trial)Ruin.flagView.drawCourse(g,renderer,world,memo,reduced.matches);
         for(const gate of g.gates) {
           if(gate.s<s-4 || gate.s>s+240)continue;
           renderer.draw(memo('gate/'+gate.x+'/'+gate.half,()=>Ruin.gateMesh(gate)),world(0,gate.s));
@@ -450,6 +452,7 @@
           if(c.s<s-3 || c.s>s+215 || (c.id && c.place))continue;
           car(c,time,c.s-s<35);
         }
+        if(g.trial)Ruin.flagView.drawGhost(g,renderer,world,memo);
         for(const b of g.shots){
           // A rear attack is outside the chase camera until just before impact.
           const closing=b.v-player.v;

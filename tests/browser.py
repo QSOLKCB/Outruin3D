@@ -43,7 +43,7 @@ def check(browser, software):
     frame()
     assert page.locator('#course').inner_text().lower() == 'cinder pass'
     assert page.evaluate("!!document.querySelector('#world').getContext('2d')") == software
-    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#ride','#help','#course','#vehicle'].every(s=>{
+    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#flagStart','#ride','#help','#course','#vehicle'].every(s=>{
        const r=document.querySelector(s).getBoundingClientRect();
        return r.x>=0 && r.right<=innerWidth && r.y>=0 && r.bottom<=innerHeight;
     })""")
@@ -124,6 +124,50 @@ def check(browser, software):
     click('#quit')
     assert page.locator('#home').is_visible()
     assert page.locator('#rear').is_hidden()
+    # The solo run owns its clock and records, even with the master muted.
+    if software:
+        page.locator('#flagStart').tap()
+    else:
+        page.keyboard.press('t')
+    frame()
+    assert page.locator('#flagHud').is_visible()
+    assert page.locator('#weapons').is_hidden()
+    assert page.locator('#gateGuide').is_hidden()
+    assert page.locator('#stop').is_hidden()
+    assert page.locator('#patrolHud').is_hidden()
+    if software:
+        assert page.locator('#touch button:visible').count() == 3
+    page.keyboard.press('q')
+    page.keyboard.down('w')
+    frame(22)
+    assert page.locator('#raidHud').is_hidden()
+    frozen = page.locator('#trialTime').text_content()
+    assert frozen != '0:00.00'
+    click('#pauseGame')
+    frame(3)
+    assert page.locator('#trialTime').text_content() == frozen
+    assert page.locator('#showTrace').is_checked()
+    click('#showTrace')
+    assert page.evaluate("localStorage.getItem('outruin3d.ghost')") == 'off'
+    click('#retry')
+    assert page.locator('#trialTime').text_content() == '0:00.00'
+    page.keyboard.up('w')
+    page.keyboard.press('g')
+    assert page.evaluate("localStorage.getItem('outruin3d.ghost')") == 'on'
+    if software:
+        # Touch auto-throttle completes a deliberately imperfect first run.
+        frame(320)
+        assert page.locator('#heading').text_content() == 'Personal best'
+        assert 'Adjusted time' in page.locator('#results').text_content()
+        saved = page.evaluate("JSON.parse(localStorage.getItem('outruin3d.flags.v1.0.0'))")
+        assert saved['misses'] > 0 and len(saved['trace']) > 100
+        click('#action')
+        assert page.locator('#traceStatus').text_content() == 'PB ghost'
+        assert page.locator('#trialTime').text_content() == '0:00.00'
+    click('#pauseGame')
+    click('#quit')
+    assert page.locator('#home').is_visible()
+    assert page.locator('#flagHud').is_hidden()
     # A raid via visible controls. No level skips, state edits or shortcuts.
     click('#raidStart')
     assert page.locator('#raidHud').is_visible()
