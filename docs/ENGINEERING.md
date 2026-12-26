@@ -148,6 +148,42 @@ The trace begins at the start line and records elapsed seconds and centimetre po
 
 [The tests](../tests/flag-run.test.js) check front and rear clips, damage scaling, repeatability, trace bounds, malformed records, placement and split timing. The [analogue test driver](../tests/flag-driver.js) samples the line at 20 Hz. It cleared all 55 pairs across the three venues with each of the three cars, for 165 clean crossings and zero impacts. It reads the exact opening position. The result establishes reachability with that input sequence.
 
+## Last Car Running
+
+The [elimination race](../src/last-car.js) starts six unarmed cars eight metres apart at 35 m/s. The countdown holds them on the rolling grid. They share the 120 Hz [motion integrator](../src/race.js), GameTricks Labs 16 and 20 combined grip and load transfer, and the Lab 04 suspension response. The mode bypasses the combat driver, weapons, damage, supply stops and slalom gates.
+
+### Closing the line
+
+The route length divided by five sets the interval. All drivers choose inputs from the same pre-tick positions. After movement, contact resolution limits the trailing bumper’s advance without pushing the leading car forward. Flank contact separates the cars sideways. For each crossed timing line, interpolate its timestamp within the tick from the fraction `(line − oldDistance) / (newDistance − oldDistance)`.
+
+Each line records each car once, including any early arrivals while the previous line remains open. With N active drivers, N−1 crossings close the line. Order crossings by the interpolated time, breaking exact ties by lower starting ID. Remove the driver outside those slots, even when the driver has stopped. Elimination ends that car’s influence on passing decisions, collisions, drafting and both views. The first of the last two drivers across the final line wins. The results margin measures how far the other car was from the line at the deciding instant.
+
+Before qualification, a last-place player sees the deficit to the next driver. A player ahead of last sees the distance back to the trailing driver. The speed comparison is the player’s forward speed minus that rival’s speed. After crossing, the panel shows the player’s split until the cut closes. A later pass cannot revoke that split.
+
+### Racing and rendering
+
+Rival speeds are based on the selected chassis’s top speed. Each rival draws a seeded lane, pace offset and boost plan for each sector before the start. Rivals steer around nearby traffic and lose pace in bends. More than 18 m behind the leader, a rival can gain up to 4.2 m/s of extra target speed. The correction never edits distance. Tour, Rival and Redline change pace and burst length. A retry uses the same plans.
+
+A driver accelerating 5 to 40 m behind another car with less than 2.55 m of lateral offset earns 17% of a tank per second. Otherwise passive recovery is 1.3% per second. Starting a burst requires 10% and consumes 42% per second. Braking releases it. The first four successful crossings add 35%, 28% or 25% according to class.
+
+The [gantries](../src/last-car-view.js) use the same distances as the timing code. Their seven-segment boards, approach markers, lighting strips and baked shadows are part of the streamed 96 m chunks. [The mirror](../src/view.js) shares Pursuit’s reflected camera and uses simplified weaponless meshes with contact shading within 150 m, adapting GameTricks Labs 01, 14, 15 and 23. The software renderer has its own small mirror depth buffer.
+
+Winning centiseconds are stored under `outruin3d.last.v1.<route>.<car>.<class>`. Only a strictly faster win replaces a record. Browser storage failures leave a session best available.
+
+### Verification
+
+[The tests](../tests/last-car.test.js) check sub-tick ordering, 1,000 seeded final duels, exact ties, a stopped player, split locking, pack removal, contact, nitro, course markings and repeat runs. An [analogue driver](../tests/last-car-driver.js) samples at 20 Hz. Across three lane and boost strategies, each of the 27 selections produced a win.
+
+The following Rival runs used simulated controller inputs in Chromium with WebGL. The clock advanced in 50 ms steps with intermediate draws skipped between captures. Each winning time appeared again after a garage reload.
+
+| Route | Car | Eliminated in order | Winning time | Margin |
+| --- | --- | --- | ---: | ---: |
+| Cinder Pass | Jackal GT | Volt, Rook, Dusk, Fuse, Razor | 1:10.78 | 22.5 m |
+| Breaker Bay | Mako XR | Volt, Rook, Dusk, Razor, Fuse | 1:16.63 | 54.4 m |
+| Neon Divide | Rampart V8 | Rook, Volt, Fuse, Dusk, Razor | 1:42.85 | 40.3 m |
+
+These runs establish reachability and repeatability. Physical controller feel and human difficulty still need playtesting.
+
 ## Switchback Drift
 
 The [drift simulation](../src/drift.js) and Blackout Rally share a road builder that smoothly changes the slope of the centre line between straights. The same bend records place the start line, outer chevrons, release bars and exit strip in [96 m scenery chunks](../src/drift-view.js). The first bend starts at 216 m. Each scoring zone spans 120, 132 or 144 m followed by a 48 m exit. Gaps between the exit and following bend range from 66 to 102 m.

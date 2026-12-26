@@ -378,7 +378,7 @@ globalThis.Ruin = (() => {
     }
     return ay*scale; // Delivered lateral acceleration, used by fragile cargo.
   }
-  const combat=g=>!(g.pursuit || g.trial || g.courier || g.relay || g.rally || g.drift);
+  const combat=g=>!(g.pursuit || g.trial || g.courier || g.relay || g.rally || g.drift || g.lastCar);
   function step(g,input={},dt=STEP) {
     if(g.done || g.raid) return;
     if(combat(g) && Number.isInteger(input.ordnance) && weapons[input.ordnance])g.cars[0].slot=input.ordnance;
@@ -388,6 +388,7 @@ globalThis.Ruin = (() => {
     if(g.clock<0) return;
     g.damage=Math.max(0,g.damage-dt);
     g.noticeTime=Math.max(0,g.noticeTime-dt);
+    if(g.lastCar)return Ruin.lastCar.step(g,input,dt);
     if(g.drift)return Ruin.drift.step(g,input,dt);
     if(g.rally)return Ruin.rally.step(g,input,dt);
     if(g.relay)return Ruin.relay.step(g,input,dt);

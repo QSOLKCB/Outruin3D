@@ -48,7 +48,7 @@
   }
   function view(canvas,fx) {
     const renderer=Ruin.renderer(canvas) || Ruin.software(canvas);
-    const rear=document.getElementById('rear');
+    const rear=document.getElementById('rear'),packMirror=document.getElementById('packMirror');
     // Share the WebGL mesh buffers. The CPU path keeps a small second z-buffer.
     const mirror=renderer.low?Ruin.software(canvas):renderer;
     const ctx=fx.getContext('2d'),roll=random(61);
@@ -314,9 +314,9 @@
     }
 
     function rearView(g,time,section,lighting){
-      const [p,t]=g.cars,q=g.pursuit,gap=t?p.s-t.s:0;
-      rear.classList.toggle('behind',gap>0);
-      const box=rear.getBoundingClientRect();
+      const p=g.cars[0],q=g.pursuit;
+      if(q)rear.classList.toggle('behind',p.s>g.cars[1]?.s);
+      const box=(q?rear:packMirror).getBoundingClientRect();
       if(!box.width||!box.height)return;
       const px=canvas.width/w,py=canvas.height/h;
       const rect={x:Math.round(box.x*px),y:Math.round(box.y*py),
@@ -327,19 +327,24 @@
       basis[0]=mul(basis[0],-1);
       const lens={eye,basis,f:3.18,aspect:rect.w/rect.h};
       mirror.begin(lens,stage,time,false,undefined,[...world(p.x,p.s),0],lighting,rect);
-      scenery(mirror,q.index,eye,section-2,section);
-      traffic(q,p.s,true);
-      support(g,true);
+      scenery(mirror,q?.index??-1,eye,section-2,section);
+      if(q){
+        traffic(q,p.s,true);
+        support(g,true);
+      }
       ctx.clearRect(box.x,box.y,box.width,box.height);
-      if(gap>0&&gap<150){
+      for(const t of g.cars){
+        const gap=p.s-t.s;
+        if(gap<=0 || gap>=150)continue;
         const yaw=Math.atan(tangent(r,t.s)),frame=axes(yaw,Math.atan(slope(r,t.s)*Math.cos(yaw)));
         const at=world(t.x,t.s,.025);
         mirror.draw(memo('contact',contact),world(t.x,t.s,.046),frame);
-        mirror.draw(shell(t,true,'suspect',Ruin.patrol.damageStage(t,q)),at,frame);
+        mirror.draw(q?shell(t,true,'suspect',Ruin.patrol.damageStage(t,q)):shell(t,true,'solo',0),at,frame);
         for(const d of [-1,1])for(const z of [-1,1]){
           const pos=add(at,add(mul(frame[0],d*1.014),add(mul(frame[1],.428),mul(frame[2],1.46*z))));
           mirror.draw(memo('wheeltrue',()=>wheel(true)),pos,axes(yaw+(d<0?Math.PI:0)));
         }
+        if(!q)continue;
         const delta=sub(at,eye),dot=v=>v.reduce((sum,n,i)=>sum+n*delta[i],0);
         const x=box.x+clamp(.5+dot(basis[0])*lens.f/(2*lens.aspect*Math.max(.1,dot(basis[2]))),.05,.95)*box.width;
         ctx.fillStyle='#ffbe23';ctx.strokeStyle='#27140c';ctx.lineWidth=1;
@@ -404,9 +409,9 @@
       const q=g.pursuit,environment=rally?8+stage:courier?5+stage:q?.index??-1;
       patrol=q;
       red=reduced.matches?.5:.5+.48*Math.sin(time*11);
-      const gun=q||g.relay?null:target(g);
-      focus=q||g.relay?null:player.slot===0?target(g,player,true):gun;
-      if(player.slot===3 && player.coils)focus=Ruin.coilTarget(g,player) || gun;
+      const gun=Ruin.combat(g)?target(g):null;
+      focus=!Ruin.combat(g)?null:player.slot===0?target(g,player,true):gun;
+      if(Ruin.combat(g) && player.slot===3 && player.coils)focus=Ruin.coilTarget(g,player) || gun;
       inSight=focus===gun && !(player.slot===3 && player.coils && Ruin.inBeam(player,focus));
       const s=menu?160:player.s,x=menu?1.5:player.x;
       const yaw=Math.atan(tangent(r,s));
@@ -437,11 +442,11 @@
         a.bank=follow(a.bank,player.steer*player.v*.00041,5);
         const distance=7.05+a.high*3.5+a.speed*.009+a.pack*.35;
         // Leave sight of the nearest obstacle above the spoiler in solo runs.
-        const raise=(g.casework?.stage===0?3.46:drift?3.38:rally?3.48:courier?3.94:g.relay?3.67:g.trial?3.54:2.88)+a.high*1.88+a.pack*.22+a.lift*1.16;
+        const raise=(g.casework?.stage===0?3.46:drift?3.38:rally?3.48:courier?3.94:g.lastCar?3.29:g.relay?3.67:g.trial?3.54:2.88)+a.high*1.88+a.pack*.22+a.lift*1.16;
         const eye=add(world(x,s,raise),[-distance*Math.sin(a.yaw),0,-distance*Math.cos(a.yaw)]);
         eye[1]-=distance*Math.cos(a.yaw)*slope(r,s);
         const shake=drift && reduced.matches?0:g.damage*Math.sin(time*96)*.039;
-        const pitch=(g.casework?.stage===0?-.15:q?-.089:drift?-.159:rally?-.16:courier?-.205:g.relay?-.18:g.trial?-.18:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
+        const pitch=(g.casework?.stage===0?-.15:q?-.089:drift?-.159:rally?-.16:courier?-.205:g.lastCar?-.151:g.relay?-.18:g.trial?-.18:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
         cam={eye,basis:axes(a.yaw+travel*.029,pitch,a.bank+shake),
           f:((q?1.59:1.69)-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
       }
@@ -474,6 +479,7 @@
           if(c.s<s-3 || c.s>s+215 || (c.id && c.place))continue;
           car(c,time,c.s-s<35);
         }
+        if(g.lastCar)Ruin.lastView.draw(g,world,project,halo,ctx);
         if(drift)Ruin.driftView.draw(g,renderer,world,memo,project,halo,ctx,reduced.matches);
         if(rally)Ruin.rallyView.beams(g,renderer,world,memo);
         if(g.relay)Ruin.relayView.draw(g,renderer,world,memo,(v,...args)=>halo(project(v),...args),reduced.matches);
@@ -529,7 +535,7 @@
         }
       }
       renderer.end?.();
-      if(q&&!menu&&rear)rearView(g,time,section,lighting);
+      if(!menu && (q && rear || g.lastCar && packMirror))rearView(g,time,section,lighting);
     }
     return {draw,effect,clear:()=>{particles.length=0;pyro.clear();},low:!!renderer.low};
   }

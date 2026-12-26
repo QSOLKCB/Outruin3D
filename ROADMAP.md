@@ -2,7 +2,16 @@
 
 [Play the current release](https://qsolkcb.github.io/Outruin3D/) · [Player guide](README.md) · [Engineering notes](docs/ENGINEERING.md)
 
-The garage offers six-car combat racing, on-foot supply raids, five weaponless Pursuit cases, a 15-stage police career, three solo time trials, nine night deliveries, three convoy relays, three night rally stages and three drift courses. Each mode works offline.
+The garage offers six-car combat and elimination races, on-foot supply raids, five weaponless Pursuit cases, a 15-stage police career, three solo time trials, nine night deliveries, three convoy relays, three night rally stages and three drift courses. Each mode works offline.
+
+## Implemented · Last Car Running
+
+[Last Car Running](README.md#last-car-running) opens with **L**. Six unarmed cars compete across five elimination lines on Cinder Pass, Breaker Bay or Neon Divide.
+
+- Each line closes when every driver except one has crossed. Five drivers survive the first cut. The final pair race for the win.
+- The distance-to-safety indicator identifies the driver to pass, then shows the cushion over last place. Use the rear-view mirror to judge an approaching rival.
+- Draft for nitro, find a passing lane and time the burst. Each class changes the rivals’ pace, burst duration and checkpoint refill.
+- [Timing and verification](docs/ENGINEERING.md#last-car-running) cover close finishes, the 27 car, route and class combinations, and separate winning times.
 
 ## Implemented · Switchback Drift
 
@@ -60,10 +69,8 @@ The garage offers six-car combat racing, on-foot supply raids, five weaponless P
 
 The arcade reference is the flag threading and obstacle avoidance in *Buggy Boy* on the C64. [Gameplay reference](https://www.youtube.com/watch?v=ha7-1aBF9I0) · [Lemon64 entry](https://www.lemon64.com/game/buggy-boy). The courses, visuals and timing rules are original to Outruin.
 
-## Future ideas for the garage
+## Next playtests
 
-| Proposal | Driving challenge | First experiment |
-| --- | --- | --- |
-| **Last Car Running** | Survive a shrinking pack as the last driver at each checkpoint drops out. | Try a weaponless six-car heat with five elimination lines and a visible distance to safety. |
+Test the five cuts on a physical gamepad and in touch landscape. Compare how often new players survive the first line and whether they can read the gap while drafting. Check that a late boost can still change the outcome in the final duel.
 
 Keep records separate by mode. Prototype the driving challenge on one route before committing to a full campaign.

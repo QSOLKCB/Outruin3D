@@ -43,7 +43,7 @@ def check(browser, software):
     frame()
     assert page.locator('#course').inner_text().lower() == 'cinder pass'
     assert page.evaluate("!!document.querySelector('#world').getContext('2d')") == software
-    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#careerStart','#flagStart','#courierStart','#relayStart','#rallyStart','#driftStart','#ride','#help','#course','#vehicle'].every(s=>{
+    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#careerStart','#flagStart','#courierStart','#relayStart','#rallyStart','#driftStart','#lastStart','#ride','#help','#course','#vehicle'].every(s=>{
        const r=document.querySelector(s).getBoundingClientRect();
        return r.x>=0 && r.right<=innerWidth && r.y>=0 && r.bottom<=innerHeight;
     })""")
@@ -332,6 +332,77 @@ def check(browser, software):
     assert page.locator('#serviceTotal').text_content().startswith('0 / 5')
     click('#leaveBook')
     assert page.locator('#home').is_visible()
+    # Last Car Running has a separate mirror, threat indicator and records.
+    if software:
+        page.locator('#lastStart').tap()
+    else:
+        page.keyboard.press('l')
+    frame()
+    assert page.locator('#lastHud').is_visible()
+    assert page.locator('#packMirror').is_visible()
+    for selector in ['#weapons', '#hint', '#stop', '#gateGuide', '#patrolHud', '#driftHud']:
+        assert page.locator(selector).is_hidden()
+    if software:
+        assert page.locator('#touch button:visible').count() == 4
+    assert page.locator('#cutRank').text_content() == '6'
+    assert page.locator('#safetyGap').text_content() == '8.0 m'
+    assert page.locator('#safetyCue').text_content() == 'Pass VOLT'
+    page.keyboard.press('q')
+    page.keyboard.down('w')
+    page.keyboard.down('Shift')
+    frame(20)
+    page.keyboard.up('Shift')
+    page.keyboard.up('w')
+    assert page.locator('#raidHud').is_hidden()
+    assert page.locator('#boostValue').text_content() != '50%'
+    click('#pauseGame')
+    frozen = page.locator('#cutRange').text_content()
+    frame(3)
+    assert page.locator('#cutRange').text_content() == frozen
+    click('#retry')
+    assert page.locator('#cutRange').text_content() == '960 m'
+
+    def fast_forward(n):
+        # Keep physics and inputs at normal cadence, skipping the intermediate draws.
+        page.evaluate("""n=>{
+          const road=document.querySelector('#world');
+          road.style.display='none';advance(n);road.style.display='';advance(1);
+        }""", n)
+        assert not errors, errors
+
+    page.keyboard.down('s')
+    fast_forward(130)
+    page.keyboard.up('s')
+    assert page.locator('#heading').text_content() == 'Eliminated'
+    assert 'Place 6 / 6' in page.locator('#results').text_content()
+    assert page.evaluate("localStorage.getItem('outruin3d.last.v1.0.0.1')") is None
+    click('#action')
+    assert page.locator('#lastHud').is_visible()
+    click('#pauseGame')
+    click('#quit')
+    assert page.locator('#packMirror').is_hidden()
+
+    # Win on Tour. Switching cars and class must select independent records.
+    click('#level')
+    click('#level')
+    click('#lastStart')
+    page.keyboard.down('w')
+    page.keyboard.down('Shift')
+    fast_forward(110)
+    assert page.locator('#cutField').text_content() == ' / 5'
+    assert page.locator('#gapLabel').text_content() == 'Cushion'
+    fast_forward(320)
+    page.keyboard.up('Shift')
+    page.keyboard.up('w')
+    assert page.locator('#heading').text_content() == 'Last car running'
+    assert 'Personal best' in page.locator('#results').text_content()
+    click('#quit')
+    assert ':' in page.locator('#lastBest').text_content()
+    click('[data-car="1"]')
+    assert '5 cuts' in page.locator('#lastBest').text_content()
+    click('[data-car="-1"]')
+    click('#level')
+    assert '5 cuts' in page.locator('#lastBest').text_content()
     # Drift through the first marked bend with ordinary controls.
     if software:
         page.locator('#driftStart').tap()
@@ -577,6 +648,15 @@ def check(browser, software):
             page.evaluate('keys=>window.pressed=keys', list(down))
             frame()
 
+        buttons(8)
+        assert page.locator('#lastHud').is_visible()
+        buttons()
+        buttons(7,2)
+        frame(18)
+        assert page.locator('#boostName').text_content() == 'Boosting'
+        buttons()
+        click('#pauseGame')
+        click('#quit')
         buttons(10)
         assert page.locator('#casebook').is_visible()
         buttons(13)
