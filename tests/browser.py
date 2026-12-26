@@ -29,8 +29,12 @@ def check(browser, software):
     page.add_init_script(clock)
     page.goto(url)
     def frame(n=1):
-        page.evaluate('n=>advance(n)', n)
-        assert not errors, errors
+        # Bound the queue of full-screen draws on synchronous software WebGL.
+        while n > 0:
+            batch = min(n, 4 if not software else 20)
+            page.evaluate('n=>advance(n)', batch)
+            assert not errors, errors
+            n -= batch
 
     def click(selector):
         page.locator(selector).dispatch_event('click')
@@ -43,6 +47,13 @@ def check(browser, software):
        const r=document.querySelector(s).getBoundingClientRect();
        return r.x>=0 && r.right<=innerWidth && r.y>=0 && r.bottom<=innerHeight;
     })""")
+    assert page.locator('#levelName').inner_text().lower() == 'rival'
+    page.keyboard.press('g')
+    frame()
+    assert page.locator('#levelName').inner_text().lower() == 'redline'
+    click('#level')
+    assert page.locator('#levelName').inner_text().lower() == 'tour'
+    click('#level')
     click('#help')
     assert page.locator('#instructions').is_visible()
     page.keyboard.press('Escape')
@@ -140,10 +151,25 @@ def check(browser, software):
     click('#pauseGame')
     click('#quit')
     if not software:
-        page.set_viewport_size({'width': 1280, 'height': 720})
+        page.set_viewport_size({'width': 960, 'height': 540})
     click('#start')
     assert page.locator('#rank').inner_text() == '6'
     assert page.locator('#count').inner_text() == '3'
+    if software:
+        buttons = page.locator('#touch button')
+        assert buttons.count() == 7
+        for button in buttons.all():
+            bounds = button.bounding_box()
+            assert bounds['x'] >= 0 and bounds['x']+bounds['width'] <= 390
+        page.locator('[data-drive="swap"]').tap()
+    else:
+        page.keyboard.press('r')
+    frame()
+    assert 'emp' in page.locator('#loadout').inner_text().lower()
+    for key, name in [('3','mine'),('4','coil'),('1','seeker')]:
+        page.keyboard.press(key)
+        frame()
+        assert name in page.locator('#loadout').inner_text().lower()
     if not software:
         page.keyboard.down('KeyW')
     frame(16)
@@ -162,9 +188,11 @@ def check(browser, software):
         frame()
         assert page.locator('.pressed').count() == 0
     else:
-        page.keyboard.down('Space')
-        page.keyboard.down('KeyE')
+        page.mouse.move(541,349)
+        page.mouse.down()
+        page.mouse.click(541,349,button='right')
         frame(2)
+        page.mouse.up()
         assert '3 RKT' in page.locator('#missiles').inner_text()
     assert page.evaluate("document.querySelector('#heat').style.transform") != 'scaleX(0)'
     page.keyboard.press('Escape')
@@ -218,14 +246,43 @@ def check(browser, software):
     if software:
         click('[data-route="-1"]')
         assert page.locator('#best').inner_text().lower().startswith('best')
+        click('#level')
+        assert not page.locator('#best').inner_text()
+        click('#level')
+        click('#level')
+        assert page.locator('#best').inner_text().lower().startswith('best')
     if software:
-        # A held throttle must be released before it can fire in the depot.
         page.evaluate('''() => {
-          window.pressed = [4,7];
+          window.pressed = [];
           navigator.getGamepads = () => [{connected:true,mapping:'standard',axes:[0,0,0,0],
             buttons:Array.from({length:17},(_,i)=>({pressed:window.pressed.includes(i)}))}];
         }''')
-        frame(3)
+        def buttons(*down):
+            page.evaluate('keys=>window.pressed=keys', list(down))
+            frame()
+
+        buttons(5)
+        assert page.locator('#levelName').inner_text().lower() == 'redline'
+        buttons()
+        buttons(0)
+        buttons()
+        frame(16)
+        buttons(5)
+        assert 'emp' in page.locator('#loadout').inner_text().lower()
+        buttons(1)
+        assert 'jammed' in page.locator('#notice').inner_text().lower()
+        buttons()
+        frame(40)
+        assert page.locator('#gateGuide').is_visible()
+        assert 'left' in page.locator('#gateLane').inner_text().lower()
+        click('#pauseGame')
+        click('#quit')
+        click('#level')
+        click('#level')
+
+        # A held throttle must be released before it can fire in the depot.
+        buttons(4,7)
+        frame(2)
         assert page.locator('#raidHud').is_visible()
         assert page.locator('#ammo').inner_text() == '18'
         page.evaluate('window.pressed=[]')

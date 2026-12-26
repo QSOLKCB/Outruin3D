@@ -8,7 +8,11 @@ This build draws on [GameTricks at 297dc59b725ed71bc5f12805278798793d66ae38](htt
 | --- | --- | --- |
 | 01 · Level of detail | [Car meshes](../src/car.js) simplify the rims, shell detailing and weapon mounts beyond 35 m. [The view](../src/view.js) drops distant cars and streams 96 m sections. | Fixed distance thresholds can pop. No claim of a universal triangle budget. |
 | 03 · Procedural textures | [The renderer](../src/render.js) creates a seeded 256² noise texture. Mipmapped samples at different scales break up the asphalt, rock and sky. | The CPU fallback uses flat materials. |
+| 04 · Suspension rig | Target pitch comes from longitudinal acceleration and roll from lateral load. A damped spring on each angle moves the shell while the axles follow the grade. | Visual suspension only. The two angular springs never feed steering forces back into the tyres. |
 | 05 · Reflection probes | Reflect the view direction about each body panel normal and sample the sky and horizon analytically. Fresnel weighting brightens grazing angles. | The environment approximation does not contain other cars or local scenery. |
+| 08 · Window interiors | Neon Divide shifts a second plane behind each pane by the viewing angle, with a different light per room. | A two-plane approximation of the lab's deeper rooms. The CPU path uses lit trim. |
+| 09 · Impostor forests | Breaker Bay uses three tiers of facets on near conifers and crossed silhouettes on the hillside. | Static silhouettes save triangles without an atlas. They can look thin at some angles. |
+| 13 and 15 · Lighting and soft shadows | Span and cable shadows are built once into bridge chunks. Several footprints feather the shadow edge. The 24 m lamp grid provides analytic reflection and light pools on wet asphalt. | Fixed sun and lamps. These approximations have no live shadow map or reflections of other racers. |
 | 16 and 20 · Grip and wheel loads | [The simulation](../src/race.js) apportions normal load across the four corners and limits each share of the combined acceleration request. The shoulder reduces the available grip. | Game forces are in acceleration units. The controller uses requested acceleration for quasi-static transfer. |
 | 14 and 23 · Contact cues | A stack of translucent footprints anchors each car on the road. The same terrain function controls the footprint and the wheels. | This is a cheap contact approximation. It does not perform a screen-space ray march. |
 
@@ -16,7 +20,7 @@ The longitudinal coordinate is distance along the authored route. It advances by
 
 ## Steering and camera
 
-The player has two steering states. A bounded command takes up input at 14 units/s, self-centres at 18 and reverses at 24. A separate rack moves at up to 1.55 rad/s. Its lock is the lesser of a speed-sensitive limit and the angle that produces the lateral acceleration budget at the current speed. The 2.65 m wheelbase, steering rate, 0.47 rad base angle and speed reduction of 0.048 adapt the touring-car approach in Circuit Overdrive to a road-relative simulation. Drive torque eases at high steering input. Simulated downforce increases the combined grip available at speed. Lateral damping rises as steering unwinds and is strongest during a correction. AI drivers retain their previous lane controller.
+The player has two steering states. A bounded command takes up input at 14 units/s, self-centres at 18 and reverses at 24. A separate rack moves at up to 1.55 rad/s. Its lock is the lesser of a speed-sensitive limit and the angle that produces the lateral acceleration budget at the current speed. The 2.65 m wheelbase, steering rate, 0.47 rad base angle and speed reduction of 0.048 adapt the touring-car approach in Circuit Overdrive to a road-relative simulation. Drive torque eases at high steering input. Simulated downforce increases the combined grip available at speed. Lateral damping rises as steering unwinds and is strongest during a correction. AI drivers blend their passing line into a gate approach and look for an opportunity to use a short boost in a slipstream or on the final straight.
 
 [The chase camera](../src/view.js) blends the road tangent, a speed-dependent look-ahead and the car’s direction of travel. Yaw, bank, boost field of view, camera distance and the lift near other cars use elapsed-time exponential smoothing. A new car or a jump in route position resets the filter.
 
@@ -32,6 +36,36 @@ Use the Jackal GT at 55 m/s, full throttle, zero road curvature, no items or riv
 | Time to reverse lateral velocity | 0.508 s | 0.292 s |
 
 These are simulation measurements. Input latency, frame rate and the subjective feel of the steering depend on the device.
+
+## Road combat and difficulty
+
+The course generator reserves a clear opening for every slalom gate. The HUD and the crossing test both allow 1.1 m on each side of a car centre. The longitudinal test only fires once as the car passes. A clean run gives the player 0.17 nitro. A missed gate applies damage and a speed penalty to unshielded racers, then interrupts firing and boost. The classes are fixed when creating the race. Opponent pace retains a gap correction bounded between −2 and +4 m/s.
+
+| Setting | Tour | Rival | Redline |
+| --- | ---: | ---: | ---: |
+| Gate spacing | None | 570 m | 420 m |
+| Opening | — | 7.76 m | 6.84 m |
+| Rival base pace offset | −2.5 m/s | +4.2 m/s | +8.5 m/s |
+| Rival round damage to player | 7 | 11 | 14 |
+| Rival firing interval multiplier | 1.32 | 0.91 | 0.72 |
+| Depot damage multiplier | 0.76 | 1 | 1.28 |
+| Depot recovery interval multiplier | 1.24 | 1 | 0.81 |
+
+The twin guns have their own heat and reload timer. Each special needs a new press and all four share a launcher timer, even across weapon switches. A coil follows the longitudinal lane on bends, scoring each eligible target once. An EMP checks distance in road coordinates. The mine stays at a fixed road position until expiry or its first unshielded opponent. [Combat tests](../tests/combat.test.js) check these rules and the class changes in the depots.
+
+[Pyrotechnics](../src/pyro.js) draw tumbling shards in the depth buffer. The fire, rising smoke, trails and expanding fronts use projected positions on the effects canvas. That overlay can cover objects nearer to the camera. A pool holds up to nine bursts. WebGL picks the strongest active flash within 105 m to light surrounding geometry. The software renderer draws fewer fragments and omits the surface flash.
+
+### Repeatable balance check
+
+Run `bun tests/balance.js` for all 81 starts or `bun tests/balance.js 1` for Rival alone. [The script](../tests/balance.js) prints nine places per row, in course order and then garage order, along with wins, wrecks and misses. The controlled drivers use normal race inputs, skip depots and make decisions at 120 Hz using exact simulation state.
+
+| Inputs | Tour wins | Rival wins | Redline wins |
+| --- | ---: | ---: | ---: |
+| Hold accelerator, guns, seeker and nitro with zero steering | 9/9 | 0/9 | 0/9 |
+| Also steer towards an opening from 180 m out | 9/9 | 6/9 | 5/9 |
+| Steer, dodge incoming bolts, release boost below 18%, time shots and switch specials | 9/9 | 9/9 | 7/9 |
+
+The held-input run won all nine races on [the merged PR #3 build](https://github.com/QSOLKCB/Outruin3D/tree/a019637e80c7efda5bd2cf5d62eb932a7ab6add0). For that baseline, run each route and car with `step(g,{gas:true,fire:true,rocket:true,boost:true})` from countdown to finish. These deterministic comparisons can reveal a dominant strategy. How quickly a person can learn a route needs playtesting.
 
 ## Depot design
 
@@ -69,14 +103,14 @@ uv run --no-project --with playwright==1.62.0 python tests/browser.py
 uv run --no-project --with playwright==1.62.0 python tests/browser.py http://127.0.0.1:8000/Outruin3D/
 ```
 
-On 26 December 2026, headless Chromium 151.0.7922.34 passed both paths. The checks use a controlled animation clock, Chromium’s software WebGL implementation for the keyboard pass and disabled WebGL for the touch and full-race pass. Both paths exercised route and vehicle selection, controls, pause, camera switching, restart and return to menu. Both also exercised a pre-race forfeit and a successful extraction through the player controls, including simultaneous left Ctrl aiming, movement and fire, switching through all four weapons, reloading and transfer of armour to the grid. The WebGL pass checked that a real mouse capture click leaves the magazine full and tested wheel selection. The software pass also exercised simultaneous touch inputs, the Swap button, the mid-race stop and return, simulated gamepad buttons, a complete Cinder Pass race, next route and the saved best after reload.
+On 26 December 2026, headless Chromium 151.0.7922.34 passed both paths. The checks use a controlled animation clock, Chromium’s software WebGL implementation for the keyboard pass and disabled WebGL for the touch and full-race pass. Both paths exercised route and vehicle selection, controls, pause, camera switching, restart and return to menu. Both also exercised a pre-race forfeit and a successful extraction through the player controls, including simultaneous left Ctrl aiming, movement and fire, switching through all four weapons, reloading and transfer of armour to the grid. The WebGL pass checked that a real mouse capture click leaves the magazine full, tested wheel selection, and launched a seeker during a held mouse burst. Both paths checked class selection and all four vehicle weapon slots. The software pass also exercised simultaneous touch inputs, the Swap button, the mid-race stop and return, simulated gamepad buttons, a complete Cinder Pass race, next route and separate best times after changing difficulty and reloading.
 
 | Browser test | Finish | Rank | Rivals disabled | Supplies | Wrecks |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Local subdirectory | 1:15.77 | 1 / 6 | 3 | 7 | 1 |
-| Extracted files | 1:15.77 | 1 / 6 | 3 | 7 | 1 |
+| Local subdirectory | 1:19.55 | 3 / 6 | 10 | 10 | 3 |
+| File URL | 1:19.55 | 3 / 6 | 10 | 10 | 3 |
 
-These are simulation times with the test inputs. Performance on a physical phone, a hardware gamepad and a native desktop GPU remains unmeasured.
+These software runs used touch auto-throttle and held guns, seeker and boost. They cleared two of eight Rival gates. These are simulation times with the test inputs. Performance on a physical phone, a hardware gamepad and a native desktop GPU remains unmeasured.
 
 ## Project lineage
 

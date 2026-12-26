@@ -11,6 +11,18 @@ globalThis.Ruin = (() => {
     {name:'Mako XR', paint:0x00dce8, max:72, power:10, hp:94, grip:1.22, type:'Interceptor'},
     {name:'Rampart V8', paint:0xeae6cf, max:61, power:12, hp:162, grip:1.06, type:'Heavyweight'}
   ];
+  // Speed offsets in m/s. Difficulty never changes during a run.
+  const classes=[
+    {name:'Tour',pace:-2.5,volley:1.32,damage:7,spacing:0,raidDelay:1.24,raidDamage:.76},
+    {name:'Rival',pace:4.2,volley:.91,damage:11,spacing:570,raidDelay:1,raidDamage:1},
+    {name:'Redline',pace:8.5,volley:.72,damage:14,spacing:420,raidDelay:.81,raidDamage:1.28}
+  ];
+  const weapons=[
+    {name:'Seeker',code:'RKT',colour:'#6eeaff',delay:1.35},
+    {name:'EMP',code:'EMP',colour:'#75faff',delay:4},
+    {name:'Mine',code:'MIN',colour:'#ffb541',delay:1.5},
+    {name:'Coil',code:'COIL',colour:'#db8aff',delay:1.65}
+  ];
   const names=['YOU','VOLT','ROOK','FUSE','DUSK','RAZOR'];
   const paints=[0,0x04c1ff,0xfadb29,0xc755ff,0xff244c,0x80e659];
   const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
@@ -29,14 +41,15 @@ globalThis.Ruin = (() => {
   const tangent=(r,s)=>(centre(r,s+1)-centre(r,s-1))*.5;
   const bend=(r,s)=>(tangent(r,s+2)-tangent(r,s-2))*.25;
   const STEP=1/120;
-  function create(route=0,model=0) {
-    const r=routes[route], roll=random(r.seed), end=r.km*1000;
+  function create(route=0,model=0,level=1) {
+    const rules=classes[level],r=routes[route], roll=random(r.seed), end=r.km*1000;
     const cars=names.map((name,id)=>{
       const spec=garage[id?id%3:model];
       return {id,name,spec,paint:id?paints[id]:spec.paint,model:id?id%3:model,
         x:id%2?3:-3,s:Math.floor((id+1)/2)*12,v:0,vx:0,steer:0,wheel:0,
         hp:spec.hp,shield:0,down:0,boost:1,nitro:false,heat:0,hot:false,
-        reload:id?4+roll()*3:0,rockets:4,rocketDelay:0,hit:0,flash:0,
+        jam:0,mines:3,coils:3,slot:0,burst:id && level?2.35+id*.22:0,burstDelay:6+id,lean:0,leanRate:0,pitch:0,pitchRate:0,
+        reload:id?4+roll()*3:0,held:false,rockets:4,specialDelay:0,hit:0,flash:0,
         phase:roll()*6,finished:null,place:0,braking:false,slip:0};
     });
     const items=[];
@@ -46,7 +59,22 @@ globalThis.Ruin = (() => {
       items.push({s,x,type,used:false});
       if(i%3!==0) items.push({s:s+42,x:x>=0?-4.8:4.8,type:'barrier',used:false});
     }
-    return {route,r,model,end,cars,items,shots:[],events:[],clock:-3,results:[],kills:0,
+    // Persistent gates are visible to all six cars. A passed gate cannot hit twice.
+    const gates=[];
+    if(rules.spacing)for(let s=460,i=0;s<end-240;s+=rules.spacing,i++){
+      const x=[-4.7,4.7,0,4.7,-4.7,0][(i+route)%6];
+      gates.push({s,x,half:level===2?3.42:3.88});
+    }
+    // Give a driver following the guide at least a second to get clear of a gate.
+    // A crate almost on a gate belongs in the gap, never behind a red panel.
+    for(const o of items){
+      const gate=gates.find(a=>Math.abs(a.s-o.s)<90);
+      if(!gate)continue;
+      if(o.type==='barrier')o.x=gate.x<0?6.5:-6.5;
+      else if(Math.abs(gate.s-o.s)<22)o.x=gate.x;
+    }
+    return {route,r,model,end,cars,items,gates,level,rules,cleared:0,missed:0,
+      shots:[],events:[],clock:-3,results:[],kills:0,
       supplies:0,wrecks:0,notice:'',noticeTime:0,damage:0,draft:false,done:false};
   }
   function position(g,p=g.cars[0]) {
@@ -57,23 +85,35 @@ globalThis.Ruin = (() => {
     for(const c of g.cars) {
       if(c===p || c.down || c.place || c.shield) continue;
       const d=c.s-p.s, x=Math.abs(c.x-p.x);
-      if(d<=0 || d>(rocket?220:145) || (!rocket && x>2.45+d*.052)) continue;
+      if(d<=0 || d>(rocket?220:145) || (!rocket && x>(g.level?1.65+d*.017:2.45+d*.052))) continue;
       const value=d+x*6;
       if(value<score) {best=c;score=value;}
     }
     return best;
   }
+  function inBeam(c,o) {
+    return o && !o.down && !o.place && !o.shield && o.s>c.s && o.s-c.s<=155 && Math.abs(o.x-c.x)<=1.82;
+  }
+  function coilTarget(g,c) {
+    return g.cars.reduce((near,o)=>inBeam(c,o) && (!near || o.s<near.s)?o:near,null);
+  }
+  function nextGate(g,c=g.cars[0]){
+    return g.gates.find(gate=>gate.s>c.s);
+  }
+  function ammo(p,slot=p.slot) {
+    return [p.rockets,Math.floor(p.boost*100)+'%',p.mines,p.coils][slot];
+  }
   function say(g,msg) { g.notice=msg; g.noticeTime=1.6; }
-  function event(g,type,c) { g.events.push({type,x:c.x,s:c.s,id:c.id}); }
+  function event(g,type,c,extra) { g.events.push({type,x:c.x,s:c.s,id:c.id,...extra}); }
   function hit(g,c,amount,owner,shock=0) {
     if(c.shield>0 || c.down>0 || c.place) return;
     c.hp=Math.max(0,c.hp-amount);
-    c.hit=.14;
+    c.hit=.14;c.pitchRate-=.45*shock;
     c.v*=1-shock;
     event(g,'impact',c);
     if(!c.id) g.damage=.38;
     if(c.hp) return;
-    c.down=1.9;
+    c.down=1.9;c.burst=0;c.jam=0;
     if(!c.id)c.wheel=c.steer=0;
     c.v*=.43;
     c.nitro=false;
@@ -96,9 +136,53 @@ globalThis.Ruin = (() => {
     c.flash=.065;
     if(!enemy || !t.id) event(g,kind,c);
   }
+  function secondary(g,c){
+    const slot=c.slot;
+    const fail=msg=>{if(g.noticeTime<=0)say(g,msg);};
+    if(slot===0){
+      if(!c.rockets)return fail('No seekers');
+      const t=target(g,c,true);
+      if(!t)return fail('No forward lock');
+      fire(g,c,t,'rocket');c.rockets--;
+    }else if(slot===1){
+      if(c.boost<.30)return fail('EMP needs 30% nitro');
+      const inside=o=>Math.hypot(o.s-c.s,o.x-c.x)<=38;
+      g.shots=g.shots.filter(b=>b.owner===c.id || !inside(b));
+      let count=0;
+      for(const other of g.cars){
+        if(other===c || other.place || other.shield || other.down || !inside(other))continue;
+        other.jam=1.85;other.burst=0;other.v*=.81;count++;
+      }
+      c.boost-=.30;event(g,'emp',c);say(g,'EMP · '+count+' jammed');
+    }else if(slot===2){
+      if(!c.mines)return fail('No mines');
+      c.mines--;
+      g.shots.push({kind:'mine',owner:c.id,x:c.x,s:c.s-3,v:0,vx:0,life:8,sign:-1});
+      event(g,'mine',c);say(g,'Mine deployed');
+    }else{
+      if(!c.coils)return fail('No coil charges');
+      c.coils--;c.flash=.1;event(g,'coil',c);
+      // Parallel to the current race lane. Pierce every unshielded car in line.
+      for(const other of g.cars) {
+        if(!inBeam(c,other))continue;
+        hit(g,other,104,c.id,.19);
+      }
+    }
+    // One common launcher lockout, including after changing slots.
+    c.specialDelay=weapons[slot].delay;
+  }
   function ordnance(g,dt) {
     for(const b of g.shots) {
       b.life-=dt;
+      if(b.kind==='mine'){
+        if(b.life>7.90 || b.life<=0)continue;
+        for(const c of g.cars){
+          if(c.id===b.owner || c.place || c.down || c.shield)continue;
+          if(Math.abs(c.x-b.x)>2.32 || Math.abs(c.s-b.s)>2.6)continue;
+          hit(g,c,92,b.owner,.42);event(g,'blast',c);b.life=0;break;
+        }
+        continue;
+      }
       const old=b.s,prev=b.x;
       b.s+=b.v*dt;
       if(b.kind==='rocket') b.x+=clamp(g.cars[b.target].x-b.x,-34*dt,34*dt);
@@ -112,7 +196,7 @@ globalThis.Ruin = (() => {
         const reach=b.kind==='rocket'?2:1.36;
         if(Math.abs(mix(prev,b.x,u)-c.x)>reach) continue;
         const rocket=b.kind==='rocket';
-        hit(g,c,rocket?86:b.kind==='bolt'?9:8,b.owner,rocket?.24:.014);
+        hit(g,c,rocket?86:b.kind==='bolt'?(c.id?5:g.rules.damage):(g.level?6:8),b.owner,rocket?.24:.014);
         if(rocket) event(g,'blast',c);
         b.life=0;
         break;
@@ -150,7 +234,9 @@ globalThis.Ruin = (() => {
   }
   function drive(g,c,input,dt) {
     const p=g.cars[0], ai=c.id!==0;
-    for(const k of ['shield','hit','flash','reload','rocketDelay']) c[k]=Math.max(0,c[k]-dt);
+    for(const k of ['shield','hit','flash','reload','specialDelay','jam','burst','burstDelay']) c[k]=Math.max(0,c[k]-dt);
+    const trigger=!ai && input.rocket && !c.held;
+    if(!ai)c.held=!!input.rocket;
     if(c.down) {
       c.down=Math.max(0,c.down-dt);
       c.s=Math.min(g.end-.1,c.s+c.v*dt);
@@ -166,7 +252,7 @@ globalThis.Ruin = (() => {
     let speed=c.spec.max;
     if(ai) {
       const gap=c.s-p.s;
-      const lane=5.9*Math.sin(c.phase+c.s/(80+c.id*11));
+      const lane=5.45*Math.sin(c.phase+c.s/(80+c.id*11));
       let aim=lane-clamp(bend(g.r,c.s+42)*335,-1.6,1.6);
       for(const o of g.cars) {
         if(o===c || o.place || o.s<c.s || o.s-c.s>23 || Math.abs(o.x-c.x)>2.9) continue;
@@ -174,10 +260,20 @@ globalThis.Ruin = (() => {
       }
       for(const h of g.items) if(h.type==='barrier' && !h.used && h.s>c.s && h.s-c.s<44 && Math.abs(h.x-aim)<3)
         aim=0;
+      const gate=nextGate(g,c);
+      if(gate && gate.s-c.s<258){
+        const offset=(c.id%3-1)*.89;
+        aim=mix(aim,gate.x+offset+curve*60,clamp((258-gate.s+c.s)/60));
+      }
       steer=clamp((aim-c.x)*.46-c.vx*.14,-1,1);
-      speed=57+c.id*2.72-clamp(gap*.045,-7,9)-Math.abs(curve)*470;
+      // The pack can tow a rival into a short, visible passing burst.
+      const tow=g.cars.some(o=>o!==c && !o.place && !o.down && o.s>c.s+4 && o.s<c.s+43 && Math.abs(o.x-c.x)<3.6);
+      if(!c.jam && g.level && !c.burstDelay && c.v>38 && (tow || g.end-c.s<540)){
+        c.burst=1.24+.19*g.level;c.burstDelay=9+c.id*.52;
+      }
+      speed=57+c.id*2.72+g.rules.pace-clamp(gap*.025,-4,2)-Math.abs(curve)*470;
       throttle=1; brake=false;
-      if(!c.reload) {
+      if(!c.reload && !c.jam) {
         let t=null, distance=102;
         for(const o of g.cars) {
           const d=Math.abs(c.s-o.s);
@@ -185,46 +281,43 @@ globalThis.Ruin = (() => {
           if(d<distance) { t=o;distance=d*(o.id?1:.45); }
         }
         if(t) fire(g,c,t,'bolt');
-        c.reload=t?1.85+c.id*.27:.35;
+        c.reload=t?(1.85+c.id*.27)*g.rules.volley:.35;
       }
     } else {
       c.heat=Math.max(0,c.heat-dt*(c.hot?.54:input.fire?.08:.5));
       if(c.heat<.24) c.hot=false;
-      if(input.fire && !c.reload && !c.hot) {
+      if(input.fire && !c.jam && !c.reload && !c.hot) {
         fire(g,c,target(g),'gun'); c.reload=.093;c.heat+=.067;
         if(c.heat>=1) {c.heat=1;c.hot=true;}
       }
-      if(input.rocket && !c.rocketDelay && c.rockets>0) {
-        const t=target(g,c,true);
-        if(t) {fire(g,c,t,'rocket');c.rocketDelay=1;c.rockets--;}
-        else if(g.noticeTime<=0) say(g,'No forward lock');
-      }
+      if(trigger && !c.jam && !c.specialDelay)secondary(g,c);
       g.draft=g.cars.some(o=>o!==p && !o.down && !o.place && o.s>p.s && o.s-p.s<35 && Math.abs(o.x-p.x)<2.3);
     }
     c.braking=!!brake;
-    c.nitro=!ai && !!input.boost && !brake && (c.nitro?c.boost>0:c.boost>.08);
+    c.nitro=!c.jam && (ai?c.burst>0:!!input.boost && !brake && (c.nitro?c.boost>0:c.boost>.08));
     if(c.spare && c.boost<=.08) {c.boost=1;c.spare=false;say(g,'Reserve nitro online');}
-    c.boost=clamp(c.boost+dt*(c.nitro?-.28:!ai && g.draft?.16:.042));
+    c.boost=clamp(c.boost+dt*(c.nitro?-.28:!ai && g.draft?.16:input.boost && g.level?0:.042));
     const corner=.37*curve*c.v*c.v;
     let steering,downforce=1;
     if(ai) {
       c.steer+=((brake?steer*.82:steer)-c.steer)*dt*8;
       steering=c.steer*Math.min(19,c.v*1.4);
+      downforce+=.6*clamp(c.v*c.v/(42*42));
     } else {
       steering=turn(c,steer,throttle,dt);
       // Ease drive torque at full lock and increase available grip with speed.
       throttle*=1-.48*c.steer*c.steer;
       downforce+=.68*clamp(c.v*c.v/(42*42));
     }
-    const ax=brake?-17:c.nitro?16:throttle?throttle*(ai?11.6:c.spec.power)*(1-.43*clamp(c.v/speed)):-3;
+    const ax=brake?-17:c.jam?-2:c.nitro?16:throttle?throttle*(ai?11.6:c.spec.power)*(1-.43*clamp(c.v/speed)):-3;
     const ay=steering+corner*(ai?.86:.53);
     const scale=grip(ax,ay,c.spec.grip*(off?.57:1),downforce);
     c.slip=1-scale;
-    const limit=speed+(c.nitro?19:0);
+    const limit=speed+(c.nitro?(ai?10:19):0);
     const propulsion=ax*scale+(c.nitro?6:0);
     c.v=clamp(c.v+dt*(propulsion-(off?.24*c.v:0)),0,Math.max(limit,c.v-dt*10));
     // Faster tyre recovery when the wheel is released or countersteered.
-    const damping=ai?1.54:c.vx*c.steer<0?5.5:mix(3.8,1.28,Math.abs(c.steer));
+    const damping=ai?2.32:c.vx*c.steer<0?5.5:mix(3.8,1.28,Math.abs(c.steer));
     c.vx+=(ay*scale-corner-c.vx*damping-clamp(Math.abs(c.x)-7,0,2)*Math.sign(c.x)*3.4)*dt;
     c.x+=c.vx*dt;
     if(Math.abs(c.x)>9.15) {
@@ -233,10 +326,30 @@ globalThis.Ruin = (() => {
       c.v=c.v*(1-.36*dt);
       if(!ai && c.v>14 && !c.hit) { c.hit=.14;event(g,'scrape',c); }
     }
+    // Lab 04 spring and damper on body attitude. The contact patches stay planted.
+    const lean=clamp(ay*.0023,-.052,.052);
+    const pitch=clamp(propulsion*.0018,-.035,.036);
+    c.leanRate+=((lean-c.lean)*158-17*c.leanRate)*dt;
+    c.pitchRate+=((pitch-c.pitch)*185-18*c.pitchRate)*dt;
+    c.lean+=dt*c.leanRate;c.pitch+=dt*c.pitchRate;
+    const gate=nextGate(g,c);
     c.s+=dt*c.v;
+    if(gate && c.s>=gate.s){
+      if(Math.abs(c.x-gate.x)<=gate.half-1.1){
+        if(!ai){
+          g.cleared++;c.boost=clamp(c.boost+.17);
+          say(g,'Clean gate  +17% nitro');event(g,'supply',c);
+        }
+      }else{
+        hit(g,c,22,-1,.45);event(g,'scrape',c);
+        if(!c.shield && !c.down){c.jam=1.15;c.nitro=false;c.burst=0;}
+        if(!ai){g.missed++;if(!c.down)say(g,'Gate hit');}
+      }
+    }
   }
   function step(g,input={},dt=STEP) {
     if(g.done || g.raid) return;
+    if(Number.isInteger(input.ordnance) && weapons[input.ordnance])g.cars[0].slot=input.ordnance;
     const old=g.clock;
     g.clock+=dt;
     if(Math.ceil(old)!==Math.ceil(g.clock) && old<=0) event(g,'tick',g.cars[0]);
@@ -264,7 +377,7 @@ globalThis.Ruin = (() => {
         h.used=true;g.supplies++;event(g,'supply',c);
         if(h.type==='repair'){c.hp=Math.max(c.hp,Math.min(c.spec.hp,c.hp+55));say(g,'Armour repair');}
         if(h.type==='boost'){c.boost=1;say(g,'Nitro full');}
-        if(h.type==='ammo'){c.rockets=Math.min(c.rockets+3,9);c.heat=0;c.hot=false;say(g,'Seeker reload');}
+        if(h.type==='ammo'){c.rockets=Math.min(c.rockets+3,9);c.mines=Math.min(5,c.mines+1);c.coils=Math.min(5,c.coils+1);c.heat=0;c.hot=false;say(g,'Weapons reloaded');}
       }
     }
     const crossing=g.cars.filter(c=>!c.place && c.s>=g.end);
@@ -275,5 +388,5 @@ globalThis.Ruin = (() => {
     }
     ordnance(g,dt);
   }
-  return {routes,garage,clamp,mix,random,centre,height,slope,tangent,bend,create,position,target,grip,step,STEP};
+  return {routes,garage,classes,weapons,ammo,inBeam,coilTarget,nextGate,clamp,mix,random,centre,height,slope,tangent,bend,create,position,target,grip,step,STEP};
 })();

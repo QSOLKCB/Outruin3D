@@ -23,7 +23,16 @@
     }
     return finish();
   }
-  function road(r,route,index) {
+  // Shared longitudinal samples give neighbouring chunks the same edge vertices.
+  function verge(route,x,s){
+    const d=Math.abs(x)-10.6;
+    if(route===1 && x>0)return -Math.min(3.7,d*.55);
+    if(route===2)return -.07*Math.min(12,d);
+    const u=s*.041+x*.096;
+    const ridges=.54+.24*Math.sin(u)+.19*Math.cos(.094*s-x*.18)+.12*Math.sin(u*3.4);
+    return Math.min(1,d*.21)*(-.23+Math.min(38,d)*(route===1?.49:.28)*ridges);
+  }
+  function road(r,route,index,low=false) {
     const {tri,quad,box,tube,finish}=mesh();
     const start=index*96, rng=random(r.seed+index*7919), night=route===2, bay=route===1;
     const pt=(x,s,h=0)=>[centre(r,s)+x,height(r,s)+h,s];
@@ -75,6 +84,32 @@
         tri(vert(i,6),vert(i+1,6),[x,y+h,s],shade[5],5);
       }
     }
+    // Intersect the local ground instead of relying on a constant roadside elevation.
+    function pine(x,s,h,far) {
+      const base=pt(x,s,verge(route,x,s)-1.12),X=base[0],Y=base[1];
+      if(!far)tube(base,[X,Y+h*.7,s],.16,0x483427,0,4,.06);
+      // Distant crowns are crossed cutouts, near crowns have three tapered tiers.
+      for(let j=0;j<(far?2:3);j++){
+        const y=Y+h*(.17+j*.207),w=h*(.21-j*.041);
+        const top=[X,y+h*.45,s],shade=[0x123a34,0x225243,0x387047][j];
+        for(let k=0;k<(far?2:6);k++){
+          const p=a=>[X+Math.sin(a)*w,y,s+Math.cos(a)*w];
+          const angle=k*(far?Math.PI/2:Math.PI/3);
+          tri(p(angle),top,p(angle+(far?Math.PI:Math.PI/3)),shade);
+        }
+      }
+    }
+    function cactus(x,s,h){
+      const base=pt(x,s,verge(route,x,s)-.44);
+      const v=(a,b)=>[base[0]+a,base[1]+b*h,s];
+      tube(base,v(0,3.7),.225,0x4d733e,0,6,.155);
+      for(const d of [-1,1]){
+        const a=1.4+d*.32;
+        tube(v(0,a),v(.67*d,a+.23),.136,0x41593c,0,5);
+        tube(v(.67*d,a+.16),v(.69*d,a+1.28),.144,0x60763e,0,5,.109);
+        if(!low)tube(v(.69*d,a+1.28),v(.69*d,a+1.39),.106,0xd74926,0,5,.081);
+      }
+    }
     function sign(x,s,d) {
       pole(x,s,1.03,.15,2.28,.15,0x424246);
       pole(x,s,1.97,2.32,1.48,.117,0x18171d);
@@ -85,8 +120,20 @@
     for(let a=start;a<start+96;a+=6) {
       const b=a+6;
       strip(a,b,-10.6,10.6,0,night?0x27273c:0x414248,4);
-      strip(a,b,-10.7,-240,-.08,ground,7,-8);
-      strip(a,b,10.7,240,-.08,bay?0x347899:ground,bay?11:7,bay?-16:-8);
+      for(const d of [-1,1]){
+        const sea=bay && d>0;
+        const steps=sea?[10.6,13,18,245]:[10.6,12,15,19,25,32,46,65,96,152,245];
+        const bank=(x,s)=>pt(d*x,s,verge(route,d*x,s));
+        for(let i=1;i<steps.length;i++){
+          const l=steps[i-1],u=steps[i];
+          const tint=sea?0x137b99:bay?(u>19?0x537344:0x918263):ground;
+          quad(bank(l,a),bank(l,b),bank(u,b),bank(u,a),tint,sea?11:7);
+        }
+        // Layered occlusion under the guardrail and rubber on the racing lines.
+        strip(a,b,d*8.89,d*9.45,.019,[.14,0,0],6);
+        for(const x of [1.21,2.91,5.18,6.94])
+          strip(a,b,d*x,d*(x+.33),.009,[night?.08:.094,0,0],6);
+      }
       if(a%12===0) for(const x of [-4.1,0,4.1]) strip(a,a+4.4,x-.079,x+.079,.014,0xefeadd);
       for(const d of [-1,1]) {
         strip(a,b,8*d,8.18*d,.012,0xffffff);
@@ -109,7 +156,27 @@
             tube(pt(d*11.31,a,14),pt(d*10.82,a+i*3.86,.28),.062,0xeee9d7,0,4);
         }
         pole(0,a,13.6,23.5,1.33,1.1,0xb24835);
-        strip(a,a+2.35,-10,10,.028,[.24,0,0],6);
+        // Cast backwards from the *next* span, inside this chunk. Blending
+        // across a boundary before the previous chunk draws would tint the sky.
+        for(let i=0;i<3;i++)strip(a+41-i*.34,a+42.75+i*.34,-10,10,.028+i*.002,[.14,0,0],6);
+        for(let i=0;i<5;i++){
+          const v=(x,z)=>pt(x,a+8+i*3.33+z,.037);
+          quad(v(-10,0),v(5,-6),v(5,-5.89),v(-10,.11),[.26,0,0],6);
+        }
+        for(const d of [-1,1]){
+          pole(d*11.31,a,15.04,1.36,.12,1.36,0xffb22e,3);
+          pole(d*11.31,a,15.49,.42,.28,.42,0xff1d0b,3);
+        }
+      }
+      if(!low){
+        for(let j=0;j<7;j++)mesa(centre(r,start)+49+rng()*125,start+rng()*96,3+rng()*11,4+rng()*9);
+        if(index%4===0){
+          const s=start+71,x=71;
+          for(let i=0;i<6;i++)tube(pt(x,s,i*3-5),pt(x,s,i*3-2),2.46-i*.19,i%2?0xe93424:0xf1ebdc,0,9,2.27-i*.19);
+          pole(x,s,13.4,3.72,.75,3.72,0x242d43);
+          pole(x,s,14.76,2.05,1.85,2.05,0xffed98,3);
+          pole(x,s,15.81,3.21,.37,3.21,0xb31917);
+        }
       }
     } else if(!night) truss(18,start+22);
     if(night) {
@@ -129,35 +196,48 @@
         const x=centre(r,s)+d*(21+w*1.75+rng()*84);
         if(night) {
           const h=11+rng()*61;
-          box(x,h*.5-5,s,w,h,w,0x252139,5);
+          box(x,h*.5-5,s,w,h,w,0x252139,15);
+          box(x,h-4,s,w*.66,2.76,w*.7,0x192237);
+          box(x+w*.32,h-2,s,.13,6,.13,0x0d1124);
+          box(x+w*.32,h+1,s,.24,.3,.24,0xff4455,3);
           box(x,h-4.73,s,w,.39,w,0xff5876,3);
-          for(let j=0;j<h-12;j+=3.7)
+          for(let j=0;j<h-12;j+=low?3.7:19.5)
             box(x,j+4,s-w/2-.05,w*.78,.45,.13,rng()>.7?0xffb561:0x8474b5,3);
         } else {
           mesa(x,s,w,9+rng()*34);
           if(k%2===0) mesa(x+d*w,s+12,w*.66,16+rng()*36);
         }
       }
-      for(let k=0;k<37;k++) {
-        const s=start+rng()*96,x=d*(12+rng()*19),h=.38+1.23*rng(),v=pt(x,s,-.55);
-        if(!night && k%7===0) {
-          if(bay) {
-            tube(v,pt(x,s,6*h),.21,0x4c3b32,0,5);
-            for(let j=0;j<7;j++) {
-              const a=j*.898;
-              tri(pt(x-.61,s,5.5*h),pt(x+.61,s,6.5*h),pt(x+Math.cos(a)*3.6,s+Math.sin(a)*3.6,h*4.46),0x244d38);
-            }
-          } else {
-            pole(x,s,1.5*h,.33,4*h,.34,0x425336);
-            for(const l of [-1,1]) {
-              pole(x+l*.377,s,(l+2)*.5*h,.81,.25,.27,0x435336);
-              pole(x+l*.67,s,(l+3)*.5*h,.23,h,.264,0x3c5035);
-            }
-          }
-        } else {
-          for(let j=0;j<7;j++) tri([v[0]-.22,v[1],s],[v[0]+.22,v[1],s+.24],
-            [v[0]+rng()*2-1,v[1]+.27+rng()*h*1.13,s+rng()*2-1],night?0x231d37:bay?0x455b3c:0x98643a);
+      if(night){
+        for(let i=0;i<4;i++) {
+          const s=start+i*24+8,h=11+32*rng(),x=d*(24+9*rng());
+          const col=(index+i)%2?0x00dbff:0xf93988;
+          pole(x,s,h*.5-2,14,h,15,0x24203e,15);
+          pole(x,s,h-2,14.24,.18,15.24,col,3);
+          pole(x-d*7,s-7.5,h*.46,.264,h*.73,.242,col,3);
+          for(let j=0;j<4;j++)pole(x-d*6,s-7.58,5+j*1.11,2.21,.21,.13,col,3);
         }
+        if(d===1 && index%3===1) {
+          pole(0,start+49,13,76,4,7,0x181424,15);
+          pole(0,start+49,11.06,76,.21,7.2,0xff4597,3);
+        }
+        continue;
+      }
+      const plants=random(r.seed+index*6029+d);
+      if(bay)for(let j=0;j<(low?32:92);j++){
+        const s=start+plants()*96,x=-15-plants()*48;
+        pine(x,s,6+plants()*10,low || x<-29);
+      }
+      for(let k=0;k<(low?26:67);k++) {
+        const s=start+plants()*96,x=d*(12.2+plants()*15),h=.48+1.12*plants();
+        const v=pt(x,s,verge(route,x,s)-.38);
+        if(!bay && k%7===0)cactus(x,s,h);
+        else if(k%3===0){
+          const peak=[v[0]-.22,v[1]+h*1.07,s+.2];
+          const ring=i=>[v[0]+h*1.2*Math.cos(i*1.257),v[1]-.49,s+h*Math.sin(i*1.257)];
+          for(let j=0;j<5;j++)tri(ring(j),ring(j+1),peak,bay?0x766d60:0x974b33,5);
+        }else for(let j=0;j<7;j++)tri([v[0]-.22,v[1],s],[v[0]+.22,v[1],s+.24],
+          [v[0]+plants()*2-1,v[1]+.27+plants()*h*.92,s+plants()*2-1],bay?0x455b3c:0x96613a);
       }
     }
     // Repeating gantries and a chequered finish gate.
@@ -186,5 +266,25 @@
     }
     return finish();
   }
-  Object.assign(Ruin,{road,horizon});
+  function gateMesh({x,half}){
+    const {box,quad,finish}=mesh();
+    for(const d of [-1,1]){
+      const edge=x+d*half,w=10.48-d*edge;
+      box(edge+d*w*.5,.68,0,w,1.36,.74,0x271722,12);
+      for(let j=0;j<w-.82;j+=1.15){
+        const p=(a,b)=>[edge+d*(a+j),b,-.395];
+        quad(p(.47,.12),p(.89,.12),p(.46,1.24),p(.04,1.24),0xff4d12,3);
+      }
+      box(edge+d*w*.5,1.39,0,w,.119,.74,0xff2213,3);
+      box(edge+d*.17,2.03,0,.34,4.06,.44,0x113331,12);
+      box(edge+d*.117,2.08,-.417,.226,4.16,.136,0x51ff93,3);
+      for(let j=0;j<3;j++){
+        const q=(a,b)=>[edge+d*a,2.34+b+j*.57,-.468];
+        quad(q(.86,.47),q(.55,.47),q(.19,0),q(.5,0),0x68ff93,3);
+      }
+    }
+    box(x,4.14,0,2*half+.52,.22,.44,0x62ffaa,3);
+    return finish();
+  }
+  Object.assign(Ruin,{road,horizon,gateMesh,verge});
 })();

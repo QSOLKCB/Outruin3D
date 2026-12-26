@@ -19,6 +19,7 @@
   <script defer src="src/arsenal.js"></script>
   <script defer src="src/depot.js"></script>
   <script defer src="src/depot-view.js"></script>
+  <script defer src="src/pyro.js"></script>
   <script defer src="src/view.js"></script>
   <script defer src="src/audio.js"></script>
   <script defer src="src/game.js"></script>
@@ -44,6 +45,7 @@
     <header>
       <div class="brand"><img alt="" src="icon.svg">QSOL-IMC</div>
       <div class="tools">
+        <button id="level" title="Change difficulty (G)"><span>Difficulty</span><b id="levelName"></b><svg><use href="#next"/></svg></button>
         <button id="help" title="Controls (H)" aria-label="Controls"><svg><use href="#keys"/></svg><span>Controls</span></button>
         <button id="sound" title="Toggle sound (M)" aria-label="Sound"><svg><use href="#volume"/></svg></button>
         <button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg><use href="#expand"/></svg></button>
@@ -86,21 +88,23 @@
     <button id="pauseGame" aria-label="Pause race"><svg><use href="#pause"/></svg></button>
     <button id="stop" hidden><svg><use href="#cross"/></svg> Supply raid · Q / LB</button>
     <div id="count"></div><div id="notice" role="status"></div>
+    <div id="gateGuide" hidden><div class="tiny">Gate</div><b id="gateLane"></b><span id="gateRange"></span></div>
     <div id="weapons">
       <div class="split"><span>Armour</span><strong id="health"></strong></div>
       <div class="meter"><i id="armour"></i></div>
       <div class="split"><span id="cannon">Twin guns</span><span id="missiles"></span></div>
       <div class="meter"><i id="heat"></i></div>
+      <div id="special"><span id="loadout"></span><span id="ready"></span></div>
     </div>
     <div id="drive">
       <b id="speed"></b> <em>km/h</em>
       <div class="meter"><i id="boost"></i></div>
       <div class="split"><span id="boostName">Nitro</span><span id="boostValue"></span></div>
     </div>
-    <div id="hint">W / ↑ &nbsp; Accelerate &nbsp; · &nbsp; A D &nbsp; Steer &nbsp; · &nbsp; Space &nbsp; Fire &nbsp; · &nbsp; E &nbsp; Seeker &nbsp; · &nbsp; Shift &nbsp; Nitro</div>
+    <div id="hint">W / ↑ &nbsp; Accelerate &nbsp; · &nbsp; A D &nbsp; Steer &nbsp; · &nbsp; Space &nbsp; Fire &nbsp; · &nbsp; 1–4 &nbsp; Select &nbsp; · &nbsp; E &nbsp; Launch &nbsp; · &nbsp; Shift &nbsp; Nitro</div>
     <div id="touch">
       <div><button data-drive="left" aria-label="Steer left"><svg class="back"><use href="#next"/></svg></button><button data-drive="right" aria-label="Steer right"><svg><use href="#next"/></svg></button><button data-drive="brake">Brake</button></div>
-      <div><button data-drive="rocket">Seeker</button><button data-drive="boost"><svg><use href="#bolt"/></svg>Nitro</button><button data-drive="fire"><svg><use href="#cross"/></svg>Fire</button></div>
+      <div><button data-drive="swap">Swap</button><button data-drive="rocket" id="launchWeapon">Seeker</button><button data-drive="boost"><svg><use href="#bolt"/></svg>Nitro</button><button data-drive="fire"><svg><use href="#cross"/></svg>Fire</button></div>
     </div>
   </section>
   <section id="raidHud" hidden aria-label="Supply raid">
@@ -123,13 +127,16 @@
       <p>Beat five rivals to the line. A wreck costs time. Your crew automatically repairs the car and gets you moving again.</p>
       <div class="keys">
         <span>Drive / brake</span><b>W S &nbsp; / &nbsp; ↑ ↓</b><span>Steer</span><b>A D &nbsp; / &nbsp; ← →</b>
-        <span>Twin guns</span><b>Space / LMB</b><span>Seeker rocket</span><b>E / RMB</b>
+        <span>Twin guns</span><b>Space / LMB</b><span>Special · tap</span><b>E / RMB</b>
+        <span>Select / cycle</span><b>1–4 / wheel / R</b><span>Difficulty in garage</span><b>G</b>
         <span>Nitro</span><b>Shift</b><span>Camera / pause</span><b>C / Esc</b>
         <span>Sound / fullscreen</span><b>M / F</b>
       </div>
+      <p>Tour is the relaxed class. Rival and Redline add faster opponents and slalom gates. Steer through the green opening for 17% nitro. Hitting the striped panels slows you down and jams weapons. Release boost to recharge or draft behind a rival.</p>
+      <p>Tap E once per shot. <b>1</b> Seeker tracks a target. <b>2</b> EMP jams nearby rivals and clears shots within 38 m for 30% nitro. <b>3</b> Mine catches pursuers. <b>4</b> Coil pierces cars in your lane up to 155 m.</p>
       <p>Line up the amber brackets for gunfire and release to cool. Seekers lock onto rivals up to 220 m ahead. Dodge red rounds. A red arrow warns of a shot from behind. Follow another car closely to charge nitro.</p>
-      <p><strong class="green">+ Repair</strong> &nbsp; <strong class="blue">» Nitro</strong> &nbsp; <strong class="gold">III Rockets</strong> &nbsp; Avoid striped barriers.</p>
-      <p>Touch uses auto-throttle. Gamepad uses left stick, RT / LT, A for guns, B for seekers, X for nitro, Y for camera and Start to pause.</p>
+      <p><strong class="green">+ Repair</strong> &nbsp; <strong class="blue">» Nitro</strong> &nbsp; <strong class="gold">III Ammo</strong> &nbsp; Avoid striped barriers.</p>
+      <p>Touch uses auto-throttle. Gamepad uses left stick, RT / LT, A for guns, B to launch, RB to switch weapons or change difficulty in the garage, X for nitro, Y for camera and Start to pause.</p>
       <p><strong class="green">Supply raid · Q / LB</strong> before a race or at 35–52% distance. Grab a case and use the far exit. Red laser? Sidestep or find cover. Leave early or go down and you lose the haul.</p>
       <div class="keys">
         <span>Switch weapon</span><b>1–4 / wheel / RB</b>

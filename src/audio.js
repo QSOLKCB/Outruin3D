@@ -35,9 +35,11 @@ Ruin.audio = function(enabled) {
       breach:[0,0,.34,.54],kite:[182,52,.063,.24],rail:[1640,85,.42,.23],
       gun:[133,40,.08,.3],rocket:[640,44,.38,.29],bolt:[254,68,.19,.29],
       scrape:[0,0,.18,.19],impact:[0,0,.11,.35],wreck:[0,0,.96,.76],
+      mine:[112,410,.14,.22],coil:[2150,71,.41,.31],emp:[945,37,.74,.4],thump:[112,25,.48,.28],
       blast:[0,0,.6,.58],supply:[530,1220,.17,.26]
     }[kind];
     if(!spec) return;
+    if(kind==='blast' || kind==='wreck')play('thump');
     const [hz,end,length,volume]=spec,t=ctx.currentTime;
     const gain=ctx.createGain();
     gain.gain.setValueAtTime(volume,t);gain.gain.exponentialRampToValueAtTime(.0001,t+length);

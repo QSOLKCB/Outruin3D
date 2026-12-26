@@ -47,6 +47,7 @@ test('gun and seeker have distinct firing envelopes and cooldowns',()=>{
   const g=clearRoad(),p=g.cars[0];
   step(g,{rocket:true});
   expect(p.rockets).toBe(4);
+  step(g); // Release after the failed lock. Specials require a fresh press.
   const rival=create().cars[1];
   rival.s=181;rival.x=6;
   g.cars.push(rival);

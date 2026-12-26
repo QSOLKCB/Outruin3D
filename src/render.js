@@ -68,7 +68,8 @@
     float h=max(d.y,0.);
     vec3 a=mix(fog,sky,1.-exp(-h*3.8));
     float s=max(0.,dot(d,sun));
-    return a+tint*(.24*pow(s,7.)+.6*pow(s,115.)+1.8*smoothstep(.99925,.99955,s));
+    float halo=pow(s,8.)*.28+.71*pow(s,105.);
+    return a+tint*(halo+1.8*smoothstep(.99925,.99955,s));
   }`;
   const skyVertex=`
   attribute vec2 a;
@@ -84,12 +85,18 @@
     uv.x+=time*.00023;
     float cloud=noise(uv)*.59+noise(uv*2.6)*.25+noise(uv*6.3)*.11+.05*noise(uv*13.4);
     col=mix(col,mix(fog*.70,vec3(1.,.99,.93),.75-night*.66),smoothstep(.49,.74,cloud)*smoothstep(.01,.23,d.y)*.48);
+    // Angular noise disperses outwards from the sun, fading at the horizon.
+    vec2 ray=vec2(d.x*sun.z-sun.x*d.z,d.y*sun.z-sun.y*d.z);
+    float shaft=noise(vec2(atan(ray.y,ray.x+.00001)*.047+time*.0004,.52));
+    col+=tint*shaft*pow(max(0.,dot(d,sun)),12.)*smoothstep(.0,.16,d.y)*.16;
     gl_FragColor=vec4(col,1.);
   }`;
   const frag=common+`
   varying vec3 world,normal,colour,local;
   varying float mat;
   uniform float flash;
+  uniform vec4 flare,vehicle;
+  uniform vec2 course;
   void main(){
     vec3 v=eye-world;
     float dist=length(v);
@@ -110,7 +117,12 @@
       float line=smoothstep(.30,.33,ref.y)*(1.-smoothstep(.33,.44,ref.y));
       if(mat<1.5) col=colour*(light*1.12+.20)+env*(.075+rim*.5+line*.15);
       else col=colour*.54+env*(.16+rim*.68+line*.22);
-      col+=sunlit*(2.*pow(glint,108.)+.18*pow(glint,12.));
+      // Layer a narrow clear coat and coloured rail reflections over the sky probe.
+      float band=exp(-abs(ref.y+.08)*23.);
+      vec3 neon=mix(vec3(1.,.048,.27),vec3(.03,.79,1.),smoothstep(-.1,.1,ref.x));
+      col+=sunlit*(2.3*pow(glint,108.)+.21*pow(glint,12.));
+      col+=mix(tint,neon,night)*(.09+.49*night)*band;
+      col+=rim*(.13+night*.26)*mix(sky,neon,night);
     }else if(mat>2.5 && mat<3.5){
       col=colour;
     }else if(mat>3.5 && mat<4.5){
@@ -121,11 +133,29 @@
       col+=(fine-.5)*.095;
       col+=sunlit*(.36*pow(glint,24.)+.065)*(.55+grooves*.6)*rim;
       col*=1.-.32*night;
-      col+=night*vec3(.15,.18,.22)*max(0.,1.-abs(dot(v.xz,vec2(.0,1.))-.998)*32.)*exp(-dist*.025);
+      // Wet track. Project the 24 m grid of lights onto a noisy reflection ray.
+      float z=world.z;
+      float lane=world.x-course.x*(51.*sin(z/151.)+22.*sin(z/87.+course.y)+8.*sin(z/55.));
+      float edge=abs(lane);
+      col*=.78+.22*smoothstep(0.,2.,10.7-edge);
+      if(night>.9){
+        vec2 bounce=vec2(lane,z)+ref.xz*7.95/max(.1,ref.y);
+        float pool=exp(-length(vec2(edge-8.,mod(z+12.,24.)-12.)*.21));
+        float ribbon=exp(-abs(abs(bounce.x)-9.+.45*(fine-.5))*.32);
+        float streak=exp(-abs(mod(bounce.y+12.,24.)-12.)*.16);
+        float reflection=.39*pool+.73*ribbon*streak+.41*exp(-abs(edge-9.2)*.72);
+        vec3 rail=mix(vec3(1.,.05,.35),vec3(.0,.72,1.),smoothstep(-2.,2.,lane));
+        col+=(rail*reflection+sky*.55)*(.3+grooves*.94+fine*.36)*rim;
+      }
+      vec2 car=world.xz-vehicle.xz;
+      vec2 rear=vec2(abs(car.x)-.71,car.y+2.52);
+      col+=mix(vec3(.99,.076,.02),vec3(.01,.61,1.),max(0.,vehicle.w))*
+        exp(-dot(rear,rear*vec2(2.1,.49)))*(.23+.41*night+.42*abs(vehicle.w))*(fine+.53);
     }else if(mat>4.5 && mat<5.5){
       float f=noise(world.xz*.002+world.y*.0009);
       float grain=noise(world.xz*.023+world.y*.016);
-      col*=.76+f*.32+grain*.17+.054*sin(world.y*2.+f*8.);
+      float layer=fract(world.y*.32+f*.43+world.x*.017+sin(world.z*.18)*.081);
+      col*=.72+f*.32+grain*.27+.084*sin(world.y*2.+f*8.)-.16*smoothstep(.85,1.,layer);
     }else if(mat>5.5 && mat<6.5){
       alpha=colour.r;
       col=vec3(.019,.014,.026);
@@ -139,7 +169,8 @@
       col=colour*(light*.63+.18)+smoothstep(-.10,.0,ref.y)*atmosphere(ref)*.32+pow(glint,80.);
     }else if(mat>10.5 && mat<11.5){
       float surf=noise(world.xz*vec2(.002,.03)+time*.003);
-      col=mix(colour,sky,.31)+tint*(.37*surf+.8*step(.8,surf))*pow(glint,8.);
+      col=mix(colour,atmosphere(ref),.16+.43*rim)+tint*(.63*surf+1.1*step(.8,surf))*pow(glint,8.);
+      col+=vec3(.58,.91,1.)*smoothstep(.74,.96,surf)*.56;
     }else if(mat>11.5 && mat<12.5){
       // Armour and gunmetal. Catch the light strips along bevels and visor edges.
       float fleck=noise(local.xy*1.4+local.z);
@@ -147,6 +178,20 @@
       float gloss=pow(max(0.,dot(ref,normalize(vec3(-.4,.7,-.5)))),28.);
       col=colour*(.52+up*.38+lit*.46+.12*fleck);
       col+=vec3(.23,.37,.53)*(.54*rim+.38*ribbon+gloss*.67)+tint*.12*rim;
+    }else if(mat>14.5){
+      // Lab 08. Recess a second plane behind each pane, shifted by view angle.
+      bool side=abs(n.x)>.5;
+      vec2 face=vec2(side?world.z:world.x,world.y);
+      vec2 uv=face/vec2(2.3,3.25);
+      vec2 pane=fract(uv),cell=floor(uv);
+      float room=texture2D(grain,(cell+vec2(.5))/256.,-8.).r;
+      vec2 back=pane-vec2(side?v.z:v.x,v.y)*.29/max(.16,dot(v,n));
+      float recess=step(.0,min(back.x,back.y))*step(max(back.x,back.y),1.);
+      float frame=step(.074,pane.x)*step(pane.x,.936)*step(.19,pane.y)*step(pane.y,.84);
+      vec3 hue=mix(vec3(.1,.65,1.),vec3(1.,.47,.32),step(.77,room));
+      float lamp=step(.67,back.y)*step(.18,back.x)*step(back.x,.84);
+      col=colour*.65+frame*(vec3(.048,.093,.158)+hue*step(.53,room)*(.16+recess*(.47*room+.31*lamp)));
+      col+=rim*sky*.46;
     }else if(mat>12.5){
       // Repeating ceiling fixtures and recessed work lights in the service lanes.
       vec2 cell=mod(world.xz+vec2(4.,3.),vec2(8.,6.))-vec2(4.,3.);
@@ -169,6 +214,11 @@
         col*=.5+.5*smoothstep(0.,.46,world.y);
       }
     }
+    if(flare.w!=0.){
+      vec3 delta=flare.xyz-world;
+      vec3 hue=flare.w<0.?vec3(.08,.74,1.):vec3(1.,.3,.038);
+      col+=hue*abs(flare.w)*(.35+.65*max(0.,dot(n,normalize(delta))))/(1.+.096*dot(delta,delta));
+    }
     col=mix(col,vec3(1.,.39,.10),flash);
     float haze=1.-exp(-dist*(night==.25?.014:(.00255+.0011*night)));
     col=mix(col,fog,haze);
@@ -177,7 +227,7 @@
   const palettes=[
     [0x196aa5,0xffbc83,0xffb65b,[.775,.30,.69],0],
     [0x2076b7,0xffede2,0xffefc0,[-.38,.45,.73],0],
-    [0x221956,0xcc638e,0xff604c,[.43,.16,.89],1],
+    [0x140e41,0xa84786,0xff7854,[.43,.16,.89],1],
     [0x1e3040,0x51405a,0xff5d16,[-.5,.86,.44],.25],
     [0x1e3040,0x1f4e6a,0x00cfff,[-.5,.86,.44],.25],
     [0x221842,0x4e385d,0xf529a9,[-.5,.86,.44],.25]
@@ -197,7 +247,7 @@
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
       const u={prog};
-      for(const key of 'origin model view eye scale time sky sun fog night tint flash'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
+      for(const key of 'origin model view eye scale time sky sun fog night tint flash flare vehicle course'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
       return u;
     }
     const p=program(vert,frag), sky=program(skyVertex,skyFrag);
@@ -216,7 +266,7 @@
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.depthFunc(gl.LEQUAL);
     let tick=0;
-    function begin(cam,route,time,foreground=false) {
+    function begin(cam,route,time,foreground=false,flare=[0,0,0,0],vehicle=[0,0,0,0]) {
       tick++;
       for(const [data,b] of cache) if(tick-b.tick>90) {gl.deleteBuffer(b.buffer);cache.delete(data);}
       gl.viewport(0,0,canvas.width,canvas.height);
@@ -235,6 +285,10 @@
           gl.drawArrays(gl.TRIANGLES,0,3);
         }
       }
+      gl.uniform4fv(p.flare,flare);
+      gl.uniform4fv(p.vehicle,vehicle);
+      const profile=Ruin.routes[route];
+      gl.uniform2f(p.course,profile?.bend||0,profile?.seed||0);
       gl.enable(gl.DEPTH_TEST);
       for(const i of attributes) gl.enableVertexAttribArray(i);
     }
