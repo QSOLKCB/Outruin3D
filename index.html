@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111216">
+  <title>Outruin 3D · Combat Racing</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="src/race.js"></script>
+  <script defer src="src/render.js"></script>
+  <script defer src="src/software.js"></script>
+  <script defer src="src/car.js"></script>
+  <script defer src="src/road.js"></script>
+  <script defer src="src/view.js"></script>
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/game.js"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+  <symbol id="keys" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h.5m3 0H9m3 0h.5m3 0h.5m3 0h.5M5 12h.5m3 0H9m3 0h.5m3 0h.5m3 0h.5M8 15.4h8"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 5 14h6l-1 8 9-13h-6z"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+  <symbol id="arrow" viewBox="0 0 34 20"><path stroke-width="4" d="m3 2 8 8-8 8m9-16 8 8-8 8m9-16 8 8-8 8"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M3 10q9-3 18 0m-18 2q7 0 8 9m10-9q-7 0-8 9"/><circle cx="12" cy="12" r="1"/></symbol>
+</svg>
+<main id="app">
+  <canvas id="world" aria-label="3D combat race"></canvas>
+  <canvas id="effects"></canvas>
+  <div id="home">
+    <header>
+      <div class="brand"><img alt="" src="icon.svg">QSOL-IMC</div>
+      <div class="tools">
+        <button id="help" title="Controls (H)" aria-label="Controls"><svg><use href="#keys"/></svg><span>Controls</span></button>
+        <button id="sound" title="Toggle sound (M)" aria-label="Sound"><svg><use href="#volume"/></svg></button>
+        <button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg><use href="#expand"/></svg></button>
+      </div>
+    </header>
+    <section id="launch">
+      <div class="eyebrow"><i></i> Combat racing</div>
+      <h1 aria-label="Outruin 3D">
+        <svg viewBox="0 0 568 94" fill="currentColor" aria-hidden="true">
+          <g transform="translate(21 2)skewX(-12)" fill-rule="evenodd">
+            <path d="M0 15 15 0h45l10 10v64L55 89H10L0 79zm23 7v47h21l3-3V20H25z"/>
+            <path d="M76 0h23v68h21l3-3V0h23v74l-15 15H86L76 79zM152 0h68v21h-23v68h-23V21h-22z"/>
+            <path d="M226 0h59l11 11v33l-12 12 16 33h-26l-13-29h-12v29h-23zm23 20v21h21l3-3V20z"/>
+            <path d="M303 0h23v68h21l3-3V0h23v74l-15 15h-45l-10-10zM380 0h23v89h-23zM410 0h22l26 46V0h22v89h-22l-26-46v46h-22z"/>
+            <path fill="var(--lime)" d="M490 0h24l4 4v13l-5 5 5 4v12l-6 6h-24V34h17l2-2v-6h-11v-9h11v-7h-17zm33 0h21l7 7v30l-7 7h-21zm11 10v24h5l2-2V12l-2-2z"/>
+          </g>
+        </svg>
+      </h1>
+      <div class="selectLine">
+        <div aria-live="polite"><div class="tiny">Route <span id="index"></span></div>
+          <h2 id="course"></h2><div id="distance" class="sub"></div></div>
+        <div class="arrows"><button data-route="-1" aria-label="Previous route"><svg class="back"><use href="#next"/></svg></button><button data-route="1" aria-label="Next route"><svg><use href="#next"/></svg></button></div>
+      </div>
+      <button id="start" class="primary">Start race <svg><use href="#arrow"/></svg></button>
+      <div id="best"></div>
+    </section>
+    <section id="ride">
+      <button data-car="-1" aria-label="Previous car"><svg class="back"><use href="#next"/></svg></button>
+      <div aria-live="polite"><div class="tiny" id="class"></div><h2 id="vehicle"></h2><div class="sub" id="spec"></div></div>
+      <button data-car="1" aria-label="Next car"><svg><use href="#next"/></svg></button>
+    </section>
+  </div>
+  <section id="hud" hidden aria-label="Race instruments">
+    <div id="danger"></div>
+    <div id="place"><div class="tiny">Position</div><b id="rank"></b><em> / 6</em></div>
+    <div id="centre"><div class="split"><span id="where"></span><span id="lap"></span></div>
+      <div id="routeBar"><div id="completed"></div></div>
+      <div class="split"><span id="remain"></span><span id="score"></span></div></div>
+    <button id="pauseGame" aria-label="Pause race"><svg><use href="#pause"/></svg></button>
+    <div id="count"></div><div id="notice" role="status"></div>
+    <div id="weapons">
+      <div class="split"><span>Armour</span><strong id="health"></strong></div>
+      <div class="meter"><i id="armour"></i></div>
+      <div class="split"><span id="cannon">Twin guns</span><span id="missiles"></span></div>
+      <div class="meter"><i id="heat"></i></div>
+    </div>
+    <div id="drive">
+      <b id="speed"></b> <em>km/h</em>
+      <div class="meter"><i id="boost"></i></div>
+      <div class="split"><span id="boostName">Nitro</span><span id="boostValue"></span></div>
+    </div>
+    <div id="hint">W / ↑ &nbsp; Accelerate &nbsp; · &nbsp; A D &nbsp; Steer &nbsp; · &nbsp; Space &nbsp; Fire &nbsp; · &nbsp; E &nbsp; Seeker &nbsp; · &nbsp; Shift &nbsp; Nitro</div>
+    <div id="touch">
+      <div><button data-drive="left" aria-label="Steer left"><svg class="back"><use href="#next"/></svg></button><button data-drive="right" aria-label="Steer right"><svg><use href="#next"/></svg></button><button data-drive="brake">Brake</button></div>
+      <div><button data-drive="rocket">Seeker</button><button data-drive="boost"><svg><use href="#bolt"/></svg>Nitro</button><button data-drive="fire"><svg><use href="#cross"/></svg>Fire</button></div>
+    </div>
+  </section>
+  <dialog id="panel" aria-labelledby="heading">
+    <div class="eyebrow"><i></i><span id="panelLabel"></span></div>
+    <button id="close" aria-label="Close"><svg><use href="#exit"/></svg></button>
+    <h2 id="heading"></h2>
+    <div id="instructions" hidden>
+      <p>Beat five rivals to the line. A wreck costs time. Your crew automatically repairs the car and gets you moving again.</p>
+      <div class="keys">
+        <span>Drive / brake</span><b>W S &nbsp; / &nbsp; ↑ ↓</b><span>Steer</span><b>A D &nbsp; / &nbsp; ← →</b>
+        <span>Twin guns</span><b>Space / LMB</b><span>Seeker rocket</span><b>E / RMB</b>
+        <span>Nitro</span><b>Shift</b><span>Camera / pause</span><b>C / Esc</b>
+        <span>Sound / fullscreen</span><b>M / F</b>
+      </div>
+      <p>Line up the amber brackets for gunfire and release to cool. Seekers lock onto rivals up to 220 m ahead. Dodge red rounds. A red arrow warns of a shot from behind. Follow another car closely to charge nitro.</p>
+      <p><strong class="green">+ Repair</strong> &nbsp; <strong class="blue">» Nitro</strong> &nbsp; <strong class="gold">III Rockets</strong> &nbsp; Avoid striped barriers.</p>
+      <p>Touch uses auto-throttle. Gamepad uses left stick, RT / LT, A for guns, B for seekers, X for nitro, Y for camera and Start to pause.</p>
+    </div>
+    <div id="results" hidden></div>
+    <button class="primary" id="action"></button>
+    <div id="secondary"><button id="retry">Restart</button><button id="camera">Camera</button><button id="mute">Audio</button><button id="quit">Quit race</button></div>
+  </dialog>
+  <noscript>JavaScript is required to run Outruin 3D.</noscript>
+</main>
+</body>
+</html>
