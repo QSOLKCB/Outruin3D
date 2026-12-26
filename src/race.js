@@ -1,0 +1,252 @@
+// Fixed-step simulation. Distance is longitudinal chainage, x is across the road.
+globalThis.Ruin = (() => {
+  'use strict';
+  const routes = [
+    {name:'Cinder Pass', km:4.8, region:'Redrock', seed:37, bend:1, rise:1},
+    {name:'Breaker Bay', km:5.6, region:'Coast', seed:98, bend:1.21, rise:.66},
+    {name:'Neon Divide', km:6.4, region:'Industrial', seed:222, bend:1.36, rise:1.15}
+  ];
+  const garage = [
+    {name:'Jackal GT', paint:0xff5416, max:66, power:11, hp:120, grip:1.14, type:'All-rounder'},
+    {name:'Mako XR', paint:0x00dce8, max:72, power:10, hp:94, grip:1.22, type:'Interceptor'},
+    {name:'Rampart V8', paint:0xeae6cf, max:61, power:12, hp:162, grip:1.06, type:'Heavyweight'}
+  ];
+  const names=['YOU','VOLT','ROOK','FUSE','DUSK','RAZOR'];
+  const paints=[0,0x04c1ff,0xfadb29,0xc755ff,0xff244c,0x80e659];
+  const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+  const mix=(a,b,t)=>a+(b-a)*t;
+  function random(seed) {
+    return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  }
+  // An analytic ribbon keeps geometry, curvature, racing lines and hazards aligned.
+  function centre(r,s) {
+    return r.bend*(51*Math.sin(s/151)+22*Math.sin(s/87+r.seed)+8*Math.sin(s/55));
+  }
+  function height(r,s) {
+    return r.rise*(5*Math.sin(s/110)+1.4*Math.sin(s/53+r.seed));
+  }
+  const slope=(r,s)=>(height(r,s+1)-height(r,s-1))*.5;
+  const tangent=(r,s)=>(centre(r,s+1)-centre(r,s-1))*.5;
+  const bend=(r,s)=>(tangent(r,s+2)-tangent(r,s-2))*.25;
+  const STEP=1/120;
+  function create(route=0,model=0) {
+    const r=routes[route], roll=random(r.seed), end=r.km*1000;
+    const cars=names.map((name,id)=>{
+      const spec=garage[id?id%3:model];
+      return {id,name,spec,paint:id?paints[id]:spec.paint,model:id?id%3:model,
+        x:id%2?3:-3,s:Math.floor((id+1)/2)*12,v:0,vx:0,steer:0,
+        hp:spec.hp,shield:0,down:0,boost:1,nitro:false,heat:0,hot:false,
+        reload:id?4+roll()*3:0,rockets:4,rocketDelay:0,hit:0,flash:0,
+        phase:roll()*6,finished:null,place:0,braking:false,slip:0};
+    });
+    const items=[];
+    for(let s=140,i=0;s<end-90;s+=115+Math.floor(roll()*65),i++) {
+      const x=[-6,-3,0,3,6][Math.floor(roll()*5)];
+      const type=['boost','ammo','repair','boost','repair','ammo'][i%6];
+      items.push({s,x,type,used:false});
+      if(i%3!==0) items.push({s:s+42,x:x>=0?-4.8:4.8,type:'barrier',used:false});
+    }
+    return {route,r,model,end,cars,items,shots:[],events:[],clock:-3,results:[],kills:0,
+      supplies:0,wrecks:0,notice:'',noticeTime:0,damage:0,draft:false,done:false};
+  }
+  function position(g,p=g.cars[0]) {
+    return p.place || 1+g.cars.filter(c=>c!==p && (c.place || c.s>p.s || (c.s===p.s && c.id<p.id))).length;
+  }
+  function target(g,p=g.cars[0],rocket=false) {
+    let best=null,score=Infinity;
+    for(const c of g.cars) {
+      if(c===p || c.down || c.place || c.shield) continue;
+      const d=c.s-p.s, x=Math.abs(c.x-p.x);
+      if(d<=0 || d>(rocket?220:145) || (!rocket && x>2.45+d*.052)) continue;
+      const value=d+x*6;
+      if(value<score) {best=c;score=value;}
+    }
+    return best;
+  }
+  function say(g,msg) { g.notice=msg; g.noticeTime=1.6; }
+  function event(g,type,c) { g.events.push({type,x:c.x,s:c.s,id:c.id}); }
+  function hit(g,c,amount,owner,shock=0) {
+    if(c.shield>0 || c.down>0 || c.place) return;
+    c.hp=Math.max(0,c.hp-amount);
+    c.hit=.14;
+    c.v*=1-shock;
+    event(g,'impact',c);
+    if(!c.id) g.damage=.38;
+    if(c.hp) return;
+    c.down=1.9;
+    c.v*=.43;
+    c.nitro=false;
+    event(g,'wreck',c);
+    if(!c.id) {g.wrecks++; say(g,'Rebooting armour');}
+    if(owner===0) {
+      g.kills++;
+      g.cars[0].boost=clamp(g.cars[0].boost+.35);
+      say(g,c.name+' disabled  +35% nitro');
+    }
+  }
+  function fire(g,c,t,kind) {
+    const missile=kind==='rocket', enemy=kind==='bolt';
+    const sign=t && t.s<c.s?-1:1;
+    const v=enemy?c.v+sign*68:missile?173:295;
+    const lane=t?t.x:c.x, life=enemy?2.4:missile?2.2:.69;
+    g.shots.push({owner:c.id,kind,target:t?.id,x:c.x,s:c.s+sign*1.4,
+      vx:t && !missile?(lane-c.x)/Math.max(.08,Math.abs(t.s-c.s)/Math.max(5,Math.abs(v-t.v))):0,
+      v,life,sign});
+    c.flash=.065;
+    if(!enemy || !t.id) event(g,kind,c);
+  }
+  function ordnance(g,dt) {
+    for(const b of g.shots) {
+      b.life-=dt;
+      const old=b.s,prev=b.x;
+      b.s+=b.v*dt;
+      if(b.kind==='rocket') b.x+=clamp(g.cars[b.target].x-b.x,-34*dt,34*dt);
+      else b.x+=b.vx*dt;
+      // Sweep each segment, including the target's motion, to avoid tunnelling.
+      for(const c of g.cars) {
+        if(c.id===b.owner || c.place || c.down || c.shield) continue;
+        const before=old-(c.s-c.v*dt),after=b.s-c.s;
+        if(Math.min(before,after)>2.3 || Math.max(before,after)<-2.3) continue;
+        const u=clamp(before/(before-after || 1));
+        const reach=b.kind==='rocket'?2:1.36;
+        if(Math.abs(mix(prev,b.x,u)-c.x)>reach) continue;
+        const rocket=b.kind==='rocket';
+        hit(g,c,rocket?86:b.kind==='bolt'?9:8,b.owner,rocket?.24:.014);
+        if(rocket) event(g,'blast',c);
+        b.life=0;
+        break;
+      }
+    }
+    g.shots=g.shots.filter(b=>b.life>0 && Math.abs(b.x)<20);
+  }
+  // Adapted from GameTricks Labs 16 & 20. Distribute acceleration requests
+  // equally. Load transfer changes each tyre's combined force budget.
+  function grip(ax,ay,mu) {
+    const front=clamp(.5-ax*.54/(2.65*9.81),.2,.8);
+    const shift=ay*.54/(2*1.58*9.81);
+    const demand=Math.hypot(ax,ay)/4;
+    let delivered=0;
+    for(let i=0;i<4;i++) {
+      const axle=i<2?front:1-front;
+      const load=clamp(axle*.5+(i%2?-shift:shift),0,axle);
+      delivered+=Math.min(demand,mu*9.81*load);
+    }
+    return demand?delivered/(4*demand):1;
+  }
+  function drive(g,c,input,dt) {
+    const p=g.cars[0], ai=c.id!==0;
+    for(const k of ['shield','hit','flash','reload','rocketDelay']) c[k]=Math.max(0,c[k]-dt);
+    if(c.down) {
+      c.down=Math.max(0,c.down-dt);
+      c.s=Math.min(g.end-.1,c.s+c.v*dt);
+      c.v*=1-dt;
+      if(!c.down) {
+        c.hp=c.spec.hp;c.shield=3;c.boost=1;c.v=27;c.vx=0;c.x=clamp(c.x,-6,6);
+        if(!ai) say(g,'Armour restored');
+      }
+      return;
+    }
+    const curve=bend(g.r,c.s), off=Math.abs(c.x)>8.1;
+    let steer=input.steer||0, throttle=input.gas?1:0, brake=input.brake;
+    let speed=c.spec.max;
+    if(ai) {
+      const gap=c.s-p.s;
+      const lane=5.9*Math.sin(c.phase+c.s/(80+c.id*11));
+      let aim=lane-clamp(bend(g.r,c.s+42)*335,-1.6,1.6);
+      for(const o of g.cars) {
+        if(o===c || o.place || o.s<c.s || o.s-c.s>23 || Math.abs(o.x-c.x)>2.9) continue;
+        aim=o.x+(o.x>0?-3.7:3.7);
+      }
+      for(const h of g.items) if(h.type==='barrier' && !h.used && h.s>c.s && h.s-c.s<44 && Math.abs(h.x-aim)<3)
+        aim=0;
+      steer=clamp((aim-c.x)*.46-c.vx*.14,-1,1);
+      speed=57+c.id*2.72-clamp(gap*.045,-7,9)-Math.abs(curve)*470;
+      throttle=1; brake=false;
+      if(!c.reload) {
+        let t=null, distance=102;
+        for(const o of g.cars) {
+          const d=Math.abs(c.s-o.s);
+          if(o===c || o.down || o.place || o.shield || d<8) continue;
+          if(d<distance) { t=o;distance=d*(o.id?1:.45); }
+        }
+        if(t) fire(g,c,t,'bolt');
+        c.reload=t?1.85+c.id*.27:.35;
+      }
+    } else {
+      c.heat=Math.max(0,c.heat-dt*(c.hot?.54:input.fire?.08:.5));
+      if(c.heat<.24) c.hot=false;
+      if(input.fire && !c.reload && !c.hot) {
+        fire(g,c,target(g),'gun'); c.reload=.093;c.heat+=.067;
+        if(c.heat>=1) {c.heat=1;c.hot=true;}
+      }
+      if(input.rocket && !c.rocketDelay && c.rockets>0) {
+        const t=target(g,c,true);
+        if(t) {fire(g,c,t,'rocket');c.rocketDelay=1;c.rockets--;}
+        else if(g.noticeTime<=0) say(g,'No forward lock');
+      }
+      g.draft=g.cars.some(o=>o!==p && !o.down && !o.place && o.s>p.s && o.s-p.s<35 && Math.abs(o.x-p.x)<2.3);
+    }
+    c.braking=!!brake;
+    c.nitro=!ai && !!input.boost && !brake && (c.nitro?c.boost>0:c.boost>.08);
+    c.boost=clamp(c.boost+dt*(c.nitro?-.28:!ai && g.draft?.16:.042));
+    c.steer+=((brake?steer*.82:steer)-c.steer)*dt*8;
+    const corner=.37*curve*c.v*c.v, steering=c.steer*Math.min(19,c.v*1.4);
+    const ax=brake?-17:c.nitro?16:throttle?(ai?11.6:c.spec.power)*(1-.43*clamp(c.v/speed)):-3;
+    const ay=steering+corner*(ai?.86:.53);
+    const scale=grip(ax,ay,c.spec.grip*(off?.57:1));
+    c.slip=1-scale;
+    const limit=speed+(c.nitro?19:0);
+    const propulsion=ax*scale+(c.nitro?6:0);
+    c.v=clamp(c.v+dt*(propulsion-(off?.24*c.v:0)),0,Math.max(limit,c.v-dt*10));
+    c.vx+=(ay*scale-corner-c.vx*1.54-clamp(Math.abs(c.x)-7,0,2)*Math.sign(c.x)*3.4)*dt;
+    c.x+=c.vx*dt;
+    if(Math.abs(c.x)>9.15) {
+      c.x=clamp(c.x,-9.15,9.15);
+      c.vx*=-.29;
+      c.v=c.v*(1-.36*dt);
+      if(!ai && c.v>14 && !c.hit) { c.hit=.14;event(g,'scrape',c); }
+    }
+    c.s+=dt*c.v;
+  }
+  function step(g,input={},dt=STEP) {
+    if(g.done) return;
+    const old=g.clock;
+    g.clock+=dt;
+    if(Math.ceil(old)!==Math.ceil(g.clock) && old<=0) event(g,'tick',g.cars[0]);
+    if(g.clock<0) return;
+    g.damage=Math.max(0,g.damage-dt);
+    g.noticeTime=Math.max(0,g.noticeTime-dt);
+    for(const c of g.cars) if(!c.place) drive(g,c,input,dt);
+    for(const c of g.cars) {
+      if(c.place || c.down) continue;
+      for(const o of g.cars) {
+        if(o.id<=c.id || o.down || o.place || Math.abs(c.x-o.x)>2.17 || Math.abs(c.s-o.s)>4.55) continue;
+        const back=c.s<o.s?c:o,front=back===c?o:c;
+        if(back.v>front.v) {
+          const dv=back.v-front.v;
+          back.v-=dv*.65;front.v+=dv*.35;
+          if(dv>7) {event(g,'impact',back);hit(g,front,7,back.id);}
+        }
+        const side=c.x>o.x?1:-1;
+        c.vx+=side*dt*28; o.vx-=side*dt*28;
+      }
+      for(const h of g.items) {
+        if(h.used || Math.abs(h.s-c.s)>2 || Math.abs(h.x-c.x)>2.1) continue;
+        if(h.type==='barrier') {hit(g,c,12,-1,.27);h.used=true;continue;}
+        if(c.id!==0) continue;
+        h.used=true;g.supplies++;event(g,'supply',c);
+        if(h.type==='repair'){c.hp=Math.min(c.spec.hp,c.hp+55);say(g,'Armour repair');}
+        if(h.type==='boost'){c.boost=1;say(g,'Nitro full');}
+        if(h.type==='ammo'){c.rockets=Math.min(c.rockets+3,9);c.heat=0;c.hot=false;say(g,'Seeker reload');}
+      }
+    }
+    const crossing=g.cars.filter(c=>!c.place && c.s>=g.end);
+    const time=c=>g.clock-(c.s-g.end)/Math.max(.01,c.v);
+    for(const c of crossing.sort((a,b)=>time(a)-time(b))) {
+      c.finished=Math.max(0,time(c)); c.place=g.results.push(c.id);
+      if(!c.id) g.done=true;
+    }
+    ordnance(g,dt);
+  }
+  return {routes,garage,clamp,mix,random,centre,height,slope,tangent,bend,create,position,target,grip,step,STEP};
+})();
