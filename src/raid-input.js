@@ -8,10 +8,10 @@
     invert.checked=read('invert')==='true';
     sensitivity.oninput=()=>save('look',sensitivity.value);
     invert.onchange=()=>save('invert',invert.checked);
-    let locked=false,drag=false,mouse=0;
+    let locked=false,drag=false,mouse=0,slot=null;
     const captured=()=>document.pointerLockElement===hud;
     function reset(){
-      pointers.clear();taps.clear();mouse=0;
+      pointers.clear();taps.clear();mouse=0;slot=null;
       hud.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'));
       if(captured())document.exitPointerLock();
     }
@@ -77,7 +77,15 @@
       if(p && ![...pointers.values()].some(v=>v.type===p.type))
         hud.querySelector('[data-fps="'+p.type+'"]')?.classList.remove('pressed');
     };
+    hud.addEventListener('wheel',e=>{
+      const r=current();
+      if(!r || !e.deltaY || e.ctrlKey)return;
+      e.preventDefault();
+      const count=Ruin.depot.weapons.length;
+      slot=((slot??r.slot)+Math.sign(e.deltaY)+count)%count;
+    },{passive:false});
     function press(k) {
+      if(/^Digit[1-4]$/.test(k))slot=Number(k[5])-1;
       const action={KeyE:'use',KeyR:'reload',Space:'fire'}[k];
       if(action)taps.add(action);
     }
@@ -91,6 +99,7 @@
       };
       const limit=n=>Ruin.clamp(n,-1,1);
       return {
+        slot,cycle:active('swap')||buttons[5]?1:0,
         forward:limit(key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown')-axis(1)-(move?.dy||0)),
         side:limit(key('KeyD')-key('KeyA')+axis(0)+(move?.dx||0)),
         turn:key('ArrowRight')-key('ArrowLeft')+axis(2)*sensitivity.value/100,
@@ -102,6 +111,6 @@
         sprint:key('ShiftLeft')||key('ShiftRight')||buttons[10]
       };
     }
-    return {reset,sample,press,consumed:()=>taps.clear(),captured,drag:()=>drag||!hud.requestPointerLock};
+    return {reset,sample,press,consumed:()=>{taps.clear();slot=null;},captured,drag:()=>drag||!hud.requestPointerLock};
   };
 })();

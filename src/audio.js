@@ -32,6 +32,7 @@ Ruin.audio = function(enabled) {
     if(!enabled || !ctx) return;
     const spec={
       tick:[420,420,.1,.27],go:[870,870,.29,.27],select:[580,245,.09,.16],
+      breach:[0,0,.34,.54],kite:[182,52,.063,.24],rail:[1640,85,.42,.23],
       gun:[133,40,.08,.3],rocket:[640,44,.38,.29],bolt:[254,68,.19,.29],
       scrape:[0,0,.18,.19],impact:[0,0,.11,.35],wreck:[0,0,.96,.76],
       blast:[0,0,.6,.58],supply:[530,1220,.17,.26]

@@ -90,7 +90,6 @@
   varying vec3 world,normal,colour,local;
   varying float mat;
   uniform float flash;
-  uniform sampler2D atlas;
   void main(){
     vec3 v=eye-world;
     float dist=length(v);
@@ -141,28 +140,37 @@
     }else if(mat>10.5 && mat<11.5){
       float surf=noise(world.xz*vec2(.002,.03)+time*.003);
       col=mix(colour,sky,.31)+tint*(.37*surf+.8*step(.8,surf))*pow(glint,8.);
-    }
-    if(mat>11.5 && mat<12.5) {
-      vec4 actor=texture2D(atlas,colour.xy);
-      if(actor.a<.46) discard;
-      col=actor.rgb;
-    }else if(mat>12.5) {
-      // Lit steel bays with warm light pools under each ceiling fixture.
-      vec2 slab=world.xz;
-      float lamp=exp(-.5*length(vec2(world.x,mod(world.z+2.,4.)-2.)));
-      float grain=noise((slab+vec2(world.y*.8,world.y*.1))*.24);
-      float rimlight=exp(-.55*(10.-abs(world.x)));
-      col=colour*(.46+up*.36+lit*.54+.22*grain);
-      col+=vec3(.58,.84,1.)*(lamp*.34+rimlight*.25);
-      col+=vec3(.18,.056,.017)*exp(-abs(world.y-1.));
+    }else if(mat>11.5 && mat<12.5){
+      // Armour and gunmetal. Catch the light strips along bevels and visor edges.
+      float fleck=noise(local.xy*1.4+local.z);
+      float ribbon=smoothstep(.84,.98,abs(ref.y));
+      float gloss=pow(max(0.,dot(ref,normalize(vec3(-.4,.7,-.5)))),28.);
+      col=colour*(.52+up*.38+lit*.46+.12*fleck);
+      col+=vec3(.23,.37,.53)*(.54*rim+.38*ribbon+gloss*.67)+tint*.12*rim;
+    }else if(mat>12.5){
+      // Repeating ceiling fixtures and recessed work lights in the service lanes.
+      vec2 cell=mod(world.xz+vec2(4.,3.),vec2(8.,6.))-vec2(4.,3.);
+      float lamp=exp(-length(cell)*.67);
+      float grain=noise((world.xz+world.y*vec2(1.2,.37))*.34);
+      vec3 cool=vec3(.36,.78,1.);
       if(mat<13.5) {
-        float edge=length(fract(slab*.5)-.5);
-        col*=.81+.24*grain-.14*edge;
-        col+=rim*(vec3(.2,.47,.55)*lamp+.09);
+        vec2 tile=abs(fract(world.xz*.5)-.5);
+        float gap=smoothstep(.486,.498,max(tile.x,tile.y));
+        float wet=noise(world.xz*vec2(.068,.015));
+        vec2 bounce=mod(world.xz+ref.xz*6./max(.23,ref.y)+vec2(4.,3.),vec2(8.,6.))-vec2(4.,3.);
+        float spec=exp(-length(bounce*vec2(.72,2.4)));
+        float stripe=exp(-abs(abs(cell.x)-2.25)*2.);
+        col=colour*(.51+.31*grain+.27*wet-.34*gap)+cool*(lamp*.24+.04*rim);
+        col+=rim*(cool*spec*.54+tint*stripe*.22)*(.37+wet);
+      }else{
+        float edge=exp(-abs(world.y-.42)*1.46)+.58*exp(-abs(world.y-4.4));
+        col=colour*(.27+up*.29+lit*.39+.23*grain+lamp*.41);
+        col+=cool*(.056*rim+lamp*.115)+tint*(.155*edge+.045*rim);
+        col*=.5+.5*smoothstep(0.,.46,world.y);
       }
     }
     col=mix(col,vec3(1.,.39,.10),flash);
-    float haze=1.-exp(-dist*(.00255+.0011*night));
+    float haze=1.-exp(-dist*(night==.25?.014:(.00255+.0011*night)));
     col=mix(col,fog,haze);
     gl_FragColor=vec4(col,alpha);
   }`;
@@ -170,7 +178,9 @@
     [0x196aa5,0xffbc83,0xffb65b,[.775,.30,.69],0],
     [0x2076b7,0xffede2,0xffefc0,[-.38,.45,.73],0],
     [0x221956,0xcc638e,0xff604c,[.43,.16,.89],1],
-    [0x1e3040,0x314153,0x5d784a,[-.5,.86,.44],.25]
+    [0x1e3040,0x51405a,0xff5d16,[-.5,.86,.44],.25],
+    [0x1e3040,0x1f4e6a,0x00cfff,[-.5,.86,.44],.25],
+    [0x221842,0x4e385d,0xf529a9,[-.5,.86,.44],.25]
   ];
   function renderer(canvas) {
     const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true});
@@ -187,7 +197,7 @@
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
       const u={prog};
-      for(const key of 'origin model view eye scale time sky sun fog night tint flash atlas'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
+      for(const key of 'origin model view eye scale time sky sun fog night tint flash'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
       return u;
     }
     const p=program(vert,frag), sky=program(skyVertex,skyFrag);
@@ -197,20 +207,6 @@
     gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,bytes);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-    // Bind a complete one-pixel placeholder until the offline WebP decodes.
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,92,22,255]));
-    gl.useProgram(p.prog);gl.uniform1i(p.atlas,1);
-    gl.activeTexture(gl.TEXTURE0);
-    function atlas(img) {
-      gl.activeTexture(gl.TEXTURE1);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
-      gl.activeTexture(gl.TEXTURE0);
-    }
     const background=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,background);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
@@ -258,7 +254,7 @@
       gl.uniform1f(p.flash,flash);
       gl.drawArrays(gl.TRIANGLES,0,data.length/10);
     }
-    return {begin,draw,atlas};
+    return {begin,draw};
   }
   Object.assign(Ruin,{add,sub,mul,unit,cross,axes,rgb,mesh,renderer,palettes});
 })();
