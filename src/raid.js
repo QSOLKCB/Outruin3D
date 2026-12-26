@@ -212,7 +212,9 @@
     const ox=p.x,oz=p.z;
     move(r,p,(sn*f+cs*a)*pace,(cs*f-sn*a)*pace);
     const stride=Math.hypot(p.x-ox,p.z-oz);
+    const step=Math.floor(r.travel/1.85);
     r.travel+=stride;
+    if(Math.floor(r.travel/1.85)!==step)r.events.push('step'+(step%2));
     r.walk+=clamp((stride>.001?1:0)-r.walk,-dt*7,dt*7);
     if(input.use&&!r.lastUse)use(r);
     r.lastUse=!!input.use;
@@ -222,10 +224,10 @@
       r.reload=Math.max(0,r.reload-dt);
       if(!r.reload) {
         const n=Math.min(w.rounds-ammo.loaded,ammo.reserve);
-        ammo.loaded+=n;ammo.reserve-=n;r.events.push('select');
+        ammo.loaded+=n;ammo.reserve-=n;r.events.push('rack');
       }
     }else if(!r.swap && (input.reload&&!r.lastReload || !ammo.loaded) && ammo.loaded<w.rounds && ammo.reserve) {
-      r.reload=w.reload;r.events.push('select');
+      r.reload=w.reload;r.events.push('reload');
     }else if(input.fire && !r.wait && ammo.loaded)shoot(r);
     r.lastReload=!!input.reload;
     for(let i=0;i<r.enemies.length&&!r.result;i++)enemyStep(r,r.enemies[i],i,dt);

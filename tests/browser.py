@@ -23,6 +23,8 @@ def check(browser, software):
                             has_touch=software, reduced_motion='reduce')
     errors = []
     requests = []
+    workers = set()
+    page.on('worker', lambda w: workers.add(w.url))
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('request', lambda r: requests.append(r.url))
     page.on('response', lambda r: errors.append(str(r.status)+' '+r.url) if r.status >= 400 else None)
@@ -735,7 +737,9 @@ def check(browser, software):
         click('[data-car="1"]')
         assert '8 bends' in page.locator('#driftBest').text_content()
         click('[data-car="-1"]')
-    assert all(r.startswith(url.rsplit('/',1)[0]+'/') for r in requests), requests
+    # Choosing a difficulty before mute creates the local Demolab effects worker.
+    assert all(r.startswith(url.rsplit('/',1)[0]+'/') or
+               (r.startswith('blob:') and r in workers) for r in requests), requests
     assert not errors, errors
     print('PASS', 'software + touch + full race' if software else 'WebGL + keyboard', url)
     page.close()

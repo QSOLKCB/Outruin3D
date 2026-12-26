@@ -4,6 +4,10 @@
 
 The garage offers six-car combat and elimination races, on-foot supply raids, five weaponless Pursuit cases, a 15-stage police career, three solo time trials, nine night deliveries, three convoy relays, three night rally stages and three drift courses. Each mode works offline.
 
+## Implemented · Demolab audio
+
+[Soundcheck](README.md#signal-shift) is available from Controls and pause. All nine scores have two synchronised parts. Each chassis has its own engine, depot weapons have individual patches, and the four speaking roles use the same scripts as the captions. The two extra mixer sliders separate the car from the effects. Export any part or spoken cue as an editable Demolab recipe.
+
 ## Implemented · Last Car Running
 
 [Last Car Running](README.md#last-car-running) opens with **L**. Six unarmed cars compete across five elimination lines on Cinder Pass, Breaker Bay or Neon Divide.
@@ -71,6 +75,6 @@ The arcade reference is the flag threading and obstacle avoidance in *Buggy Boy*
 
 ## Next playtests
 
-Test the five cuts on a physical gamepad and in touch landscape. Compare how often new players survive the first line and whether they can read the gap while drafting. Check that a late boost can still change the outcome in the final duel.
+Check co-driver intelligibility on phone speakers, the engine balance on headphones and the siren under a radio interruption. Test the five cuts on a physical gamepad and in touch landscape. Compare how often new players survive the first line and whether they can read the gap while drafting. Check that a late boost can still change the outcome in the final duel.
 
 Keep records separate by mode. Prototype the driving challenge on one route before committing to a full campaign.
