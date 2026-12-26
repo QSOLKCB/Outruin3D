@@ -34,7 +34,7 @@ globalThis.Ruin = (() => {
     const cars=names.map((name,id)=>{
       const spec=garage[id?id%3:model];
       return {id,name,spec,paint:id?paints[id]:spec.paint,model:id?id%3:model,
-        x:id%2?3:-3,s:Math.floor((id+1)/2)*12,v:0,vx:0,steer:0,
+        x:id%2?3:-3,s:Math.floor((id+1)/2)*12,v:0,vx:0,steer:0,wheel:0,
         hp:spec.hp,shield:0,down:0,boost:1,nitro:false,heat:0,hot:false,
         reload:id?4+roll()*3:0,rockets:4,rocketDelay:0,hit:0,flash:0,
         phase:roll()*6,finished:null,place:0,braking:false,slip:0};
@@ -74,6 +74,7 @@ globalThis.Ruin = (() => {
     if(!c.id) g.damage=.38;
     if(c.hp) return;
     c.down=1.9;
+    if(!c.id)c.wheel=c.steer=0;
     c.v*=.43;
     c.nitro=false;
     event(g,'wreck',c);
@@ -121,17 +122,31 @@ globalThis.Ruin = (() => {
   }
   // Adapted from GameTricks Labs 16 & 20. Distribute acceleration requests
   // equally. Load transfer changes each tyre's combined force budget.
-  function grip(ax,ay,mu) {
-    const front=clamp(.5-ax*.54/(2.65*9.81),.2,.8);
-    const shift=ay*.54/(2*1.58*9.81);
+  function grip(ax,ay,mu,support=1) {
+    const front=clamp(.5-ax*.54/(2.65*9.81*support),.2,.8);
+    const shift=ay*.54/(2*1.58*9.81*support);
     const demand=Math.hypot(ax,ay)/4;
     let delivered=0;
     for(let i=0;i<4;i++) {
       const axle=i<2?front:1-front;
       const load=clamp(axle*.5+(i%2?-shift:shift),0,axle);
-      delivered+=Math.min(demand,mu*9.81*load);
+      delivered+=Math.min(demand,mu*support*9.81*load);
     }
     return demand?delivered/(4*demand):1;
+  }
+  // A touring-car steering rack adapted to the ribbon road. Keep the first
+  // few degrees of stick travel usable even when speed limits the wheel angle.
+  function turn(c,command,throttle,dt) {
+    const v2=c.v*c.v;
+    const aero=clamp((v2-36*36)/(45*45-36*36));
+    const acceleration=13.5+(2+2.5*throttle)*aero;
+    const lock=Math.min(.47/(1+.048*c.v),Math.atan2(2.65*acceleration,v2));
+    const reversing=command*c.steer<0;
+    const rate=reversing?24:command?14:18;
+    c.steer+=clamp(command-c.steer,-rate*dt,rate*dt);
+    const travel=1.55*dt;
+    c.wheel+=clamp(c.steer*lock-c.wheel,-travel,travel);
+    return v2*Math.tan(c.wheel)/2.65;
   }
   function drive(g,c,input,dt) {
     const p=g.cars[0], ai=c.id!==0;
@@ -188,17 +203,29 @@ globalThis.Ruin = (() => {
     }
     c.braking=!!brake;
     c.nitro=!ai && !!input.boost && !brake && (c.nitro?c.boost>0:c.boost>.08);
+    if(c.spare && c.boost<=.08) {c.boost=1;c.spare=false;say(g,'Reserve nitro online');}
     c.boost=clamp(c.boost+dt*(c.nitro?-.28:!ai && g.draft?.16:.042));
-    c.steer+=((brake?steer*.82:steer)-c.steer)*dt*8;
-    const corner=.37*curve*c.v*c.v, steering=c.steer*Math.min(19,c.v*1.4);
-    const ax=brake?-17:c.nitro?16:throttle?(ai?11.6:c.spec.power)*(1-.43*clamp(c.v/speed)):-3;
+    const corner=.37*curve*c.v*c.v;
+    let steering,downforce=1;
+    if(ai) {
+      c.steer+=((brake?steer*.82:steer)-c.steer)*dt*8;
+      steering=c.steer*Math.min(19,c.v*1.4);
+    } else {
+      steering=turn(c,steer,throttle,dt);
+      // Ease drive torque at full lock and increase available grip with speed.
+      throttle*=1-.48*c.steer*c.steer;
+      downforce+=.68*clamp(c.v*c.v/(42*42));
+    }
+    const ax=brake?-17:c.nitro?16:throttle?throttle*(ai?11.6:c.spec.power)*(1-.43*clamp(c.v/speed)):-3;
     const ay=steering+corner*(ai?.86:.53);
-    const scale=grip(ax,ay,c.spec.grip*(off?.57:1));
+    const scale=grip(ax,ay,c.spec.grip*(off?.57:1),downforce);
     c.slip=1-scale;
     const limit=speed+(c.nitro?19:0);
     const propulsion=ax*scale+(c.nitro?6:0);
     c.v=clamp(c.v+dt*(propulsion-(off?.24*c.v:0)),0,Math.max(limit,c.v-dt*10));
-    c.vx+=(ay*scale-corner-c.vx*1.54-clamp(Math.abs(c.x)-7,0,2)*Math.sign(c.x)*3.4)*dt;
+    // Faster tyre recovery when the wheel is released or countersteered.
+    const damping=ai?1.54:c.vx*c.steer<0?5.5:mix(3.8,1.28,Math.abs(c.steer));
+    c.vx+=(ay*scale-corner-c.vx*damping-clamp(Math.abs(c.x)-7,0,2)*Math.sign(c.x)*3.4)*dt;
     c.x+=c.vx*dt;
     if(Math.abs(c.x)>9.15) {
       c.x=clamp(c.x,-9.15,9.15);
@@ -209,7 +236,7 @@ globalThis.Ruin = (() => {
     c.s+=dt*c.v;
   }
   function step(g,input={},dt=STEP) {
-    if(g.done) return;
+    if(g.done || g.raid) return;
     const old=g.clock;
     g.clock+=dt;
     if(Math.ceil(old)!==Math.ceil(g.clock) && old<=0) event(g,'tick',g.cars[0]);
@@ -235,7 +262,7 @@ globalThis.Ruin = (() => {
         if(h.type==='barrier') {hit(g,c,12,-1,.27);h.used=true;continue;}
         if(c.id!==0) continue;
         h.used=true;g.supplies++;event(g,'supply',c);
-        if(h.type==='repair'){c.hp=Math.min(c.spec.hp,c.hp+55);say(g,'Armour repair');}
+        if(h.type==='repair'){c.hp=Math.max(c.hp,Math.min(c.spec.hp,c.hp+55));say(g,'Armour repair');}
         if(h.type==='boost'){c.boost=1;say(g,'Nitro full');}
         if(h.type==='ammo'){c.rockets=Math.min(c.rockets+3,9);c.heat=0;c.hot=false;say(g,'Seeker reload');}
       }

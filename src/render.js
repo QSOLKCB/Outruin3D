@@ -90,6 +90,7 @@
   varying vec3 world,normal,colour,local;
   varying float mat;
   uniform float flash;
+  uniform sampler2D atlas;
   void main(){
     vec3 v=eye-world;
     float dist=length(v);
@@ -141,6 +142,25 @@
       float surf=noise(world.xz*vec2(.002,.03)+time*.003);
       col=mix(colour,sky,.31)+tint*(.37*surf+.8*step(.8,surf))*pow(glint,8.);
     }
+    if(mat>11.5 && mat<12.5) {
+      vec4 actor=texture2D(atlas,colour.xy);
+      if(actor.a<.46) discard;
+      col=actor.rgb;
+    }else if(mat>12.5) {
+      // Lit steel bays with warm light pools under each ceiling fixture.
+      vec2 slab=world.xz;
+      float lamp=exp(-.5*length(vec2(world.x,mod(world.z+2.,4.)-2.)));
+      float grain=noise((slab+vec2(world.y*.8,world.y*.1))*.24);
+      float rimlight=exp(-.55*(10.-abs(world.x)));
+      col=colour*(.46+up*.36+lit*.54+.22*grain);
+      col+=vec3(.58,.84,1.)*(lamp*.34+rimlight*.25);
+      col+=vec3(.18,.056,.017)*exp(-abs(world.y-1.));
+      if(mat<13.5) {
+        float edge=length(fract(slab*.5)-.5);
+        col*=.81+.24*grain-.14*edge;
+        col+=rim*(vec3(.2,.47,.55)*lamp+.09);
+      }
+    }
     col=mix(col,vec3(1.,.39,.10),flash);
     float haze=1.-exp(-dist*(.00255+.0011*night));
     col=mix(col,fog,haze);
@@ -149,7 +169,8 @@
   const palettes=[
     [0x196aa5,0xffbc83,0xffb65b,[.775,.30,.69],0],
     [0x2076b7,0xffede2,0xffefc0,[-.38,.45,.73],0],
-    [0x221956,0xcc638e,0xff604c,[.43,.16,.89],1]
+    [0x221956,0xcc638e,0xff604c,[.43,.16,.89],1],
+    [0x1e3040,0x314153,0x5d784a,[-.5,.86,.44],.25]
   ];
   function renderer(canvas) {
     const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true});
@@ -166,7 +187,7 @@
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
       const u={prog};
-      for(const key of 'origin model view eye scale time sky sun fog night tint flash'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
+      for(const key of 'origin model view eye scale time sky sun fog night tint flash atlas'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
       return u;
     }
     const p=program(vert,frag), sky=program(skyVertex,skyFrag);
@@ -176,6 +197,20 @@
     gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,bytes);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    // Bind a complete one-pixel placeholder until the offline WebP decodes.
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,92,22,255]));
+    gl.useProgram(p.prog);gl.uniform1i(p.atlas,1);
+    gl.activeTexture(gl.TEXTURE0);
+    function atlas(img) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+      gl.activeTexture(gl.TEXTURE0);
+    }
     const background=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,background);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
@@ -185,13 +220,13 @@
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.depthFunc(gl.LEQUAL);
     let tick=0;
-    function begin(cam,route,time) {
+    function begin(cam,route,time,foreground=false) {
       tick++;
       for(const [data,b] of cache) if(tick-b.tick>90) {gl.deleteBuffer(b.buffer);cache.delete(data);}
       gl.viewport(0,0,canvas.width,canvas.height);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       const [top,fog,tint,sun,night]=palettes[route];
-      for(const u of [sky,p]) {
+      for(const u of foreground?[p]:[sky,p]) {
         gl.useProgram(u.prog);
         gl.uniformMatrix3fv(u.view,false,cam.basis.flat());
         gl.uniform2f(u.scale,cam.f/cam.aspect,cam.f);
@@ -223,7 +258,7 @@
       gl.uniform1f(p.flash,flash);
       gl.drawArrays(gl.TRIANGLES,0,data.length/10);
     }
-    return {begin,draw};
+    return {begin,draw,atlas};
   }
   Object.assign(Ruin,{add,sub,mul,unit,cross,axes,rgb,mesh,renderer,palettes});
 })();

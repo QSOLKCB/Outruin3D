@@ -2,7 +2,7 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Controls](#controls) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Supply raids](#supply-raids) · [Controls](#controls) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
@@ -11,6 +11,8 @@ This is an original single-player arcade combat racer from QSOL-IMC. It brings t
 ## First run
 
 Select **Cinder Pass** and the **Jackal GT**, then press **Start race**. Hold W through the countdown. Fire short bursts when the target brackets turn amber. Follow the green roadside crosses if you need repairs. Leave a little nitro for the final straight.
+
+Use a short steering tap to adjust your line. Hold for a lane change, then release or briefly steer back to settle the car. The chase camera looks further ahead with speed and lifts as the pack closes in.
 
 ![The Jackal GT firing its twin guns while overtaking on Cinder Pass](docs/cinder.webp)
 
@@ -25,6 +27,33 @@ Select **Cinder Pass** and the **Jackal GT**, then press **Start race**. Hold W 
 | Jackal GT | 238 km/h | 120 | Balanced launch and grip |
 | Mako XR | 259 km/h | 94 | Fastest on a clear road, lightest armour |
 | Rampart V8 | 220 km/h | 162 | Strong launch and enough armour to trade hits |
+
+## Supply raids
+
+Choose **Raid & race** or press **Q** in the garage for an on-foot start. Prefer to drive first? Select **Start race** and watch for the supply raid prompt between 35% and 52% of the course. You get one visit per race. All six cars, projectiles and the race clock wait for you.
+
+![A skirmisher guarding the armour case in Kiln 09](docs/depot.webp)
+
+**Try Kiln 09 on Cinder Pass first.** Fire a burst at the skirmisher ahead. Walk to the green case on your left and press **E**. Take the aisle to the right of the centre column. You can hunt for more supplies or head for the green shutter at the top of the map. Press **E** near that shutter with at least one case to extract. A red beam shows where a driver is about to fire. Take a step sideways or get behind a column.
+
+| Route | Depot | Drivers |
+| --- | --- | --- |
+| Cinder Pass | Kiln 09 | 3, one of each type |
+| Breaker Bay | Tide Lock | 4, including two fast skirmishers |
+| Neon Divide | Grid Zero | 5, with marksmen watching both flanks |
+
+The **green** case gives your car 45 armour, even above its starting value. **Amber** adds four seekers up to a total of nine. **Cyan** banks a full nitro refill that kicks in at 8% or below. If your suit fails or you choose **Forfeit raid** in the pause menu, the car continues without the haul. Killing all the drivers is optional.
+
+| On foot | Keyboard and mouse | Standard gamepad |
+| --- | --- | --- |
+| Enter from garage or prompt | Q | LB |
+| Move / sprint | WASD / Shift | Left stick / L3 |
+| Look | Click once to capture, then move mouse, or use ← → and PgUp PgDn | Right stick |
+| Fire / aim down sights | Left click or Space / right click or left Ctrl | RT / LT |
+| Take case or extract / reload | E / R | A / X |
+| Pause | P or Esc | Start |
+
+The first mouse click captures without firing. If capture is unavailable, drag to look and use Space to fire. Adjust look sensitivity and invert vertical look in **Controls** or the raid pause menu. On touchscreens, drag on the left to move and on the right to look. Hold the on-screen buttons to aim and fire.
 
 ## Controls
 
@@ -54,9 +83,9 @@ On touchscreens the throttle is automatic. Hold the steering and weapon buttons 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. All racing code, procedural geometry, shaders and sound effects run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
+Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The race, depots, driver artwork, shaders and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
 
-Best times are saved per route in browser storage when available. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
+Browser storage keeps separate best driving times per route for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 
 ```sh
 uv run --no-project python -m http.server 8000 --bind 127.0.0.1

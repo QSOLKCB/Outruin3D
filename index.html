@@ -12,6 +12,10 @@
   <script defer src="src/software.js"></script>
   <script defer src="src/car.js"></script>
   <script defer src="src/road.js"></script>
+  <script defer src="assets/drivers.js"></script>
+  <script defer src="src/raid.js"></script>
+  <script defer src="src/raid-input.js"></script>
+  <script defer src="src/depot-view.js"></script>
   <script defer src="src/view.js"></script>
   <script defer src="src/audio.js"></script>
   <script defer src="src/game.js"></script>
@@ -61,6 +65,7 @@
         <div class="arrows"><button data-route="-1" aria-label="Previous route"><svg class="back"><use href="#next"/></svg></button><button data-route="1" aria-label="Next route"><svg><use href="#next"/></svg></button></div>
       </div>
       <button id="start" class="primary">Start race <svg><use href="#arrow"/></svg></button>
+      <button id="raidStart"><svg><use href="#cross"/></svg> Raid &amp; race <small>FPS · Q</small></button>
       <div id="best"></div>
     </section>
     <section id="ride">
@@ -76,6 +81,7 @@
       <div id="routeBar"><div id="completed"></div></div>
       <div class="split"><span id="remain"></span><span id="score"></span></div></div>
     <button id="pauseGame" aria-label="Pause race"><svg><use href="#pause"/></svg></button>
+    <button id="stop" hidden><svg><use href="#cross"/></svg> Supply raid · Q / LB</button>
     <div id="count"></div><div id="notice" role="status"></div>
     <div id="weapons">
       <div class="split"><span>Armour</span><strong id="health"></strong></div>
@@ -94,6 +100,18 @@
       <div><button data-drive="rocket">Seeker</button><button data-drive="boost"><svg><use href="#bolt"/></svg>Nitro</button><button data-drive="fire"><svg><use href="#cross"/></svg>Fire</button></div>
     </div>
   </section>
+  <section id="raidHud" hidden aria-label="Supply raid">
+    <button id="pauseRaid" aria-label="Pause raid"><svg><use href="#pause"/></svg></button>
+    <div id="objective"><div class="tiny" id="depotName"></div><strong id="goal"></strong></div>
+    <div id="vitals"><div class="tiny">Suit</div><b id="suit"></b></div>
+    <div id="rounds"><div class="tiny" id="rifle"></div><b id="ammo"></b><em id="reserve"></em></div>
+    <div id="prompt" role="status"></div>
+    <div id="footKeys"></div>
+    <div id="raidPad">
+      <button data-fps="ads">Aim</button><button data-fps="reload">Load</button>
+      <button data-fps="use">Use</button><button data-fps="fire">Fire</button>
+    </div>
+  </section>
   <dialog id="panel" aria-labelledby="heading">
     <div class="eyebrow"><i></i><span id="panelLabel"></span></div>
     <button id="close" aria-label="Close"><svg><use href="#exit"/></svg></button>
@@ -109,6 +127,16 @@
       <p>Line up the amber brackets for gunfire and release to cool. Seekers lock onto rivals up to 220 m ahead. Dodge red rounds. A red arrow warns of a shot from behind. Follow another car closely to charge nitro.</p>
       <p><strong class="green">+ Repair</strong> &nbsp; <strong class="blue">» Nitro</strong> &nbsp; <strong class="gold">III Rockets</strong> &nbsp; Avoid striped barriers.</p>
       <p>Touch uses auto-throttle. Gamepad uses left stick, RT / LT, A for guns, B for seekers, X for nitro, Y for camera and Start to pause.</p>
+      <p><strong class="green">Supply raid · Q / LB</strong> before a race or at 35–52% distance. Grab a case and use the far exit. Red laser? Sidestep or find cover. Leave early or go down and you lose the haul.</p>
+      <div class="keys">
+        <span>Move / sprint</span><b>WASD / Shift</b><span>Look</span><b>Mouse or ← → PgUp PgDn</b>
+        <span>Fire / aim</span><b>LMB or Space / RMB</b><span>Use / reload</span><b>E / R</b>
+      </div>
+      <p>Click to capture the mouse. Without capture, drag to look and fire with Space. On touch, drag left to move and right to look. On a pad, use both sticks, RT to fire, LT to aim, A to use, X to reload and L3 to sprint.</p>
+    </div>
+    <div id="aimPrefs" class="keys" hidden>
+      <label for="sensitivity">Look sensitivity</label><input id="sensitivity" type="range" min="25" max="250" step="5" value="100">
+      <label for="invert">Invert vertical look</label><input id="invert" type="checkbox">
     </div>
     <div id="results" hidden></div>
     <button class="primary" id="action"></button>

@@ -39,7 +39,7 @@ def check(browser, software):
     frame()
     assert page.locator('#course').inner_text().lower() == 'cinder pass'
     assert page.evaluate("!!document.querySelector('#world').getContext('2d')") == software
-    assert page.evaluate("""() => ['#start','#ride','#help','#course','#vehicle'].every(s=>{
+    assert page.evaluate("""() => ['#start','#raidStart','#ride','#help','#course','#vehicle'].every(s=>{
        const r=document.querySelector(s).getBoundingClientRect();
        return r.x>=0 && r.right<=innerWidth && r.y>=0 && r.bottom<=innerHeight;
     })""")
@@ -53,6 +53,77 @@ def check(browser, software):
         click('[data-car="1"]')
         assert page.locator('#course').inner_text().lower() == course.lower()
         assert page.locator('#vehicle').inner_text().lower() == vehicle.lower()
+    if not software:
+        page.set_viewport_size({'width': 800, 'height': 450})
+    # A raid via visible controls. No level skips, state edits or shortcuts.
+    click('#raidStart')
+    assert page.locator('#raidHud').is_visible()
+    assert page.locator('#ammo').inner_text() == '18'
+    if software:
+        cdp = page.context.new_cdp_session(page)
+        bounds = page.locator('[data-fps="fire"]').bounding_box()
+        points = [dict(id=1,x=60,y=480),dict(id=2,x=bounds['x']+9,y=bounds['y']+9)]
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=points))
+        frame()
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        assert page.locator('.pressed').count() == 0
+    else:
+        page.mouse.click(530,300)
+        page.wait_for_function("document.pointerLockElement?.id==='raidHud'", polling=20)
+        frame()
+        assert page.locator('#ammo').inner_text() == '18'
+        page.mouse.down()
+        frame()
+        page.mouse.up()
+    assert int(page.locator('#ammo').inner_text()) < 18
+    page.keyboard.press('p')
+    assert page.locator('#aimPrefs').is_visible()
+    assert page.locator('#camera').is_hidden()
+    click('#retry')
+    assert page.locator('#health').inner_text() == '120'
+    click('#pauseGame')
+    click('#quit')
+    page.keyboard.press('ControlLeft+q')
+    assert page.locator('#home').is_visible()
+    page.keyboard.press('q')
+    frame()
+    def hold(key,n):
+        page.keyboard.down(key)
+        frame(n)
+        page.keyboard.up(key)
+    # At ADS walking speed one second puts us beside the armour case.
+    # At normal speed we overshoot it, and ignoring Ctrl leaves us at spawn.
+    page.keyboard.down('ControlLeft')
+    page.keyboard.down('ArrowUp')
+    page.keyboard.down('Space')
+    frame(5)
+    page.keyboard.up('Space')
+    page.keyboard.up('ArrowUp')
+    assert int(page.locator('#ammo').inner_text()) < 18
+    assert 'ARMOUR' in page.locator('#prompt').inner_text().upper()
+    page.keyboard.press('e')
+    page.keyboard.up('ControlLeft')
+    frame()
+    assert '1 OF 3' in page.locator('#depotName').inner_text().upper()
+    page.keyboard.press('r')
+    frame()
+    assert page.locator('#rifle').inner_text().lower() == 'reloading'
+    hold('w',4)
+    hold('d',3)
+    hold('w',17)
+    hold('a',3)
+    assert 'EXTRACT' in page.locator('#prompt').inner_text().upper()
+    page.keyboard.press('e')
+    frame()
+    assert page.locator('#heading').inner_text().lower() == 'extracted'
+    click('#action')
+    assert page.locator('#hud').is_visible()
+    assert page.locator('#health').inner_text() == '165'
+    assert page.locator('#count').inner_text() == '3'
+    click('#pauseGame')
+    click('#quit')
+    if not software:
+        page.set_viewport_size({'width': 1280, 'height': 720})
     click('#start')
     assert page.locator('#rank').inner_text() == '6'
     assert page.locator('#count').inner_text() == '3'
@@ -92,6 +163,21 @@ def check(browser, software):
     assert page.locator('#speed').inner_text() == '0'
     if software:
         page.set_viewport_size({'width': 740, 'height': 360})
+        for n in range(14):
+            frame(20)
+            if page.locator('#stop').is_visible():
+                break
+        assert page.locator('#stop').is_visible()
+        before = [page.locator(s).inner_text() for s in ('#lap','#speed','#remain','#health')]
+        click('#stop')
+        frame(4)
+        assert page.locator('#raidHud').is_visible()
+        click('#pauseRaid')
+        click('#retry')
+        assert page.locator('#stop').is_hidden()
+        assert before == [page.locator(s).inner_text() for s in ('#lap','#speed','#remain','#health')]
+        click('#pauseGame')
+        click('#retry')
         page.keyboard.down('Space')
         page.keyboard.down('Shift')
         page.keyboard.down('KeyE')
@@ -115,6 +201,24 @@ def check(browser, software):
     if software:
         click('[data-route="-1"]')
         assert page.locator('#best').inner_text().lower().startswith('best')
+    if software:
+        # A held throttle must be released before it can fire in the depot.
+        page.evaluate('''() => {
+          window.pressed = [4,7];
+          navigator.getGamepads = () => [{connected:true,mapping:'standard',axes:[0,0,0,0],
+            buttons:Array.from({length:17},(_,i)=>({pressed:window.pressed.includes(i)}))}];
+        }''')
+        frame(3)
+        assert page.locator('#raidHud').is_visible()
+        assert page.locator('#ammo').inner_text() == '18'
+        page.evaluate('window.pressed=[]')
+        frame()
+        page.evaluate('window.pressed=[7]')
+        frame()
+        assert int(page.locator('#ammo').inner_text()) < 18
+        page.evaluate('window.pressed=[9]')
+        frame()
+        assert page.locator('#heading').inner_text().lower() == 'raid paused'
     assert all(r.startswith(url.rsplit('/',1)[0]+'/') for r in requests), requests
     assert not errors, errors
     print('PASS', 'software + touch + full race' if software else 'WebGL + keyboard', url)
