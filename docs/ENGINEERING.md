@@ -14,6 +14,7 @@ This build draws on [GameTricks at 297dc59b725ed71bc5f12805278798793d66ae38](htt
 | 09 · Impostor forests | Breaker Bay uses three tiers of facets on near conifers and crossed silhouettes on the hillside. | Static silhouettes save triangles without an atlas. They can look thin at some angles. |
 | 13 and 15 · Lighting and soft shadows | Span and cable shadows are built once into bridge chunks. Several footprints feather the shadow edge. The 24 m lamp grid provides analytic reflection and light pools on wet asphalt. | Fixed sun and lamps. These approximations have no live shadow map or reflections of other racers. |
 | 16 and 20 · Grip and wheel loads | [The simulation](../src/race.js) apportions normal load across the four corners and limits each share of the combined acceleration request. The shoulder reduces the available grip. | Game forces are in acceleration units. The controller uses requested acceleration for quasi-static transfer. |
+| 17 · Volumetric lighting | [Air One](../src/airwatch.js) uses nested transparent cones to suggest light scattering. The lamp and lit road share an aim point. | Geometry and an analytic falloff approximate the beam. There is no volumetric ray march or shadow map. |
 | 14 and 23 · Contact cues | A stack of translucent footprints anchors each car on the road. The same terrain function controls the footprint and the wheels. | This is a cheap contact approximation. It does not perform a screen-space ray march. |
 
 The longitudinal coordinate is distance along the authored route. It advances by speed times elapsed simulation time. The analytic centre line and elevation give each distance a 3D position. The camera, road, vehicle poses, collisions, pickups and AI share this coordinate system. The game assists heading through bends, with a reduced curvature force that the driver counters by steering. It does not simulate individual wheel rotation dynamics, hydraulic ABS, drivetrain torque control or a free rigid body.
@@ -83,6 +84,14 @@ One point of armour is lost per accumulated second above 25 m/s on the loose sho
 
 [Patrol equipment](../src/patrol.js) replaces the gun mounts with a push bar, checker markings and dual roof beacons. [The renderer](../src/render.js) projects two pools of light along the local road tangent and grades each case separately. The cases reuse the three road profiles with different scenery, lighting and traffic. Pine Ridge places GameTricks-style tree silhouettes on both shoulders. Stormfront adds rain streaks over wet bridge reflections. Reduced motion keeps the lights steady and omits rain streaks. The CPU path retains the cars, lights and terrain with simpler materials.
 
+### Airwatch
+
+The first roadblock sits 925 m into case one and moves 43 m farther out per case. Entering contact places the next one on the other side, 412 m ahead of the suspect and at least 560 m beyond the first. A 330 m warning survives radio interruptions on the HUD. The simulation interpolates lateral position when the nose crosses the barrier plane. The centre must be 1.2 m into the opening. One result per block awards 350 points or removes eight armour, multiplies speed by 0.58 and resets the pass chain. The model leaves a visible hole on impact.
+
+Civilian cars merge into the outside lane. Processing the leaders first limits following speed as the lanes converge. The suspect takes the inside lane. Backup units follow the shoulders and do not collide or score hits. The first brakes beyond the roadblock. The relief unit arrives from behind, then limits the suspect’s normal lateral movement and takes 4 m/s off its cruising pace when within 32 m longitudinally during a forward chase. The existing breakaway still re-arms each contact.
+
+The helicopter follows the local terrain and road tangent. Its gimbal blends between a sweep, the approaching opening and the suspect. WebGL depth-tests six translucent shells without writing depth and projects a soft cone onto the scene. The CPU rasteriser uses three shells and concentric patches aligned to the road grade. Walls can hide the shaft from the camera but do not cast shadows from the lamp. Reduced motion holds the rotors and beacon intensity steady and removes the idle sweep.
+
 ### Rear-view mirror and damage
 
 The mirror applies the separate-camera idea from GameTricks Lab 11 to a second view of the same road. Its optical axis follows the reverse road tangent. Flipping just the right vector keeps a car on the driver's left on the left of the glass. WebGL reuses the mesh buffers and clears depth only in a scissored viewport. The software renderer writes a smaller colour and depth pass into the same canvas. The pass uses the current and previous two road sections, the existing 50 m traffic history and a simplified target out to 150 m. The amber arrow is a tracking aid and can point beyond the visible road. The chase camera lifts near contact.
@@ -111,6 +120,10 @@ The mixer starts on user input. A completed render only populates the cache. The
 
 Both police tones integrate a cosine sweep with an integer number of cycles per loop. In the contact phase, planar separation controls gain and the crossfade between a three-second wail and a half-second yelp. The music ducks slightly while the siren is audible. The siren falls silent outside 150 m, on stopping or when leaving play.
 
+[Police radio](../src/radio.js) uses 22 original lines for Dispatch, Air One and Patrol. Events compete for one 2.5 s transmission slot on the simulation clock. A roadblock warning interrupts routine calls and the final stop takes priority. The HUD reads the same call and remains available with audio off. Resuming seeks into the current transmission. Speech briefly lowers the music, siren and rotor levels.
+
+Each 15 ms frame stores a pitch period, gain and ten linear prediction coefficients. Playback at 8 kHz reconstructs speech from pulses and seeded noise, then adds handset filtering, a key tone and squelch. The rotor loop has its own noise seed. Neither generator consumes traffic randomness. To edit the script, change [tools/encode_radio.py](../tools/encode_radio.py) and run `uv run --no-project python tools/encode_radio.py` with FFmpeg built with Flite. Different voice or encoder versions may change the output. The game uses the [checked-in parameters](../src/radio-lines.js) offline.
+
 A lethal depot hit queues one cry on the transition to zero HP. The same 0.9 s interval drives the fall timer and a pitched glottal pulse with three damped vowel resonances, breath noise and half-rate quantisation. Each role has its own pitch. The rig reuses 13 deterministic phases of split bands and triangle dropout. A credited rival wreck triggers one cry by chassis and a reversible version of the breakup during the first 0.9 s of reboot. Reduced motion bypasses the geometry changes.
 
 ## Runtime
@@ -129,6 +142,8 @@ From the repository root, run `bun test` with Bun 1.3.6. The GitHub Actions work
 The deterministic tests exercise the countdown, shoulder recovery, combined grip, weapon envelopes, cooling, hit and miss cases, wreck recovery, supplies, interpolated finishes, mesh data, 1,000 seeded handling cases and every vehicle on every route. Repeat runs of the Jackal GT check identical completion time, rank, disables and wrecks. The scripted racing line is in [the test file](../tests/race.test.js). The [depot suite](../tests/raid.test.js) tests steering, spawn and case access, cover, committed shots, ammunition, extraction and failure. A scripted walk uses perfect aim at visible targets and clears all three live encounters. This checks that each layout can be completed with every case and does not measure human difficulty.
 
 The [Signal Shift tests](../tests/signal.test.js) compare repeated stereo buffers, check levels and siren range, exercise multi-pellet and penetrating defeats, and verify mesh breakup, traffic deflection and damage stages. The browser checks also cover the mix controls and mirror layout.
+
+The [Airwatch tests](../tests/airwatch.test.js) cover both openings, barrier damage, retry state, backup behaviour, repeated radio sequences, 1,000 searchlight poses, voice buffers and mixer pause and mute. The [browser checks](../tests/browser.py) include captions and a saved radio level.
 
 The [armoury suite](../tests/armoury.test.js) checks reloads and ammunition, switching during cooldown, scatter patterns, penetration and cover, animated joint transforms, geometry in both detail levels and the gap between neighbouring obstacles.
 

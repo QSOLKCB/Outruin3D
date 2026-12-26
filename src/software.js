@@ -45,6 +45,12 @@ Ruin.software = canvas => {
       let depth=c+delta*(left+.5-a);
       for(let j=i*w+left,end=i*w+right;j<end;j++,depth+=delta) {
         if(alpha===1?depth<=z[j]:depth<z[j]-1e-6)continue;
+        if(alpha<0){
+          // Translucent light shells share the opaque depth buffer read-only.
+          const q=pixels[j],v=1+alpha;
+          pixels[j]=pack((q&255)*v-200*alpha,((q>>8)&255)*v-232*alpha,((q>>16)&255)*v-255*alpha);
+          continue;
+        }
         z[j]=depth;
         if(alpha===1)pixels[j]=color;
         else {
@@ -88,7 +94,7 @@ Ruin.software = canvas => {
       const haze=clamp((p[2]+p[5]+p[8])*.00076,0,.82);
       const a=255*shade*(1-haze)*(1-flash),b=255*haze;
       const col=pack(data[i+6]*a+fog[0]*b+flash*255,data[i+7]*a+fog[1]*b+flash*80,data[i+8]*a+fog[2]*b);
-      const alpha=mat===6?1-data[i+6]:1;
+      const alpha=mat===16?-data[i+6]:mat===6?1-data[i+6]:1;
       if(Math.min(p[2],p[5],p[8])<.15)clip(p,col,alpha);
       else raster(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],col,alpha);
     }

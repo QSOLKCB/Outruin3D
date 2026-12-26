@@ -95,9 +95,14 @@
   varying vec3 world,normal,colour,local;
   varying float mat;
   uniform float flash;
-  uniform vec4 flare,vehicle;
+  uniform vec4 flare,vehicle,spot,escort;
+  uniform vec3 lampOrigin;
   uniform vec2 course,beacons;
   void main(){
+    if(mat>15.5){
+      gl_FragColor=vec4(.83,.94,1.,colour.r*(1.72-.83*local.z));
+      return;
+    }
     vec3 v=eye-world;
     float dist=length(v);
     v/=max(.001,dist);
@@ -226,6 +231,19 @@
       vec3 red=vec3(1.,.018,.036),blue=vec3(.006,.29,1.);
       vec3 beam=mix(blue*(1.-beacons.x),red*beacons.x,smoothstep(-.95,.95,side));
       col+=beam*pool*(mat>3.5 && mat<4.5?.89+.69*night:.37);
+      // Project the same tapered beam onto vehicles and sloping tarmac.
+      vec3 ray=spot.xyz-lampOrigin,deltaSpot=world-lampOrigin;
+      float reach=dot(deltaSpot,ray)/max(.01,dot(ray,ray));
+      if(reach>0. && reach<1.1){
+        vec3 radial=deltaSpot-ray*reach;
+        float radius=spot.w*reach;
+        float cone=1.-smoothstep(.03,1.,dot(radial,radial)/max(.01,radius*radius));
+        col+=(.46*col+vec3(.39,.48,.58))*cone*(.76+.32*night);
+      }
+      if(escort.w>0.){
+        vec3 delta=world-escort.xyz;
+        col+=mix(blue,red,beacons.x)*.57*exp(-dot(delta,delta*vec3(.27,.72,.092)));
+      }
       if(beacons.y>.5){
         col=mix(col,vec3(.29,.42,.55),.42*smoothstep(24.,148.,dist));
       }
@@ -269,7 +287,7 @@
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
       const u={prog};
-      for(const key of 'origin model view eye scale time sky sun fog night tint flash flare vehicle course beacons'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
+      for(const key of 'origin model view eye scale time sky sun fog night tint flash flare vehicle course beacons spot escort lampOrigin'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
       return u;
     }
     const p=program(vert,frag), sky=program(skyVertex,skyFrag);
@@ -316,6 +334,9 @@
       gl.uniform2f(p.beacons,patrol?patrol.red:-1,patrol?.index===4?1:0);
       gl.uniform4fv(p.flare,flare);
       gl.uniform4fv(p.vehicle,vehicle);
+      gl.uniform4fv(p.spot,patrol?.spot||[0,0,0,0]);
+      gl.uniform3fv(p.lampOrigin,patrol?.origin||[0,0,0]);
+      gl.uniform4fv(p.escort,patrol?.escort||[0,0,0,0]);
       const profile=Ruin.routes[route];
       gl.uniform2f(p.course,profile?.bend||0,profile?.seed||0);
       gl.enable(gl.DEPTH_TEST);
@@ -335,7 +356,10 @@
       attributes.forEach((id,i)=>gl.vertexAttribPointer(id,i===3?1:3,gl.FLOAT,false,40,i*12));
       gl.uniform3fv(p.origin,pos);gl.uniformMatrix3fv(p.model,false,basis?basis.flat():identity);
       gl.uniform1f(p.flash,flash);
+      const shaft=data[9]===16;
+      if(shaft)gl.depthMask(false);
       gl.drawArrays(gl.TRIANGLES,0,data.length/10);
+      if(shaft)gl.depthMask(true);
     }
     return {begin,draw};
   }

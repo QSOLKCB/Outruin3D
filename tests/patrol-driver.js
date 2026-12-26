@@ -11,6 +11,9 @@ export function pilot(g){
     return !c.hit && c.v<p.v && eta>0 && eta<2.05 && Math.abs(c.x-aim)<2.7;
   }).sort((a,b)=>a.s-b.s)[0];
   if(danger && gap>18)aim=danger.x+(danger.x>0?-3.74:3.74);
+  // Read the signed opening, as on the HUD. Leave the outer lane for traffic.
+  const block=q.blocks.find(b=>b.s-p.s<175&&b.s-p.s> -5);
+  if(block)aim=block.side*2.95;
   const steer=clamp((aim-p.x)*.42-.14*p.vx+bend(g.r,p.s+6)*46,-1,1);
   const boost=!q.turbo && (q.phase==='catch' && q.spent<(q.index>=3?2:1) ||
     q.phase==='contact' && gap>48 && p.v>48);

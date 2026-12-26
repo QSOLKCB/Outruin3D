@@ -57,6 +57,7 @@ def check(browser, software):
     click('#help')
     assert page.locator('#instructions').is_visible()
     assert page.locator('#audioPrefs').is_visible()
+    assert page.locator('#radioLevel').is_visible()
     page.locator('#sirenLevel').evaluate("""s=>{
         s.value=0;s.dispatchEvent(new Event("input"));
     }""")
@@ -100,6 +101,10 @@ def check(browser, software):
     if software:
         assert page.locator('#touch button:visible').count() == 4
         frame(16)
+        # Captions must still work under master mute.
+        assert page.locator('#comms').is_visible()
+        assert page.locator('#speaker').text_content() == 'Dispatch'
+        assert 'Pursuit' in page.locator('#message').text_content()
         page.locator('[data-drive="boost"]').tap()
         frame(2)
         assert '×2' in page.locator('#boostName').inner_text()
@@ -107,7 +112,12 @@ def check(browser, software):
         click('#pauseGame')
         frame(6)
         assert page.locator('#timeLeft').inner_text() == before
+        page.locator('#radioLevel').evaluate("""s=>{
+            s.value=35;s.dispatchEvent(new Event("input"));
+        }""")
+        assert page.evaluate("localStorage.getItem('outruin3d.radioLevel')") == '35'
         click('#retry')
+        assert page.locator('#comms').is_hidden()
         assert page.locator('#timeLeft').inner_text().lower() == '70s'
         assert '×3' in page.locator('#boostName').inner_text()
     click('#pauseGame')

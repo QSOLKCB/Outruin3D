@@ -21,7 +21,7 @@
     scene=view($('world'),$('effects'));
   }
   const audio=Ruin.audio(read('sound')!=='off');
-  for(const name of ['music','siren','voice']){
+  for(const name of ['music','siren','voice','radio']){
     const slider=$(name+'Level'),stored=read(slider.id);
     if(stored!==null&&Number.isFinite(Number(stored)))slider.value=stored;
     audio.volume(name,slider.value/100);
@@ -205,6 +205,7 @@
       g.rules.name+' · '+q.file.road+' · Case '+(q.index+1)+' of 5',
       (record?'New best · ':'')+q.score.toLocaleString('en-US')+' points · '+q.hits+' / '+q.file.hits+' contacts',
       q.passed+' clean passes · '+q.crashes+' traffic hits · '+g.cars[0].hp+' armour',
+      q.blocks.filter(b=>b.result==='clear').length+' roadblocks cleared · '+q.blocks.filter(b=>b.result==='hit').length+' barriers hit',
       q.phase==='cleared'?'Next · '+Ruin.pursuit.cases[q.index+1].name+' · +30 armour (max 100)':
         q.phase==='lost'?'Retry restores the score and armour you started this case with.':'All five targets stopped.'
     ]){
@@ -378,7 +379,7 @@
     txt('hits',q.hits+' / '+q.file.hits+' hits');
     for(const [i,pip] of [...$('pips').children].entries())pip.classList.toggle('lit',i<q.hits);
     txt('points',q.score.toLocaleString('en-US')+' pts');
-    txt('chain',q.chain?'Pass ×'+q.chain:'Patrol');
+    txt('chain',q.boxed?'Boxed in':q.chain?'Pass ×'+q.chain:'Patrol');
     txt('unitHp',p.hp);meter('unitBar',p.hp/100);
     txt('speed',Math.round(p.v*3.6));
     txt('boostName','Turbo ×'+(3-q.spent));
@@ -386,7 +387,16 @@
     meter('boost',q.turbo?q.turbo/3:1-q.spent/3);
     $('danger').style.opacity=g.damage*1.7;
     txt('count',g.clock<0?Math.ceil(-g.clock):g.clock<.68?'GO':'');
-    txt('notice',g.noticeTime?g.notice:Math.abs(p.x)>8.1?'Loose shoulder':'');
+    const block=Ruin.pursuit.nextBlock(q);
+    const warning=block?.warned&&q.phase!=='stopping';
+    $('notice').classList.toggle('opening',!!warning);
+    txt('notice',warning?(block.side<0?'◀ Keep left':'Keep right ▶')+'  ·  '+Math.ceil(block.s-p.s)+' m':
+      g.noticeTime?g.notice:Math.abs(p.x)>8.1?'Loose shoulder':'');
+    $('comms').hidden=!q.call;
+    if(q.call){
+      const [speaker,line]=Ruin.radioLines[q.call.key];
+      txt('speaker',speaker);txt('message',line);
+    }
     $('dispatch').hidden=!(g.clock<5 || delta<0 || q.phase==='contact' && q.hits===0);
     txt('dispatch',delta<0?'Target behind · Ease off':
       approaching?q.file.road+' · Close the gap · Avoid traffic':'Match the amber marker · Bump from behind');

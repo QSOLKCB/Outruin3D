@@ -9,3 +9,8 @@ Outruin3D changes in src/pursuit.js include the 120 Hz update, shared touring
 chassis, difficulty settings, seeded four-lane traffic, breakaway behaviour,
 case retry and scoring integration. The 3D patrol kit, HUD and scenery are
 implemented locally. No commercial arcade game assets are included.
+
+The Airwatch radio scripts are original. tools/encode_radio.py analyses
+speech synthesised with CMU Flite's stock slt, rms and awb voices through
+FFmpeg. The browser uses the resulting linear prediction parameters and
+a local synthesiser. No Flite engine or voice library is bundled.

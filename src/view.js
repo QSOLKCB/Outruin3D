@@ -231,7 +231,73 @@
         pass.draw(chunks.get(key).data);
       }
     }
-    function rearView(g,time,section){
+    function support(g,behind=false){
+      const q=g.pursuit,pass=behind?mirror:renderer,{airwatch}=Ruin;
+      const onRoad=s=>{
+        const yaw=Math.atan(tangent(r,s));
+        return axes(yaw,Math.atan(slope(r,s)*Math.cos(yaw)));
+      };
+      for(const u of q.units){
+        const distance=u.s-player.s;
+        if(behind?distance>0||distance< -75:distance< -6||distance>180)continue;
+        if(!behind){car(u,g.clock,distance<36);continue;}
+        const at=world(u.x,u.s,.025),basis=onRoad(u.s);
+        pass.draw(memo('contact',contact),world(u.x,u.s,.046),basis);
+        pass.draw(shell(u,true,'patrol',0),at,basis);
+        pass.draw(memo('kit'+u.model,()=>Ruin.patrol.patrolKit(u.model)),at,basis);
+        for(const d of [-1,1]){
+          const lamp=Ruin.point(at,basis,d*.524,Ruin.patrol.roof(u.model)+.167,-.11);
+          pass.draw(memo('beacon'+d,()=>Ruin.patrol.beacon(d)),lamp,basis);
+          for(const z of [-1,1]){
+            const tyre=Ruin.point(at,basis,d*1.014,.428,z*1.46);
+            pass.draw(memo('wheeltrue',()=>wheel(true)),tyre,basis);
+          }
+        }
+      }
+      for(const b of q.blocks){
+        const distance=b.s-player.s;
+        if(behind?distance>32||distance< -110:distance< -5||distance>240)continue;
+        const basis=onRoad(b.s),d=b.side;
+        for(let i=0;i<4;i++){
+          const x=-d*(1.27+i*2.54);
+          // Leave a gap where the driver broke through the fence.
+          if(b.result==='hit'&&Math.abs(x-b.hitX)<2.55)continue;
+          const at=world(x,b.s,.037);
+          pass.draw(memo('barrier'+d,()=>airwatch.barricade(d)),at,basis);
+          if(i%2===0)pass.draw(memo('board'+d,()=>airwatch.arrow(d)),at,basis);
+          if(!behind&&distance>1)for(const side of [-1,1]){
+            const lamp=Ruin.point(at,basis,side*.81,1.31,0);
+            halo(project(lamp),.82,'#ff9c21',.43+.37*(reduced.matches?0:Math.sin(g.clock*9+i)));
+          }
+        }
+        for(let i=1;i<=6;i++){
+          const s=b.s-i*5;
+          pass.draw(memo('cone',airwatch.cone),world(-d*(.31+i*.18),s,.02),onRoad(s));
+        }
+      }
+    }
+    function aircraft(a,clock){
+      const {airwatch,compose}=Ruin;
+      const speed=reduced.matches?0:Math.max(0,clock);
+      renderer.draw(memo('heli',airwatch.helicopter),a.pos,a.frame);
+      renderer.draw(memo('mainRotor',()=>airwatch.rotor(false)),a.rotor,compose(a.frame,axes(speed*16.3)));
+      const spin=axes(0,speed*39.1,Math.PI/2);
+      renderer.draw(memo('tailRotor',()=>airwatch.rotor(true)),a.tail,compose(a.frame,spin));
+      renderer.draw(memo('gimbal',airwatch.lamp),a.origin,a.lens);
+      if(renderer.low){
+        const yaw=Math.atan(tangent(r,a.s));
+        const floor=axes(yaw,Math.atan(slope(r,a.s)*Math.cos(yaw)));
+        renderer.draw(memo('pool',airwatch.pool),add(a.spot,[0,.14,0]),floor.map(v=>mul(v,a.radius)));
+      }
+      renderer.draw(memo('shaft',()=>airwatch.shaft(renderer.low)),a.origin,a.shaft);
+      halo(project(a.origin),1.9,'#bcf5ff',.83);
+      for(const d of [-1,1]){
+        const pos=Ruin.point(a.pos,a.frame,d*.86,-.78,-1.28);
+        halo(project(pos),2.05,d>0?'#ff1629':'#009dff',d>0?red:1-red);
+      }
+    }
+
+    function rearView(g,time,section,lighting){
       const [p,t]=g.cars,q=g.pursuit,gap=p.s-t.s;
       rear.classList.toggle('behind',gap>0);
       const box=rear.getBoundingClientRect();
@@ -244,9 +310,10 @@
       // A reflection preserves the driver's left and right, even looking back.
       basis[0]=mul(basis[0],-1);
       const lens={eye,basis,f:3.18,aspect:rect.w/rect.h};
-      mirror.begin(lens,stage,time,false,undefined,[...world(p.x,p.s),0],{index:q.index,red},rect);
+      mirror.begin(lens,stage,time,false,undefined,[...world(p.x,p.s),0],lighting,rect);
       scenery(mirror,q.index,eye,section-2,section);
       traffic(q,p.s,true);
+      support(g,true);
       ctx.clearRect(box.x,box.y,box.width,box.height);
       if(gap>0&&gap<150){
         const yaw=Math.atan(tangent(r,t.s)),frame=axes(yaw,Math.atan(slope(r,t.s)*Math.cos(yaw)));
@@ -355,11 +422,14 @@
         const eye=add(world(x,s,raise),[-distance*Math.sin(a.yaw),0,-distance*Math.cos(a.yaw)]);
         eye[1]-=distance*Math.cos(a.yaw)*slope(r,s);
         const shake=g.damage*Math.sin(time*96)*.039;
-        const pitch=-.137-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
+        const pitch=(q?-.089:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
         cam={eye,basis:axes(a.yaw+travel*.029,pitch,a.bank+shake),
-          f:(1.69-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
+          f:((q?1.59:1.69)-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
       }
-      renderer.begin(cam,stage,time,false,pyro.light(s),[...world(x,s),player.nitro?1:player.braking?-1:0],q?{index:environment,red}:null);
+      const flight=q?Ruin.airwatch.flight(g,reduced.matches):null;
+      const escort=q?.units.at(-1);
+      const lighting=q?{index:environment,red,origin:flight.origin,spot:[...flight.spot,flight.radius],escort:[...world(escort.x,escort.s),1]}:null;
+      renderer.begin(cam,stage,time,false,pyro.light(s),[...world(x,s),player.nitro?1:player.braking?-1:0],lighting);
       const section=Math.floor(s/96);
       for(const [key,entry] of chunks) if(entry.stage!==stage || entry.environment!==environment || Math.abs(entry.i-section)>6) chunks.delete(key);
       scenery(renderer,environment,cam.eye,section-1,section+(renderer.low?2:5));
@@ -375,7 +445,7 @@
           renderer.draw(memo(o.type,()=>supply(o.type)),v,axes(Math.atan(tangent(r,o.s))));
           if(!a) halo(project(v),2.45,({ammo:'#ff831a',boost:'#00f5ff',repair:'#aaff00'})[o.type],.38);
         }
-        if(q)traffic(q,s);
+        if(q){traffic(q,s);support(g);}
         for(const c of [...g.cars].sort((a,b)=>b.s-a.s)){
           if(c.s<s-3 || c.s>s+215 || (c.id && c.place))continue;
           car(c,time,c.s-s<35);
@@ -424,12 +494,13 @@
         }
         pyro.draw(dt);drawParticles(dt);
         if(q){
+          aircraft(flight,g.clock);
           if(q.index===4 && !reduced.matches)rain(time);
           marker(q,g.cars[1]);
         }
       }
       renderer.end?.();
-      if(q&&!menu&&rear)rearView(g,time,section);
+      if(q&&!menu&&rear)rearView(g,time,section,lighting);
     }
     return {draw,effect,clear:()=>{particles.length=0;pyro.clear();},low:!!renderer.low};
   }

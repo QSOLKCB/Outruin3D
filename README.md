@@ -2,7 +2,7 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
@@ -31,6 +31,18 @@ This is an original single-player arcade combat racer from QSOL-IMC. It brings t
 | --- | --- |
 | ![Red and blue reflections behind the Jackal on Neon Harbour](docs/harbour.webp) | ![Chasing the final target through coastal rain](docs/stormfront.webp) |
 
+### Airwatch
+
+**Follow the cyan arrows.** Dispatch calls the open side of a roadblock 330 m ahead. The first patrol car leads you in. Civilians move to the outside of the opening, so aim for the inside lane. Thread the gap for **350 points**. A barrier strike costs eight armour, cuts speed by 42% and resets your pass chain. Watch for a second roadblock on the opposite side after the clock resets.
+
+| Sunset Causeway · Keep left | Stormfront · Keep right |
+| --- | --- |
+| ![The lead unit guides the Jackal past cones and striped barricades](docs/roadblock.webp) | ![Air One illuminates the chase as Dispatch calls the next opening in the rain](docs/airwatch.webp) |
+
+**Watch the beam.** Air One sweeps the road ahead, lights the opening and tracks the suspect at close range. After the first roadblock a second patrol car comes up in the mirror. When **Boxed in** appears, your backup has narrowed the suspect’s escape line and lowered its cruising speed. Only your own contacts count.
+
+Dispatch, Patrol and Air One share one radio channel. Their calls are captioned even when muted. Press **P** to adjust **Police radio** separately from the siren.
+
 The siren fades in as you close inside 150 m. The long wail changes to a quick yelp at close range. If the target gets behind you the mirror lights up amber. Ease off and follow the small arrow in the glass to line up again.
 
 Watch for taxis, estates, saloons and delivery vans. Your patrol car loses lamps and picks up dents as armour falls. The target buckles and smokes with each round of contacts. The armour meter and contact pips still determine the result.
@@ -39,7 +51,7 @@ Watch for taxis, estates, saloons and delivery vans. Your patrol car loses lamps
 | --- | --- |
 | ![The amber marker picks out Phantom Runner in the left of the mirror](docs/mirror.webp) | ![Dented rear panels and a broken light beside a delivery van](docs/damage.webp) |
 
-The garage saves your best completed shift for each difficulty. Armour running out or either clock expiring ends the case. There are no guns, specials, gates, supply crates or depot stops in Pursuit.
+The garage saves your best completed shift for each difficulty. Armour running out or either clock expiring ends the case. There are no guns, specials, boost gates, supply crates or depot stops in Pursuit.
 
 ## First run
 
@@ -137,7 +149,7 @@ Three original stereo tracks play during a run. The combat grid gets a 148 BPM c
 
 A downed driver lets out a short arcade scream as their armour breaks into coloured fragments. Rivals you disable on the road glitch and re-form under the blast. The system’s reduced-motion setting keeps the physical fall and skips the breakup.
 
-Press **M** for master mute. Open **Controls** in the garage or pause with **P** to adjust **Music**, **Police siren** and **Driver cries** independently. Slide any channel to zero to silence it. The game remembers your mix when browser storage is available.
+Press **M** for master mute. Open **Controls** in the garage or pause with **P** to adjust **Music**, **Police siren**, **Police radio** and **Driver cries** independently. Slide any channel to zero to silence it. The game remembers your mix when browser storage is available.
 
 ## Controls
 
