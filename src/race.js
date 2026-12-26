@@ -353,16 +353,18 @@ globalThis.Ruin = (() => {
         if(!ai){g.missed++;if(!c.down)say(g,'Gate hit');}
       }
     }
+    return ay*scale; // Delivered lateral acceleration, used by fragile cargo.
   }
   function step(g,input={},dt=STEP) {
     if(g.done || g.raid) return;
-    if(!g.pursuit && !g.trial && Number.isInteger(input.ordnance) && weapons[input.ordnance])g.cars[0].slot=input.ordnance;
+    if(!g.pursuit && !g.trial && !g.courier && Number.isInteger(input.ordnance) && weapons[input.ordnance])g.cars[0].slot=input.ordnance;
     const old=g.clock;
     g.clock+=dt;
     if(Math.ceil(old)!==Math.ceil(g.clock) && old<=0) event(g,'tick',g.cars[0]);
     if(g.clock<0) return;
     g.damage=Math.max(0,g.damage-dt);
     g.noticeTime=Math.max(0,g.noticeTime-dt);
+    if(g.courier)return Ruin.courier.step(g,input,dt);
     if(g.trial)return Ruin.flagRun.step(g,input,dt);
     if(g.pursuit)return Ruin.pursuit.step(g,input,dt);
     for(const c of g.cars) if(!c.place) drive(g,c,input,dt);

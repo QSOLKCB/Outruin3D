@@ -68,6 +68,26 @@ Run `bun tests/balance.js` for all 81 starts or `bun tests/balance.js 1` for Riv
 
 The held-input run won all nine races on [the merged PR #3 build](https://github.com/QSOLKCB/Outruin3D/tree/a019637e80c7efda5bd2cf5d62eb932a7ab6add0). For that baseline, run each route and car with `step(g,{gas:true,fire:true,rocket:true,boost:true})` from countdown to finish. These deterministic comparisons can reveal a dominant strategy. How quickly a person can learn a route needs playtesting.
 
+## Midnight Courier
+
+[The courier simulation](../src/courier.js) uses the same 120 Hz steering, braking, grip and road coordinates as combat racing. Each route has three fixed delivery bays. Traffic starts from a route seed, cruises at 22 m/s and merges away from the drop lanes. The selected difficulty changes spacing, damage and deadlines. All timing pauses with the simulation.
+
+### Fragile cargo and delivery rules
+
+- Labs 16 and 20 supply lateral acceleration after combined tyre demand is limited. A 0.38 s exponential filter on its absolute value rejects brief steering corrections. Condition falls by 8 points per second for each g above 0.82 g. Driving past 8.1 m from the centre at over 18 m/s adds 4 points per second.
+- Civilian contact costs 6 points plus 0.46 times closing speed and 0.55 times absolute lateral speed in m/s. A struck vehicle deflects and cannot charge another hit. A rail strike above 14 m/s costs 5 points plus 1.4 times lateral speed. Moving back inside 8.7 m re-arms the rail. These are arcade damage weights. Tour, Rival and Redline multiply losses by 0.7, 1 and 1.2 respectively.
+- Rival gives the ceiling of the distance between bay entrances in metres divided by 50, plus 8 seconds. The first drop starts from rest and gets 10 extra seconds instead of 8. Tour adds 7 seconds per drop and Redline removes 3. The brake cue estimates the distance to reach 60 km/h at 17 m/s², with 10 m of lead.
+- Each 96 m bay requires 72 consecutive ticks at or below 60 km/h with the car centre within 2.36 m of the lane centre. Leaving the lane or overspeeding resets the handoff. A handoff at the deadline counts. Losing the cargo or passing the far stripe takes priority.
+- Each receipt awards the nearest integer to ten times remaining condition in percent, plus the whole points earned at 20 per spare second. A checkpoint copies the driver, traffic, score, receipts, damage and filtered load. A retry restores that state before a fresh countdown. Only a complete manifest can update `outruin3d.courier.v1.<route>.<model>.<level>`.
+
+### Night driving
+
+[The courier view](../src/courier-view.js) places the entry gantry and exit stripe at the same distances the simulation tests. A short ribbon follows the grade. The rack loses a case at each delivery. Traffic uses the existing near and far meshes, contact footprints and projected tail light glows. Lab 01 keeps the active scenery local to the camera.
+
+[WebGL](../src/render.js) projects two tapered beams along the car’s grade and heading with an 84 m fade. Nested translucent shells suggest scattering near the headlights (Lab 17). The wet road uses the 24 m lamp pattern, procedural grain and warm and cool reflections. Analytic body reflections and lit window interiors reuse Labs 05, 08 and 13. Light is additive and does not cast dynamic shadows. [Software rendering](../src/software.js) uses three pools on the road, translucent shells and a darker palette. Both paths share the same delivery rules.
+
+[The courier tests](../tests/courier.test.js) run [a 20 Hz input driver](../tests/courier-driver.js) twice for every route, vehicle and difficulty. They compare receipts and check deadline ties, interrupted unloading, auto-throttle, damage, checkpoint isolation and renderer placement. The driver can read exact distances and velocities. The 27 combinations establish reachability with scripted inputs. Human difficulty still needs playtesting.
+
 ## Flag Run
 
 [The time trial](../src/flag-run.js) keeps one physical car and steps the same steering rack, tyre loads, grip limit and suspension as the combat race. Each route has its own course seed, gate count and finish distance. The first pair is centred. The following openings narrow toward the finish. Wall and tyre positions come from the same layout as the steering guide. A raised chase view helps keep the nearest obstacle visible above the spoiler.

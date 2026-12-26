@@ -61,6 +61,7 @@
   const common=`
   precision highp float;
   uniform vec3 eye,sun,fog,sky,tint;
+  uniform vec3 headlights; // lateral slope, road grade and courier enable
   uniform float night,time;
   uniform sampler2D grain;
   float noise(vec2 p){return texture2D(grain,p).r;}
@@ -89,6 +90,15 @@
     vec2 ray=vec2(d.x*sun.z-sun.x*d.z,d.y*sun.z-sun.y*d.z);
     float shaft=noise(vec2(atan(ray.y,ray.x+.00001)*.047+time*.0004,.52));
     col+=tint*shaft*pow(max(0.,dot(d,sun)),12.)*smoothstep(.0,.16,d.y)*.16;
+    if(headlights.z>.5){
+      // Fixed stars and a soft lunar corona in direction space.
+      vec2 st=d.xy*310.;
+      float seed=noise((floor(st)+.5)/256.);
+      float star=1.-smoothstep(.01,.28,length(fract(st)-.5));
+      col+=vec3(.71,.86,1.)*star*step(.955,seed)*smoothstep(.04,.22,d.y);
+      float moon=length(d-sun);
+      col+=vec3(.64,.83,1.)*(.75*(1.-smoothstep(.029,.032,moon))+.22*exp(-moon*11.));
+    }
     gl_FragColor=vec4(col,1.);
   }`;
   const frag=common+`
@@ -106,7 +116,8 @@
       return;
     }
     if(mat>15.5){
-      gl_FragColor=vec4(.83,.94,1.,colour.r*(1.72-.83*local.z));
+      float depth=headlights.z>.5?clamp((local.z-2.37)/28.,0.,1.):local.z;
+      gl_FragColor=vec4(.83,.94,1.,colour.r*(1.72-.83*depth));
       return;
     }
     vec3 v=eye-world;
@@ -156,6 +167,7 @@
         float streak=exp(-abs(mod(bounce.y+12.,24.)-12.)*.16);
         float reflection=.39*pool+.73*ribbon*streak+.41*exp(-abs(edge-9.2)*.72);
         vec3 rail=mix(vec3(1.,.05,.35),vec3(.0,.72,1.),smoothstep(-2.,2.,lane));
+        if(headlights.z>.5)rail=mix(vec3(.99,.37,.075),vec3(.05,.53,1.),smoothstep(-2.,2.,lane));
         if(beacons.y>.5)rail=vec3(.46,.69,.92);
         col+=(rail*reflection+sky*.55)*(.3+grooves*.94+fine*.36)*rim;
       }
@@ -226,6 +238,21 @@
         col*=.5+.5*smoothstep(0.,.46,world.y);
       }
     }
+    if(headlights.z>.5){
+      // Project twin dipped headlights onto the same wet road, posts and
+      // traffic. Light falls off vertically above the cut-off of the beams.
+      vec3 delta=world-vehicle.xyz;
+      float z=delta.z;
+      if(z>1.5 && z<84.){
+        vec2 offset=delta.xy-headlights.xy*z;
+        float spread=.65+z*.115;
+        float side=(abs(offset.x)-.91-z*.043)/spread;
+        float cone=exp(-side*side)*(1.-smoothstep(.85,2.1,offset.y));
+        float falloff=smoothstep(1.5,5.,z)*(1.-smoothstep(18.,84.,z));
+        col+=cone*falloff*(.93*colour+vec3(.16,.23,.29));
+      }
+      if(mat<.5 || (mat>4.5 && mat<8.5))col*=vec3(.59,.63,.86);
+    }
     if(beacons.x>=0.){
       // Light-bar spill. Project the coloured pools along the road tangent,
       // so both sides of the reflection follow the car through a bend.
@@ -276,7 +303,11 @@
     [0x2875a7,0xf6bb84,0xffc75a,[-.55,.38,.81],.04],
     [0x101f40,0x62a49d,0xb2f7ff,[-.37,.23,.9],.7],
     [0x151441,0xc2478c,0xf55430,[.51,.12,.84],1],
-    [0x0d1937,0x7f9eae,0x7589a0,[-.58,.37,.68],.95]
+    [0x0d1937,0x7f9eae,0x7589a0,[-.58,.37,.68],.95],
+    // Midnight Courier. The last three palettes follow the three road profiles.
+    [0x060823,0x604268,0x26315b,[.31,.22,1],1],
+    [0x030922,0x274976,0x193459,[.12,.21,1],1],
+    [0x080521,0x442b68,0x281441,[-.37,.24,1],1]
   ];
   function renderer(canvas) {
     const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true});
@@ -293,7 +324,7 @@
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
       const u={prog};
-      for(const key of 'origin model view eye scale time sky sun fog night tint flash flare vehicle course beacons spot escort lampOrigin'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
+      for(const key of 'origin model view eye scale time sky sun fog night tint flash flare vehicle course beacons spot escort lampOrigin headlights'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
       return u;
     }
     const p=program(vert,frag), sky=program(skyVertex,skyFrag);
@@ -329,6 +360,7 @@
         gl.uniformMatrix3fv(u.view,false,cam.basis.flat());
         gl.uniform2f(u.scale,cam.f/cam.aspect,cam.f);
         for(const [key,val] of Object.entries({eye:cam.eye,sky:rgb(top),fog:rgb(fog),tint:rgb(tint),sun:unit(sun)})) gl.uniform3fv(u[key],val);
+        gl.uniform3fv(u.headlights,patrol?.headlights||[0,0,0]);
         gl.uniform1f(u.night,night);gl.uniform1f(u.time,time);
         if(u===sky) {
           gl.disable(gl.DEPTH_TEST);
@@ -337,7 +369,7 @@
           gl.drawArrays(gl.TRIANGLES,0,3);
         }
       }
-      gl.uniform2f(p.beacons,patrol?patrol.red:-1,patrol?.index===4?1:0);
+      gl.uniform2f(p.beacons,patrol?.red??-1,patrol?.index===4?1:0);
       gl.uniform4fv(p.flare,flare);
       gl.uniform4fv(p.vehicle,vehicle);
       gl.uniform4fv(p.spot,patrol?.spot||[0,0,0,0]);

@@ -43,7 +43,7 @@ def check(browser, software):
     frame()
     assert page.locator('#course').inner_text().lower() == 'cinder pass'
     assert page.evaluate("!!document.querySelector('#world').getContext('2d')") == software
-    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#flagStart','#ride','#help','#course','#vehicle'].every(s=>{
+    assert page.evaluate("""() => ['#start','#raidStart','#pursuitStart','#flagStart','#courierStart','#ride','#help','#course','#vehicle'].every(s=>{
        const r=document.querySelector(s).getBoundingClientRect();
        return r.x>=0 && r.right<=innerWidth && r.y>=0 && r.bottom<=innerHeight;
     })""")
@@ -168,6 +168,39 @@ def check(browser, software):
     click('#quit')
     assert page.locator('#home').is_visible()
     assert page.locator('#flagHud').is_hidden()
+    # A missed drop never submits a score, and retry resets the delivery clock.
+    if software:
+        page.locator('#courierStart').tap()
+    else:
+        page.keyboard.press('n')
+    frame()
+    assert page.locator('#courierHud').is_visible()
+    for selector in ['#weapons', '#flagHud', '#stop', '#gateGuide', '#patrolHud']:
+        assert page.locator(selector).is_hidden()
+    assert page.locator('#address').text_content() == 'Ember Yard'
+    assert page.locator('#conditionMeter').get_attribute('aria-valuenow') == '100'
+    assert page.locator('#due').text_content() == '27.0s'
+    page.keyboard.press('q')
+    frame(22)
+    assert page.locator('#raidHud').is_hidden()
+    frozen = page.locator('#due').text_content()
+    assert frozen != '27.0s'
+    click('#pauseGame')
+    frame(4)
+    assert page.locator('#due').text_content() == frozen
+    click('#retry')
+    assert page.locator('#due').text_content() == '27.0s'
+    if software:
+        assert page.locator('#touch button:visible').count() == 3
+        frame(130)
+        assert page.locator('#heading').text_content() == 'Missed delivery'
+        assert page.locator('#action').text_content() == 'Retry drop'
+        assert page.evaluate("localStorage.getItem('outruin3d.courier.v1.0.0.1')") is None
+        click('#action')
+        assert page.locator('#condition').text_content() == '100%'
+    click('#pauseGame')
+    click('#quit')
+    assert page.locator('#home').is_visible()
     # A raid via visible controls. No level skips, state edits or shortcuts.
     click('#raidStart')
     assert page.locator('#raidHud').is_visible()
