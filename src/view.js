@@ -35,6 +35,8 @@
   function view(canvas,fx) {
     const renderer=Ruin.renderer(canvas) || Ruin.software(canvas);
     const ctx=fx.getContext('2d'),roll=random(61);
+    const depot=Ruin.depotView(renderer,ctx);
+    let chase=null;
     const store=new Map(),chunks=new Map(), particles=[];
     const memo=(key,fn)=>{if(!store.has(key)) store.set(key,fn());return store.get(key);};
     let cam,w,h,r,stage,player,menu,focus,inSight;
@@ -146,6 +148,7 @@
       if(canvas.width!==width || canvas.height!==heightPx){canvas.width=width;canvas.height=heightPx;}
       if(fx.width!==w || fx.height!==h){fx.width=w;fx.height=h;}
       ctx.clearRect(0,0,w,h);
+      if(g.raid){depot(g.raid,w,h);return;}
       const aspect=w/h,vertical=aspect<.93;
       stage=g.route;r=routes[stage];player=g.cars[0];menu=mode==='menu';
       focus=target(g,player,true);inSight=focus===target(g);
@@ -158,14 +161,29 @@
         const f=vertical?aspect*2.66:Math.max(1.18,Math.min(2.11,aspect*1.106));
         cam={eye,basis:axes(angle-(vertical?0:Math.atan(.36*aspect/f)),vertical?-.152:-.097),f,aspect};
       } else {
-        const distance=far?10.8:7.5, raise=far?4.82:3.12;
-        const yawCam=Math.atan(tangent(r,s+9))+player.vx*.004;
-        const eye=add(world(x-player.vx*.054,s,raise),[-distance*Math.sin(yawCam),0,-distance*Math.cos(yawCam)]);
-        eye[1]-=distance*Math.cos(yawCam)*slope(r,s);
+        // Blend chassis travel, road ahead and the changing gap to the pack.
+        const reset=!chase || chase.car!==player || !dt || Math.abs(chase.s-s)>20;
+        const follow=(from,to,rate)=>reset?to:mix(from,to,-Math.expm1(-rate*dt));
+        chase??={};
+        const a=chase;
+        a.car=player;a.s=s;
+        const near=g.cars.slice(1).reduce((n,c)=>c.place?n:Math.max(n,clamp((11-Math.hypot(c.x-x,c.s-s))/7)),0);
+        a.pack=follow(a.pack,near,4);
+        a.high=follow(a.high,far?1:0,5);
+        a.speed=follow(a.speed,player.v,3.6);
+        a.boost=follow(a.boost,player.nitro?1:0,6);
+        const travel=Math.atan2(player.vx,Math.max(16,player.v));
+        const preview=Math.atan(tangent(r,s+6.5+.32*a.speed));
+        a.yaw=follow(a.yaw,mix(yaw,preview,.45)+travel*.46,10);
+        a.bank=follow(a.bank,player.steer*player.v*.00041,5);
+        const distance=7.05+a.high*3.5+a.speed*.009+a.pack*.35;
+        const raise=2.88+a.high*1.88+a.pack*.22;
+        const eye=add(world(x,s,raise),[-distance*Math.sin(a.yaw),0,-distance*Math.cos(a.yaw)]);
+        eye[1]-=distance*Math.cos(a.yaw)*slope(r,s);
         const shake=g.damage*Math.sin(time*96)*.039;
-        const pitch=(far?-.246:-.159)+slope(r,s)*.83+shake;
-        cam={eye,basis:axes(yawCam,pitch,player.steer*player.v*.00051+shake),
-          f:(far?1.55:1.68)*Math.min(1,.65+aspect*.51)/(1+player.v*.0014+(player.nitro?.12:0)),aspect};
+        const pitch=-.137-.102*a.high+slope(r,s)*.83+shake;
+        cam={eye,basis:axes(a.yaw+travel*.029,pitch,a.bank+shake),
+          f:(1.69-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
       }
       renderer.begin(cam,stage,time);
       renderer.draw(memo('sky'+stage,()=>horizon(stage)),[cam.eye[0],-5,cam.eye[2]]);

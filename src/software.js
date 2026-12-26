@@ -7,7 +7,7 @@ Ruin.software = canvas => {
   const identity=axes(),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   let image,pixels,z,w,h,f,eye,view,fog,sun,night;
   const pack=(r,g,b)=>0xff000000|(Math.min(255,b)<<16)|(Math.min(255,g)<<8)|Math.min(255,r);
-  function begin(cam,route) {
+  function begin(cam,route,time,foreground=false) {
     w=canvas.width;h=canvas.height;f=cam.f*h/2;eye=cam.eye;view=cam.basis;
     if(!image || image.width!==w || image.height!==h) {
       image=ctx.createImageData(w,h);pixels=new Uint32Array(image.data.buffer);
@@ -15,6 +15,7 @@ Ruin.software = canvas => {
     }
     z.fill(0);
     const p=palettes[route],sky=rgb(p[0]);fog=rgb(p[1]);sun=unit(p[3]);night=p[4];
+    if(foreground)return;
     for(let i=0;i<h;i++) {
       const k=clamp(.13+(h*.5-i)/f*1.8);
       const col=fog.map((c,j)=>255*(c*(1-k)+sky[j]*k));
@@ -88,5 +89,30 @@ Ruin.software = canvas => {
       else raster(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],col,alpha);
     }
   }
-  return {low:true,begin,draw,end:()=>ctx.putImageData(image,0,0)};
+  let texture;
+  function atlas(img) {
+    const scratch=document.createElement('canvas');
+    scratch.width=img.width;scratch.height=img.height;
+    const source=scratch.getContext('2d');
+    source.drawImage(img,0,0);
+    texture=source.getImageData(0,0,img.width,img.height).data;
+  }
+  function sprite(pos,size,region,flash) {
+    const offset=sub(pos,eye),d=dot(view[2],offset);
+    if(d<=.15 || !texture)return;
+    const height=f*size/d,width=height*region[2]/region[3];
+    const left=w/2+dot(view[0],offset)*f/d-width/2,top=h/2-dot(view[1],offset)*f/d-height/2;
+    for(let y=Math.max(0,Math.ceil(top));y<Math.min(h,top+height);y++) {
+      const v=Math.floor(region[1]+region[3]*(y-top)/height);
+      for(let x=Math.max(0,Math.ceil(left));x<Math.min(w,left+width);x++) {
+        const j=y*w+x;
+        if(z[j]>1/d)continue;
+        const u=Math.floor(region[0]+region[2]*(x-left)/width),k=(v*1536+u)*4;
+        if(texture[k+3]<116)continue;
+        z[j]=1/d;
+        pixels[j]=pack(texture[k]+flash*186,texture[k+1]+flash*75,texture[k+2]);
+      }
+    }
+  }
+  return {low:true,begin,draw,atlas,sprite,end:()=>ctx.putImageData(image,0,0)};
 };

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {create,step,position,garage,routes,view,STEP,clamp}=Ruin;
+  const {create,step,position,garage,routes,view,STEP,clamp,depot}=Ruin;
   const $=id=>document.getElementById(id);
   const txt=(id,text)=>{if($(id).textContent!==String(text)) $(id).textContent=text;};
   const read=key=>{try{return localStorage.getItem('outruin3d.'+key);}catch{return null;}};
@@ -29,6 +29,11 @@
   let keys=new Set(),touches=new Map(),buttons=[];
   let touch=matchMedia('(pointer:coarse)').matches;
   document.body.classList.toggle('touch',touch);
+  const onTouch=()=>{touch=true;document.body.classList.add('touch');};
+  let gamepad=false;
+  // A held accelerator must not become a live trigger on entry.
+  const blocked=new Set();
+  const foot=Ruin.raidInput({current:()=>mode==='run' && g.raid,pause,read,save,onTouch});
   function refreshSound(){
     $('sound').setAttribute('aria-pressed',sound);
     $('sound').querySelector('use').setAttribute('href',sound?'#volume':'#silent');
@@ -48,7 +53,7 @@
   $('full').onclick=fullscreen;
   $('full').hidden=!document.fullscreenEnabled;
   function release(){
-    keys.clear();touches.clear();
+    keys.clear();touches.clear();foot.reset();
     document.querySelectorAll('.pressed').forEach(e=>e.classList.remove('pressed'));
   }
   function select(course,car){
@@ -61,7 +66,8 @@
     txt('class',v.type); txt('vehicle',v.name);
     txt('spec',Math.round(v.max*3.6)+' km/h   ·   '+v.hp+' armour');
     const pb=Number(read('time.'+route));
-    txt('best',pb>0?'Best   '+format(pb):'');
+    const raidPB=Number(read('raidTime.'+route));
+    txt('best',[pb>0?'Best '+format(pb):'',raidPB>0?'Raid '+format(raidPB):''].filter(Boolean).join('   ·   '));
     save('route',route);save('car',model);
     g=create(route,model);dirty=true;refreshSound();
   }
@@ -69,16 +75,20 @@
   document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>choose(Number(el.dataset.route),0));
   document.querySelectorAll('[data-car]').forEach(el=>el.onclick=()=>choose(0,Number(el.dataset.car)));
   function transition(next){
+    buttons.forEach((down,i)=>{if(down)blocked.add(i);});
     mode=next;release();accum=0;last=0;dirty=true;
-    $('hud').hidden=mode==='menu';
+    $('hud').hidden=mode==='menu'||!!g.raid;
+    $('raidHud').hidden=mode==='menu'||!g.raid;
     $('home').hidden=mode!=='menu';
     if($('panel').open)$('panel').close();
-    if(mode!=='run')audio.engine(null);
+    if(mode!=='run'||g.raid)audio.engine(null);
     document.activeElement?.blur();
   }
-  function start() {
-    audio.init();audio.play('tick');transition('run');scene.clear();
+  function start(raid=false) {
+    audio.init();audio.play('tick');scene.clear();
     g=create(route,model);quality=1;frames=sample=0;
+    if(raid)depot.enter(g);
+    transition('run');
     txt('where',g.r.name);
     document.querySelectorAll('#routeBar span').forEach(el=>el.remove());
     for(const c of g.cars.slice().reverse()){
@@ -87,37 +97,56 @@
       $('routeBar').append(el);
     }
     hud();
+    if(g.raid)raidHud();
+  }
+  function stop() {
+    if(mode!=='run'||!depot.available(g)||!depot.enter(g))return;
+    audio.play('select');transition('run');raidHud();
+  }
+  function resumeRace(){
+    depot.settle(g);transition('run');hud();
   }
   function menu() {transition('menu');scene.clear();select(route,model);}
   function panel(kind) {
-    const help=kind==='help',end=kind==='end';
-    release();
+    const help=kind==='help',end=kind==='end',haul=kind==='haul',r=g.raid;
     if(!help)mode=kind;
-    $('instructions').hidden=!help;$('results').hidden=!end;
-    $('secondary').hidden=help;
-    $('close').hidden=end;
-    $('camera').hidden=end;$('mute').hidden=end;
-    txt('panelLabel',help?'Driver briefing':g.r.name);
-    txt('heading',help?'Controls':end?(g.cars[0].place===1?'Victory':'Finished '+g.cars[0].place+' / 6'):'Race paused');
-    txt('action',help?'Got it':end?'Next route':'Resume');
+    release();
+    $('instructions').hidden=!help;$('results').hidden=!end&&!haul;
+    $('secondary').hidden=help||haul;
+    $('close').hidden=end||haul;
+    $('camera').hidden=end||!!r;$('mute').hidden=end;
+    $('aimPrefs').hidden=!help&&!(r && kind==='paused');
+    txt('panelLabel',help?'Driver briefing':r?r.map.name:g.r.name);
+    let heading=help?'Controls':r?'Raid paused':'Race paused';
+    if(end)heading=g.cars[0].place===1?'Victory':'Finished '+g.cars[0].place+' / 6';
+    if(haul){
+      const ok=r.result==='extracted';
+      heading=ok?'Extracted':'Suit offline';
+      const items=r.cases.filter(c=>c.taken).map(c=>depot.loot[c.id]);
+      txt('results',(ok?items.join('  ·  '):'Supplies lost. Your car is safe.')+
+        '  ·  '+r.kills+' / '+r.enemies.length+' drivers down  ·  '+format(r.t));
+    }
+    txt('heading',heading);
+    txt('action',help?'Got it':end?'Next route':haul?(g.clock<0?'Start race':'Back to race'):'Resume');
     txt('quit',end?'Main menu':'Quit race');
-    txt('retry',end?'Race again':'Restart');
+    txt('retry',end?'Race again':r?'Forfeit raid':'Restart');
     audio.engine(null);
     $('panel').showModal();$('action').focus({preventScroll:true});$('panel').scrollTop=0;
   }
   function pause(){if(mode==='run') panel('paused');}
   function close(){
-    if(mode==='end') menu();
+    if(mode==='haul')resumeRace();
+    else if(mode==='end') menu();
     else if(mode==='menu') {$('panel').close();$('start').focus();}
     else transition('run');
   }
   function results() {
-    const p=g.cars[0],key='time.'+route,best=Number(read(key));
+    const p=g.cars[0],key=(g.raidUsed?'raidTime.':'time.')+route,best=Number(read(key));
     const record=!best || p.finished<best;
     if(record) save(key,p.finished);
     const list=$('results');list.replaceChildren();
     const summary=document.createElement('p');
-    summary.textContent=(record?'Personal best · ':'')+format(p.finished)+'  ·  '+g.kills+' disabled  ·  '+g.supplies+' supplies  ·  '+g.wrecks+' wrecks';
+    summary.textContent=(g.raidUsed?'Raid run · ':'')+(record?'Personal best · ':'')+format(p.finished)+'  ·  '+g.kills+' disabled  ·  '+g.supplies+' supplies  ·  '+g.wrecks+(g.wrecks===1?' wreck':' wrecks');
     list.append(summary);
     for(const c of g.cars.slice().sort((a,b)=>position(g,a)-position(g,b))){
       const row=document.createElement('div');
@@ -131,10 +160,17 @@
   }
   $('action').onclick=()=>{if(mode==='end'){select(route+1,model);start();}else close();};
   $('panel').oncancel=e=>{e.preventDefault();close();};
-  $('start').onclick=$('retry').onclick=start;
+  $('start').onclick=()=>start();
+  $('raidStart').onclick=()=>start(true);
+  $('stop').onclick=stop;$('pauseRaid').onclick=pause;
+  $('retry').onclick=()=>{
+    if(g.raid){g.raid.result='abort';resumeRace();}
+    else start();
+  };
   $('quit').onclick=menu;$('help').onclick=()=>panel('help');
   $('pauseGame').onclick=pause;$('close').onclick=close;
-  addEventListener('blur',()=>{release();pause();});
+  addEventListener('blur',()=>{pause();release();});
+  addEventListener('gamepaddisconnected',()=>{if(gamepad)pause();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   addEventListener('resize',()=>{dirty=true;});
   addEventListener('keydown',e=>{
@@ -150,6 +186,7 @@
     if(mode==='menu'){
       if(e.repeat)return;
       if(k==='Enter' && e.target.tagName!=='BUTTON') start();
+      if(k==='KeyQ')start(true);
       if(k==='KeyH')panel('help');
       if(k==='ArrowLeft'||k==='KeyA')choose(-1,0);
       if(k==='ArrowRight'||k==='KeyD')choose(1,0);
@@ -157,7 +194,9 @@
       if(k==='ArrowDown'||k==='KeyS')choose(0,1);
     } else if(mode==='run') {
       if(k==='Escape'||k==='KeyP'){e.preventDefault();pause();return;}
-      if(k==='KeyC'&&!e.repeat)toggleCamera();
+      if(!g.raid && k==='KeyQ'&&!e.repeat){stop();return;}
+      if(!g.raid && k==='KeyC'&&!e.repeat)toggleCamera();
+      if(g.raid && !e.repeat)foot.press(k);
       if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
       keys.add(k);
     }
@@ -165,9 +204,9 @@
   addEventListener('keyup',e=>keys.delete(e.code));
   $('hud').oncontextmenu=e=>e.preventDefault();
   $('hud').onpointerdown=e=>{
-    if(mode!=='run'||e.target.closest('#pauseGame'))return;
+    if(mode!=='run'||e.target.closest('#pauseGame,#stop'))return;
     const b=e.target.closest('[data-drive]');
-    if(e.pointerType==='touch' && !touch){touch=true;document.body.classList.add('touch');}
+    if(e.pointerType==='touch' && !touch)onTouch();
     const action=b?.dataset.drive||(e.pointerType==='mouse'?(e.button===0?'fire':e.button===2?'rocket':null):null);
     if(!action)return;
     e.preventDefault();
@@ -183,20 +222,26 @@
     let pad;
     try {pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected && p.mapping==='standard');}
     catch { /* Gamepad permission may be disabled in an embedded browser. */ }
-    const pressed=pad?pad.buttons.map(b=>b.pressed):[];
-    const tap=i=>pressed[i]&&!buttons[i];
+    gamepad=!!pad;
+    const previous=buttons;
+    buttons=pad?pad.buttons.map(b=>b.pressed):[];
+    for(const i of blocked)if(!buttons[i])blocked.delete(i);
+    const tap=i=>buttons[i]&&!previous[i]&&!blocked.has(i);
     if($('panel').open){
       if(tap(0)||tap(9)) $('action').click();
       else if(tap(1))close();
     }else if(mode==='menu'){
-      if(tap(0)||tap(9))start();
+      if(tap(4))start(true);
+      else if(tap(0)||tap(9))start();
       else if(tap(14)||tap(15))choose(tap(14)?-1:1,0);
       else if(tap(12)||tap(13))choose(0,tap(12)?-1:1);
     } else {
       if(tap(9)) pause();
-      if(tap(3)) toggleCamera();
+      else if(!g.raid && tap(4))stop();
+      else if(!g.raid && tap(3))toggleCamera();
     }
-    buttons=pressed;
+    const pressed=buttons.map((down,i)=>down&&!blocked.has(i));
+    if(g.raid)return foot.sample(keys,pad,pressed);
     const down=(...list)=>list.some(k=>keys.has(k)||[...touches.values()].includes(k));
     const stick=pad?.axes[0]||0;
     const steer=Number(down('KeyD','ArrowRight','right')||!!pressed[15])-Number(down('KeyA','ArrowLeft','left')||!!pressed[14]);
@@ -213,7 +258,8 @@
     txt('speed',Math.round(p.v*3.6));txt('health',p.hp);
     txt('missiles','E · '+p.rockets+' RKT');txt('cannon',p.hot?'Cooling':'Twin guns');
     meter('armour',p.hp/p.spec.hp);meter('heat',p.heat);meter('boost',p.boost);
-    txt('boostName',g.draft?'Drafting':'Nitro');txt('boostValue',Math.round(p.boost*100)+'%');
+    $('stop').hidden=!depot.available(g);
+    txt('boostName',p.spare?'Nitro +1':g.draft?'Drafting':'Nitro');txt('boostValue',Math.round(p.boost*100)+'%');
     txt('count',g.clock<0?Math.ceil(-g.clock):g.clock<.68?'GO':'');
     txt('notice',g.noticeTime>0?g.notice:p.down?'Rebooting':p.shield?'Shield active':Math.abs(p.x)>8.1?'Loose shoulder':'');
     $('hint').hidden=g.clock>4;
@@ -221,21 +267,48 @@
     meter('completed',p.s/g.end);
     for(const c of g.cars) $('dot'+c.id).style.left=clamp(c.s/g.end)*100+'%';
   }
+  function raidHud(){
+    const r=g.raid,c=depot.nearby(r);
+    txt('depotName',r.map.name+'  /  '+r.haul+' of 3');
+    txt('goal',r.haul?'Reach the far exit':'Take a supply case');
+    txt('suit',r.p.hp);txt('ammo',r.magazine);txt('reserve','/ '+r.reserve);
+    txt('rifle',r.reload?'Reloading':!r.reserve&&!r.magazine?'Empty':'AR-18');
+    $('raidHud').style.boxShadow='inset 0 0 120px rgba(255,45,0,'+r.damage*2.8+')';
+    const use=touch?'Use':gamepad?'A':'E';
+    const hint=c===r.exit?(r.haul?use+' · Extract':'Find a case first'):c?use+' · '+depot.loot[c.id]:'';
+    txt('prompt',hint||(r.note>0?r.message:''));
+    const look=foot.captured()?'LMB fire · RMB aim':foot.drag()?'Drag to look · Space fire':'Click to look · Space fire';
+    txt('footKeys',touch?'Drag left to move · Right to look':gamepad?'Sticks move / look · RT fire · LT aim · A use · X reload':
+      'WASD move · '+look+' · E use · R reload');
+  }
+  function roadFrame(input){
+    while(accum>=STEP && !g.done){step(g,input);accum-=STEP;}
+    for(const e of g.events) {
+      scene.effect(e);
+      if(e.type==='tick' || Math.abs(e.s-g.cars[0].s)<62) audio.play(e.type==='tick' && g.clock>=0?'go':e.type);
+    }
+    g.events.length=0;
+    audio.engine(g.cars[0]);hud();
+  }
+  function raidFrame(input){
+    const r=g.raid;
+    if(accum>=STEP)foot.consumed();
+    while(accum>=STEP && !r.result){depot.raidStep(r,input);accum-=STEP;}
+    for(const event of r.events)audio.play(event);
+    r.events.length=0;
+    raidHud();
+  }
   function loop(now){
+    const input=controls();
     const dt=last?clamp((now-last)*.001,0,.25):0;
     last=now;
-    const input=controls();
     if(mode==='run'){
-      time+=dt;accum+=dt;
-      while(accum>=STEP && !g.done){step(g,input);accum-=STEP;}
-      for(const e of g.events) {
-        scene.effect(e);
-        if(e.type==='tick' || Math.abs(e.s-g.cars[0].s)<62) audio.play(e.type==='tick' && g.clock>=0?'go':e.type);
-      }
-      g.events.length=0;
-      audio.engine(g.cars[0]);hud();
+      accum+=dt;
+      if(g.raid)raidFrame(input);
+      else {time+=dt;roadFrame(input);}
       scene.draw(g,mode,time,dt,far,quality);
-      if(g.done)results();
+      if(g.raid?.result)panel('haul');
+      else if(g.done)results();
       if(++frames===36){
         if(sample>1.45 && quality>.6) quality=Math.max(.6,quality-.2);
         frames=sample=0;
