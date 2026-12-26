@@ -247,7 +247,7 @@ globalThis.Ruin = (() => {
       }
       return;
     }
-    const curve=bend(g.r,c.s), off=Math.abs(c.x)>8.1;
+    const curve=bend(g.r,c.s);
     let steer=input.steer||0, throttle=input.gas?1:0, brake=input.brake;
     let speed=c.spec.max;
     if(ai) {
@@ -297,6 +297,12 @@ globalThis.Ruin = (() => {
     c.nitro=!c.jam && (ai?c.burst>0:!!input.boost && !brake && (c.nitro?c.boost>0:c.boost>.08));
     if(c.spare && c.boost<=.08) {c.boost=1;c.spare=false;say(g,'Reserve nitro online');}
     c.boost=clamp(c.boost+dt*(c.nitro?-.28:!ai && g.draft?.16:input.boost && g.level?0:.042));
+    motion(g,c,steer,throttle,brake,speed,dt,curve);
+  }
+  // Shared by combat racing and weaponless pursuit. Only this function advances
+  // the driven chassis. Each mode owns its own throttle limits and boost rules.
+  function motion(g,c,steer,throttle,brake,speed,dt,curve=bend(g.r,c.s)) {
+    const ai=c.id!==0,off=Math.abs(c.x)>8.1;
     const corner=.37*curve*c.v*c.v;
     let steering,downforce=1;
     if(ai) {
@@ -349,13 +355,14 @@ globalThis.Ruin = (() => {
   }
   function step(g,input={},dt=STEP) {
     if(g.done || g.raid) return;
-    if(Number.isInteger(input.ordnance) && weapons[input.ordnance])g.cars[0].slot=input.ordnance;
+    if(!g.pursuit && Number.isInteger(input.ordnance) && weapons[input.ordnance])g.cars[0].slot=input.ordnance;
     const old=g.clock;
     g.clock+=dt;
     if(Math.ceil(old)!==Math.ceil(g.clock) && old<=0) event(g,'tick',g.cars[0]);
     if(g.clock<0) return;
     g.damage=Math.max(0,g.damage-dt);
     g.noticeTime=Math.max(0,g.noticeTime-dt);
+    if(g.pursuit)return Ruin.pursuit.step(g,input,dt);
     for(const c of g.cars) if(!c.place) drive(g,c,input,dt);
     for(const c of g.cars) {
       if(c.place || c.down) continue;
@@ -388,5 +395,5 @@ globalThis.Ruin = (() => {
     }
     ordnance(g,dt);
   }
-  return {routes,garage,classes,weapons,ammo,inBeam,coilTarget,nextGate,clamp,mix,random,centre,height,slope,tangent,bend,create,position,target,grip,step,STEP};
+  return {routes,garage,classes,weapons,ammo,inBeam,coilTarget,nextGate,clamp,mix,random,centre,height,slope,tangent,bend,create,position,target,grip,step,STEP,motion};
 })();

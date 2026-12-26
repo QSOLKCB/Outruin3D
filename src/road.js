@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const {mesh,random,centre,height,bend,rgb,mul}=Ruin;
-  function horizon(route) {
+  function horizon(route,caseIndex=-1) {
     const {tri,quad,finish}=mesh(), rng=random(714);
     for(let j=0;j<3;j++) {
       const radius=480-j*78;
@@ -13,7 +13,7 @@
         const h=radius*(.083+.046*Math.sin(a*14+j)+.036*Math.cos(a*27-6*j)+.042*rng()+.043*Math.sin(a*7+j*3));
         const p=[x,route===1 && x>0?h*.15:h,z],q=[x,-80,z];
         if(last) {
-          const tint=[0x844145,0x48677a,0x34315c][route];
+          const tint=caseIndex===2?0x244753:caseIndex===4?0x2f455b:[0x844145,0x48677a,0x34315c][route];
           const col=mul(rgb(tint),1.12-.20*j);
           quad(last[0],p,q,last[1],col,3);
           tri(last[0],p,[x-16,-8,z-7],mul(col,.84+rng()*.24),3);
@@ -32,9 +32,11 @@
     const ridges=.54+.24*Math.sin(u)+.19*Math.cos(.094*s-x*.18)+.12*Math.sin(u*3.4);
     return Math.min(1,d*.21)*(-.23+Math.min(38,d)*(route===1?.49:.28)*ridges);
   }
-  function road(r,route,index,low=false) {
+  function road(r,route,index,low=false,caseIndex=-1) {
     const {tri,quad,box,tube,finish}=mesh();
     const start=index*96, rng=random(r.seed+index*7919), night=route===2, bay=route===1;
+    const forest=caseIndex===2;
+    const terrain=(x,s)=>forest?verge(1,-Math.abs(x),s):verge(route,x,s);
     const pt=(x,s,h=0)=>[centre(r,s)+x,height(r,s)+h,s];
     const ground=night?0x4c415e:bay?0xa39c70:0xca8553;
     const accent=night?0x01f5ff:0xffbd24;
@@ -72,7 +74,7 @@
       const y=height(r,s)-3;
       const count=9, radii=Array.from({length:count},()=>.77+rng()*.32);
       const levels=[[0,1.28],[.27,.77],[.36,.68],[.74,.56],[.78,.52],[.96,.48],[1,.425]];
-      const shade=bay?[0x4d6c67,0x778579,0x737869,0x807462,0x78765a,0x4e6545]:
+      const shade=bay||forest?[0x4d6c67,0x778579,0x737869,0x807462,0x78765a,0x4e6545]:
         [0xa95f43,0xcd774b,0x9f4831,0x763936,0xad5435,0xe79358];
       function vert(i,k) {
         const a=i*Math.PI*2/count,rad=w*radii[i%count]*levels[k][1];
@@ -86,7 +88,7 @@
     }
     // Intersect the local ground instead of relying on a constant roadside elevation.
     function pine(x,s,h,far) {
-      const base=pt(x,s,verge(route,x,s)-1.12),X=base[0],Y=base[1];
+      const base=pt(x,s,terrain(x,s)-1.12),X=base[0],Y=base[1];
       if(!far)tube(base,[X,Y+h*.7,s],.16,0x483427,0,4,.06);
       // Distant crowns are crossed cutouts, near crowns have three tapered tiers.
       for(let j=0;j<(far?2:3);j++){
@@ -100,7 +102,7 @@
       }
     }
     function cactus(x,s,h){
-      const base=pt(x,s,verge(route,x,s)-.44);
+      const base=pt(x,s,terrain(x,s)-.44);
       const v=(a,b)=>[base[0]+a,base[1]+b*h,s];
       tube(base,v(0,3.7),.225,0x4d733e,0,6,.155);
       for(const d of [-1,1]){
@@ -123,10 +125,10 @@
       for(const d of [-1,1]){
         const sea=bay && d>0;
         const steps=sea?[10.6,13,18,245]:[10.6,12,15,19,25,32,46,65,96,152,245];
-        const bank=(x,s)=>pt(d*x,s,verge(route,d*x,s));
+        const bank=(x,s)=>pt(d*x,s,terrain(d*x,s));
         for(let i=1;i<steps.length;i++){
           const l=steps[i-1],u=steps[i];
-          const tint=sea?0x137b99:bay?(u>19?0x537344:0x918263):ground;
+          const tint=sea?0x137b99:bay||forest?(u>19?0x537344:0x918263):ground;
           quad(bank(l,a),bank(l,b),bank(u,b),bank(u,a),tint,sea?11:7);
         }
         // Layered occlusion under the guardrail and rubber on the racing lines.
@@ -178,6 +180,12 @@
           pole(x,s,15.81,3.21,.37,3.21,0xb31917);
         }
       }
+    } else if(forest){
+      for(const d of [-1,1]){
+        const s=start+48;
+        pole(d*11.5,s,4,.174,8,.174,0x152431);
+        pole(d*10.4,s,8,2.58,.193,.34,0xffce76,3);
+      }
     } else if(!night) truss(18,start+22);
     if(night) {
       for(let a=start;a<start+96;a+=24) {
@@ -224,24 +232,25 @@
         continue;
       }
       const plants=random(r.seed+index*6029+d);
-      if(bay)for(let j=0;j<(low?32:92);j++){
-        const s=start+plants()*96,x=-15-plants()*48;
-        pine(x,s,6+plants()*10,low || x<-29);
+      if(bay || forest)for(let j=0;j<(low?32:92);j++){
+        const s=start+plants()*96,x=d*(15+plants()*48);
+        pine(x,s,6+plants()*10,low || Math.abs(x)>29);
       }
       for(let k=0;k<(low?26:67);k++) {
         const s=start+plants()*96,x=d*(12.2+plants()*15),h=.48+1.12*plants();
-        const v=pt(x,s,verge(route,x,s)-.38);
-        if(!bay && k%7===0)cactus(x,s,h);
+        const v=pt(x,s,terrain(x,s)-.38);
+        if(!bay && !forest && k%7===0)cactus(x,s,h);
         else if(k%3===0){
           const peak=[v[0]-.22,v[1]+h*1.07,s+.2];
           const ring=i=>[v[0]+h*1.2*Math.cos(i*1.257),v[1]-.49,s+h*Math.sin(i*1.257)];
-          for(let j=0;j<5;j++)tri(ring(j),ring(j+1),peak,bay?0x766d60:0x974b33,5);
+          for(let j=0;j<5;j++)tri(ring(j),ring(j+1),peak,bay||forest?0x766d60:0x974b33,5);
         }else for(let j=0;j<7;j++)tri([v[0]-.22,v[1],s],[v[0]+.22,v[1],s+.24],
-          [v[0]+plants()*2-1,v[1]+.27+plants()*h*.92,s+plants()*2-1],bay?0x455b3c:0x96613a);
+          [v[0]+plants()*2-1,v[1]+.27+plants()*h*.92,s+plants()*2-1],bay||forest?0x455b3c:0x96613a);
       }
     }
     // Repeating gantries and a chequered finish gate.
-    const finishAt=r.km*1000;
+    // Pursuits can run past the normal finish and have no chequered flag.
+    const finishAt=caseIndex<0?r.km*1000:Infinity;
     const gate=finishAt>=start && finishAt<start+96 ? finishAt : index%5===0?start+68:null;
     if(gate!==null && gate<=finishAt) {
       const last=gate===finishAt;

@@ -1,0 +1,11 @@
+Outruin 3D — Pursuit
+
+Portions adapted from QSOLKCB/VANILLAJS, demos/pursuit-lab/js/cases.js and
+demos/pursuit-lab/js/sim.js at b0aac97725e16e6797a2ff85a87ab716f3684cbd.
+Copyright 2026 QSOL-IMC / Trent Slade and contributors.
+Licensed under Apache-2.0. See LICENSE.
+
+Outruin3D changes in src/pursuit.js include the 120 Hz update, shared touring
+chassis, difficulty settings, seeded four-lane traffic, breakaway behaviour,
+case retry and scoring integration. The 3D patrol kit, HUD and scenery are
+implemented locally. No commercial arcade game assets are included.

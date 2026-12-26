@@ -67,6 +67,24 @@ Run `bun tests/balance.js` for all 81 starts or `bun tests/balance.js 1` for Riv
 
 The held-input run won all nine races on [the merged PR #3 build](https://github.com/QSOLKCB/Outruin3D/tree/a019637e80c7efda5bd2cf5d62eb932a7ab6add0). For that baseline, run each route and car with `step(g,{gas:true,fire:true,rocket:true,boost:true})` from countdown to finish. These deterministic comparisons can reveal a dominant strategy. How quickly a person can learn a route needs playtesting.
 
+## Pursuit
+
+[The patrol simulation](../src/pursuit.js) adapts the case files and timed catch/contact loop from [VANILLAJS Pursuit Lab](https://github.com/QSOLKCB/VANILLAJS/tree/b0aac97725e16e6797a2ff85a87ab716f3684cbd/demos/pursuit-lab). The upstream case identities, starting gaps, contact quotas, base speeds, seeded traffic idea, pass multiplier and turbo budget carry over. The source notices and changes are recorded in [NOTICE](../NOTICE).
+
+The standard race and Pursuit both use the same 120 Hz steering rack, combined grip, attitude springs and road geometry. Patrol cars have taller gearing. A separate simulation branch bypasses weapon processing, grid AI, race finishes and loot. The depot rejects entry even during the countdown. The patrol HUD shows lateral positions in road coordinates and a projected chevron marks the suspect. A successful rear contact requires a closing gap, lateral separation below 1.9 m and patrol speed above 25 m/s. The suspect must pull more than 9 m clear to rearm contact. If passed, it accelerates ahead before returning to its evasive line. At the last contact, both vehicles brake to a halt before the case summary.
+
+| Class | Catch clock | Contact clock | Target speed adjustment | Traffic collision cost |
+| --- | ---: | ---: | ---: | ---: |
+| Tour | 85 s | 75 s | −4 m/s | 10 armour |
+| Rival | 70 s | 60 s | 0 m/s | 12 armour |
+| Redline | 62 s | 52 s | +1 m/s | 16 armour |
+
+One point of armour is lost per accumulated second above 25 m/s on the loose shoulder. Up to 24 civilian cars and vans travel along four lanes. Traffic uses simple longitudinal and lateral overlaps with a short damage grace period. The AI steers around nearby traffic and uses scripted breakaways. For the player, impacts affect speed, steering and armour. These interactions approximate an arcade chase without a rigid-body collision solver.
+
+[Patrol equipment](../src/patrol.js) replaces the gun mounts with a push bar, checker markings and dual roof beacons. [The renderer](../src/render.js) projects two pools of light along the local road tangent and grades each case separately. The cases reuse the three road profiles with different scenery, lighting and traffic. Pine Ridge places GameTricks-style tree silhouettes on both shoulders. Stormfront adds rain streaks over wet bridge reflections. Reduced motion keeps the lights steady and omits rain streaks. The CPU path retains the cars, lights and terrain with simpler materials.
+
+[The pursuit tests](../tests/pursuit.test.js) cover weapons and depot exclusion, turbo edges, timeouts, overtakes, repeat contacts, failure, recovery, score rollback, geometry and five sequential stops. [The test driver](../tests/patrol-driver.js) reads exact simulation state and supplies ordinary analogue inputs at 20 Hz. It takes the outside lane in the heavy car on the final Redline approach. All nine chassis/class pairings finished the shift, totalling 45 case clears. These checks establish reachability with scripted controls.
+
 ## Depot design
 
 - [The raid simulation](../src/raid.js) owns a separate 120 Hz clock and an independent player suit. Entering marks the opportunity used. Both the browser loop and race step guard the frozen race. A completed extraction applies the selected cases exactly once, then discards the raid. Defeat or forfeit returns without rewards. The race timer excludes the stop. Records use separate storage keys for races with any raid attempt.
@@ -111,6 +129,8 @@ On 26 December 2026, headless Chromium 151.0.7922.34 passed both paths. The chec
 | File URL | 1:19.55 | 3 / 6 | 10 | 10 | 3 |
 
 These software runs used touch auto-throttle and held guns, seeker and boost. They cleared two of eight Rival gates. These are simulation times with the test inputs. Performance on a physical phone, a hardware gamepad and a native desktop GPU remains unmeasured.
+
+A separate WebGL walkthrough played a full Rival shift with the Jackal GT using the scripted driver's gamepad inputs. A controlled animation clock advanced the simulation at 50 ms per input. Intermediate renders were skipped between captures. All five case summaries appeared in sequence, the shift scored 80,600 points and the garage displayed the best score. The walkthrough checks input plumbing, visuals and progression. It does not benchmark frame rate.
 
 ## Project lineage
 

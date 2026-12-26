@@ -7,14 +7,14 @@ Ruin.software = canvas => {
   const identity=axes(),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   let image,pixels,z,w,h,f,eye,view,fog,sun,night;
   const pack=(r,g,b)=>0xff000000|(Math.min(255,b)<<16)|(Math.min(255,g)<<8)|Math.min(255,r);
-  function begin(cam,route,time,foreground=false) {
+  function begin(cam,route,time,foreground=false,flare,vehicle,patrol=null) {
     w=canvas.width;h=canvas.height;f=cam.f*h/2;eye=cam.eye;view=cam.basis;
     if(!image || image.width!==w || image.height!==h) {
       image=ctx.createImageData(w,h);pixels=new Uint32Array(image.data.buffer);
       z=new Float32Array(w*h);
     }
     z.fill(0);
-    const p=palettes[route],sky=rgb(p[0]);fog=rgb(p[1]);sun=unit(p[3]);night=p[4];
+    const p=palettes[patrol?6+patrol.index:route],sky=rgb(p[0]);fog=rgb(p[1]);sun=unit(p[3]);night=p[4];
     if(foreground)return;
     for(let i=0;i<h;i++) {
       const k=clamp(.13+(h*.5-i)/f*1.8);

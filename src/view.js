@@ -53,7 +53,8 @@
     let chase=null;
     const store=new Map(),chunks=new Map(), particles=[];
     const memo=(key,fn)=>{if(!store.has(key)) store.set(key,fn());return store.get(key);};
-    let cam,w,h,r,stage,player,menu,focus,inSight;
+    let cam,w,h,r,stage,player,menu,focus,inSight,red;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const world=(x,s,y=0)=>[centre(r,s)+x,height(r,s)+y,s];
     function project(pos) {
       const [x,y,z]=sub(pos,cam.eye);
@@ -117,9 +118,20 @@
       const point=(a,b,d)=>add(at,add(mul(basis[0],a),add(mul(basis[1],b),mul(basis[2],d))));
       renderer.draw(memo('contact',contact),world(x,s,.046),axes(yaw,grade));
       const lod=!near || (renderer.low && c.id!==0);
-      const key='body/'+[model,paint,lod].join('/');
-      renderer.draw(memo(key,()=>body(model,paint,lod)),at,basis,c.hit>0?.54:c.down?.18:0);
-      if(!lod)renderer.draw(memo('mount'+c.slot+model,()=>Ruin.mount(c.slot,model===2)),at,basis);
+      const trim=c.patrol?'patrol':c.suspect?'suspect':'race';
+      const key='body/'+[model,paint,lod,trim].join('/');
+      renderer.draw(memo(key,()=>body(model,paint,lod,trim)),at,basis,c.hit>0?.54:c.down?.18:0);
+      if(c.patrol){
+        renderer.draw(memo('kit'+model,()=>Ruin.patrol.patrolKit(model)),at,basis);
+        for(const d of [-1,1]){
+          const pos=point(d*.524,Ruin.patrol.roof(model)+.167,-.11);
+          const strength=d>0?red:1-red;
+          renderer.draw(memo('beacon'+d,()=>Ruin.patrol.beacon(d)),pos,basis);
+          halo(project(pos),.52+.83*strength,d>0?'#fc0c22':'#007cff',.39+.6*strength);
+          halo(project(point(1.31*d,.12,-1.44)),1.01,d>0?'#e81c2d':'#008cff',.27*strength);
+        }
+      }
+      if(trim==='race' && !lod)renderer.draw(memo('mount'+c.slot+model,()=>Ruin.mount(c.slot,model===2)),at,basis);
       if(near && c.jam)halo(project(point(0,1.48,0)),2.16,'#39cbff',.35+.27*Math.sin(time*37));
       for(const side of [-1,1]) {
         if(near || !renderer.low) for(const end of [-1,1]) {
@@ -178,6 +190,57 @@
         ctx.restore();
       }
     }
+    function traffic(q,s){
+      for(const c of q.traffic){
+        if(c.s<s-4 || c.s>s+230)continue;
+        const yaw=Math.atan(tangent(r,c.s));
+        const basis=axes(yaw,Math.atan(slope(r,c.s)*Math.cos(yaw)));
+        renderer.draw(memo('contact',contact),world(c.x,c.s,.046),basis);
+        renderer.draw(memo('traffic'+c.paint+c.van,()=>Ruin.patrol.trafficBody(c.paint,c.van)),
+          world(c.x,c.s,.025),basis);
+      }
+    }
+    function marker(q,t){
+      const gap=t.s-player.s;
+      if(gap<3 || gap>213)return;
+      const p=project(world(t.x,t.s,2.15));
+      if(!p)return;
+      const x=clamp(p[0],24,w-24),y=clamp(p[1]-12,h*.24,h*.74);
+      ctx.save();ctx.translate(x,y);
+      if(p[0]!==x)ctx.rotate(p[0]<0?Math.PI/2:-Math.PI/2);
+      const size=clamp(16-gap*.045,8,16);
+      ctx.beginPath();ctx.moveTo(-size,-size*.86);ctx.lineTo(0,-size*.48);ctx.lineTo(size,-size*.86);
+      ctx.lineTo(0,size*.19);ctx.closePath();
+      ctx.lineWidth=3;ctx.strokeStyle='#160e0b';ctx.stroke();
+      ctx.fillStyle=t.hit?'#ffffff':'#ffb62a';ctx.fill();
+      ctx.restore();
+      if(q.hits && gap<48){
+        const fraction=q.hits/q.file.hits;
+        for(let i=0;i<7;i++){
+          const k=(i*.143+t.s*.008)%1;
+          const v=project(world(t.x+Math.sin(i*8)*k,t.s-2.4-k*4,.44+k*2));
+          if(!v)continue;
+          const a=v[2]*(.25+k*.72);
+          const smoke=ctx.createRadialGradient(v[0],v[1],0,v[0],v[1],a);
+          smoke.addColorStop(0,'#161922');smoke.addColorStop(1,'#35374000');
+          ctx.fillStyle=smoke;ctx.globalAlpha=fraction*.48*(1-k);
+          ctx.fillRect(v[0]-a,v[1]-a,2*a,2*a);
+        }
+        ctx.globalAlpha=1;
+      }
+    }
+    function rain(time){
+      ctx.save();
+      ctx.strokeStyle='#b0e0ff66';ctx.lineWidth=1.1;
+      ctx.beginPath();
+      for(let i=0;i<(renderer.low?88:206);i++){
+        const d=(i*.137)%1,speed=(.46+d*.87)*time;
+        const x=((i*.3183+speed*.09)%1)*w,y=((i*.2274+speed)%1)*h;
+        const k=(.009+.022*d)*h;
+        ctx.moveTo(x,y);ctx.lineTo(x+k*(.12+(x/w-.5)*player.v*.026),y+k);
+      }
+      ctx.stroke();ctx.restore();
+    }
     function draw(g,mode,time,dt,far=false,quality=1) {
       w=canvas.clientWidth;h=canvas.clientHeight;
       if(!w || !h) return;
@@ -189,8 +252,10 @@
       if(g.raid){depot(g.raid,w,h);return;}
       const aspect=w/h,vertical=aspect<.93;
       stage=g.route;r=routes[stage];player=g.cars[0];menu=mode==='menu';
-      const gun=target(g);
-      focus=player.slot===0?target(g,player,true):gun;
+      const q=g.pursuit,environment=q?.index??-1;
+      red=reduced.matches?.5:.5+.48*Math.sin(time*11);
+      const gun=q?null:target(g);
+      focus=q?null:player.slot===0?target(g,player,true):gun;
       if(player.slot===3 && player.coils)focus=Ruin.coilTarget(g,player) || gun;
       inSight=focus===gun && !(player.slot===3 && player.coils && Ruin.inBeam(player,focus));
       const s=menu?160:player.s,x=menu?1.5:player.x;
@@ -226,13 +291,13 @@
         cam={eye,basis:axes(a.yaw+travel*.029,pitch,a.bank+shake),
           f:(1.69-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
       }
-      renderer.begin(cam,stage,time,false,pyro.light(s),[...world(x,s),player.nitro?1:player.braking?-1:0]);
-      renderer.draw(memo('sky'+stage,()=>horizon(stage)),[cam.eye[0],-5,cam.eye[2]]);
+      renderer.begin(cam,stage,time,false,pyro.light(s),[...world(x,s),player.nitro?1:player.braking?-1:0],q?{index:environment,red}:null);
+      renderer.draw(memo('sky'+stage+'/'+environment,()=>horizon(stage,environment)),[cam.eye[0],-5,cam.eye[2]]);
       const section=Math.floor(s/96);
-      for(const [key,entry] of chunks) if(entry.stage!==stage || Math.abs(entry.i-section)>6) chunks.delete(key);
+      for(const [key,entry] of chunks) if(entry.stage!==stage || entry.environment!==environment || Math.abs(entry.i-section)>6) chunks.delete(key);
       for(let i=section+(renderer.low?2:5);i>=section-1;i--) {
         const key=stage+'/'+i;
-        if(!chunks.has(key)) chunks.set(key,{stage,i,data:road(r,stage,i,renderer.low)});
+        if(!chunks.has(key)) chunks.set(key,{stage,i,environment,data:road(r,stage,i,renderer.low,environment)});
         renderer.draw(chunks.get(key).data);
       }
       if(menu) car({...player,x,s},time,true);
@@ -247,6 +312,7 @@
           renderer.draw(memo(o.type,()=>supply(o.type)),v,axes(Math.atan(tangent(r,o.s))));
           if(!a) halo(project(v),2.45,({ammo:'#ff831a',boost:'#00f5ff',repair:'#aaff00'})[o.type],.38);
         }
+        if(q)traffic(q,s);
         for(const c of [...g.cars].sort((a,b)=>b.s-a.s)){
           if(c.s<s-3 || c.s>s+215 || (c.id && c.place))continue;
           car(c,time,c.s-s<35);
@@ -294,6 +360,10 @@
           for(const d of [-1,1]) spawn(world(x+d,s-2,.19),player.braking?'#d8d8d7':'#e49d55',2,.67);
         }
         pyro.draw(dt);drawParticles(dt);
+        if(q){
+          if(q.index===4 && !reduced.matches)rain(time);
+          marker(q,g.cars[1]);
+        }
       }
       renderer.end?.();
     }

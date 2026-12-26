@@ -2,11 +2,36 @@
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Controls](#controls) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Controls](#controls) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
 
 This is an original single-player arcade combat racer from QSOL-IMC. It brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together in a new 3D game built with experiments from [GameTricks](https://github.com/QSOLKCB/GameTricks).
+
+## Pursuit
+
+**Press V, select Pursuit or press X on a standard gamepad** in the garage. The selected car becomes an unarmed patrol unit. Your chosen difficulty applies to all five cases. The shift always starts on Sunset Causeway, regardless of which race route is selected.
+
+![The patrol Jackal closing on Phantom Runner as the sun sets over the causeway](docs/pursuit.webp)
+
+1. **Catch the target.** Pass traffic cleanly. Each pass earns 100 points times your current multiplier, up to ×4. Hitting a civilian vehicle costs speed and armour and breaks the chain.
+2. **Close to 150 m.** The clock resets once. Line up your blue marker with the amber one and bump the marked car from behind. It breaks away after each hit. If you overshoot, ease off and let it pass.
+3. **Save a turbo for the final approach.** Tap Shift, gamepad X or Turbo for three seconds of extra speed. You have three bursts per case. Keeping the button held spends just one.
+4. **Bring it to a stop.** Each hit pays 500 points. A stop adds 2,000 plus 100 per remaining second, rounded up. Keep your points and recover up to 30 armour before the next case. A retry restores the score and armour you had on entry.
+
+| Case | Target | Road | Starting gap | Contacts |
+| --- | --- | --- | ---: | ---: |
+| 01 | Phantom Runner | Sunset Causeway | 460 m | 5 |
+| 02 | Ghost Freight | Red Mesa | 520 m | 6 |
+| 03 | Night Courier | Pine Ridge | 560 m | 6 |
+| 04 | Redline | Neon Harbour | 600 m | 7 |
+| 05 | Last Transmission | Stormfront | 640 m | 8 |
+
+| [Neon Harbour](docs/harbour.webp) | [Stormfront](docs/stormfront.webp) |
+| --- | --- |
+| ![Red and blue reflections behind the Jackal on Neon Harbour](docs/harbour.webp) | ![Chasing the final target through coastal rain](docs/stormfront.webp) |
+
+The garage saves your best completed shift for each difficulty. Armour running out or either clock expiring ends the case. There are no guns, specials, gates, supply crates or depot stops in Pursuit.
 
 ## First run
 
@@ -102,7 +127,9 @@ The first mouse click captures without firing. If capture is unavailable, drag t
 | --- | --- | --- |
 | Pick route / car | Left and right / up and down | D-pad |
 | Change difficulty in garage | G | RB |
-| Start | Enter | A |
+| Start a race | Enter | A |
+| Start Pursuit | V | X |
+| Pursuit turbo | Tap Shift | Tap X |
 | Accelerate / brake | W and S or ↑ and ↓ | RT / LT |
 | Steer | A and D or ← and → | Left stick or D-pad |
 | Twin guns | Space or left mouse | A |
@@ -126,7 +153,7 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The race, depots, driver artwork, shaders and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
+Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The races, pursuit cases, depots, driver artwork, shaders and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps.
 
 Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. The game is playable with storage denied. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 

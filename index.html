@@ -8,9 +8,11 @@
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="style.css">
   <script defer src="src/race.js"></script>
+  <script defer src="src/pursuit.js"></script>
   <script defer src="src/render.js"></script>
   <script defer src="src/software.js"></script>
   <script defer src="src/car.js"></script>
+  <script defer src="src/patrol.js"></script>
   <script defer src="src/road.js"></script>
   <script defer src="src/raid.js"></script>
   <script defer src="src/raid-input.js"></script>
@@ -36,6 +38,7 @@
   <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
   <symbol id="arrow" viewBox="0 0 34 20"><path stroke-width="4" d="m3 2 8 8-8 8m9-16 8 8-8 8m9-16 8 8-8 8"/></symbol>
   <symbol id="exit" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="beacon" viewBox="0 0 24 24"><path d="M3 19h18M6 16l1-7q.2-2 2-2h6q1.8 0 2 2l1 7zM12 3V1M3 6 1 4m20 2 2-2M9 13l.5-3"/></symbol>
   <symbol id="wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M3 10q9-3 18 0m-18 2q7 0 8 9m10-9q-7 0-8 9"/><circle cx="12" cy="12" r="1"/></symbol>
 </svg>
 <main id="app">
@@ -71,6 +74,7 @@
       </div>
       <button id="start" class="primary">Start race <svg><use href="#arrow"/></svg></button>
       <button id="raidStart"><svg><use href="#cross"/></svg> Raid &amp; race <small>FPS · Q</small></button>
+      <button id="pursuitStart" title="Weaponless pursuit · Five cases (V)"><svg><use href="#beacon"/></svg> Pursuit <small id="patrolBest">5 cases · V</small></button>
       <div id="best"></div>
     </section>
     <section id="ride">
@@ -96,6 +100,21 @@
       <div class="meter"><i id="heat"></i></div>
       <div id="special"><span id="loadout"></span><span id="ready"></span></div>
     </div>
+    <section id="patrolHud" hidden aria-label="Pursuit instruments">
+      <div id="patrolClock"><div class="tiny" id="phase"></div><b id="timeLeft"></b></div>
+      <div id="tracker">
+        <div class="split"><span id="caseNum"></span><span id="gap"></span></div>
+        <h2 id="callSign"></h2>
+        <div id="laneMap"><i id="laneUnit"></i><i id="laneMark"></i></div>
+        <div class="split"><span id="hits"></span><div id="pips"></div></div>
+      </div>
+      <div id="dispatch"></div>
+      <div id="unit">
+        <div class="split"><span>Armour</span><span id="unitHp"></span></div>
+        <div class="meter"><i id="unitBar"></i></div>
+        <div class="split"><span id="chain"></span><span id="points"></span></div>
+      </div>
+    </section>
     <div id="drive">
       <b id="speed"></b> <em>km/h</em>
       <div class="meter"><i id="boost"></i></div>
@@ -104,7 +123,7 @@
     <div id="hint">W / ↑ &nbsp; Accelerate &nbsp; · &nbsp; A D &nbsp; Steer &nbsp; · &nbsp; Space &nbsp; Fire &nbsp; · &nbsp; 1–4 &nbsp; Select &nbsp; · &nbsp; E &nbsp; Launch &nbsp; · &nbsp; Shift &nbsp; Nitro</div>
     <div id="touch">
       <div><button data-drive="left" aria-label="Steer left"><svg class="back"><use href="#next"/></svg></button><button data-drive="right" aria-label="Steer right"><svg><use href="#next"/></svg></button><button data-drive="brake">Brake</button></div>
-      <div><button data-drive="swap">Swap</button><button data-drive="rocket" id="launchWeapon">Seeker</button><button data-drive="boost"><svg><use href="#bolt"/></svg>Nitro</button><button data-drive="fire"><svg><use href="#cross"/></svg>Fire</button></div>
+      <div><button data-drive="swap">Swap</button><button data-drive="rocket" id="launchWeapon">Seeker</button><button data-drive="boost"><svg><use href="#bolt"/></svg><span id="boostTouch">Nitro</span></button><button data-drive="fire"><svg><use href="#cross"/></svg>Fire</button></div>
     </div>
   </section>
   <section id="raidHud" hidden aria-label="Supply raid">
@@ -132,6 +151,7 @@
         <span>Nitro</span><b>Shift</b><span>Camera / pause</span><b>C / Esc</b>
         <span>Sound / fullscreen</span><b>M / F</b>
       </div>
+      <p><b>Pursuit · V / pad X</b> starts a five-case patrol in the selected car. Catch the marked car, then bump its rear repeatedly to stop it. The clock resets at 150 m. Follow the amber marker with your blue marker. Tap Shift, X or Turbo for a three-second burst. You get three per case. Avoid traffic to protect your armour and increase your score multiplier.</p>
       <p>Tour is the relaxed class. Rival and Redline add faster opponents and slalom gates. Steer through the green opening for 17% nitro. Hitting the striped panels slows you down and jams weapons. Release boost to recharge or draft behind a rival.</p>
       <p>Tap E once per shot. <b>1</b> Seeker tracks a target. <b>2</b> EMP jams nearby rivals and clears shots within 38 m for 30% nitro. <b>3</b> Mine catches pursuers. <b>4</b> Coil pierces cars in your lane up to 155 m.</p>
       <p>Line up the amber brackets for gunfire and release to cool. Seekers lock onto rivals up to 220 m ahead. Dodge red rounds. A red arrow warns of a shot from behind. Follow another car closely to charge nitro.</p>
