@@ -1,12 +1,23 @@
 # Outruin 3D
 
+**[Play in your browser](https://qsolkcb.github.io/Outruin3D/)** · **[Download v1.0.0 for offline play (470 KiB)](https://github.com/QSOLKCB/Outruin3D/releases/download/v1.0.0/Outruin3D-Offline-8908338.zip)** · [Release notes](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0)
+
+Outruin 3D is a single-player arcade racer from QSOL-IMC. Fight your way past five armed rivals, raid a depot on foot or take a patrol car out on the night shift.
+
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
-**[Play on GitHub Pages](https://qsolkcb.github.io/Outruin3D/)** · [Last Car Running](#last-car-running) · [Switchback Drift](#switchback-drift) · [Police career](#police-career) · [Blackout Rally](#blackout-rally) · [Slipstream Relay](#slipstream-relay) · [Midnight Courier](#midnight-courier) · [Flag Run](#flag-run) · [Pursuit](#pursuit) · [Vehicle weapons](#vehicle-weapons) · [Supply raids](#supply-raids) · [Soundtrack](#signal-shift) · [Controls](#controls) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+## What’s in v1.0.0
 
-Five rivals are between you and the finish line. Slip into their wake to recharge nitro, knock a hole in the pack with a seeker, then decide whether to spend the boost before the next corner. **First across wins.** A wreck costs you time. Your crew gets you moving again with fresh armour and a short shield.
+The first release brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together across Cinder Pass, Breaker Bay and Neon Divide.
 
-This is an original single-player arcade combat racer from QSOL-IMC. It brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together in a new 3D game built with experiments from [GameTricks](https://github.com/QSOLKCB/GameTricks).
+- **[Combat racing](#first-run)** — First across wins. Slipstream for nitro, fire your [weapons](#vehicle-weapons) or pause the race for a [supply raid](#supply-raids) at one of three depots. After a wreck, your crew gets you moving with fresh armour and a short shield.
+- **[Pursuit](#pursuit)** — Take on five highway chases or start a [police career](#police-career). Trace, shadow and arrest five suspects across 15 stages to unlock five patrol vehicles.
+- **Race the clock** — Chase your ghost in [Flag Run](#flag-run), protect fragile cargo in [Midnight Courier](#midnight-courier) or follow your co-driver through fog in [Blackout Rally](#blackout-rally).
+- **Convoys, elimination and drift** — Draft through a convoy in [Slipstream Relay](#slipstream-relay), survive five cuts in [Last Car Running](#last-car-running) or link slides through 30 bends in [Switchback Drift](#switchback-drift).
+
+The game uses driving and lighting techniques from [GameTricks](https://github.com/QSOLKCB/GameTricks). [Demolab](https://github.com/QSOLKCB/Demolab) synthesises nine adaptive [scores](#signal-shift), sound effects and 41 captioned voice lines in your browser.
+
+[Controls](#controls) · [Offline play](#offline) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
 
 **New driver?** Open **Controls** with **H** and choose a mode in the guide. On larger screens, hover over a race or focus its button to see the objective in the garage. Pause with **P** or **Esc** for the current mode’s guide, camera and mixer. On a standard gamepad, use **Start** to pause, **D-pad left/right** to move between actions and **A** to confirm.
 
@@ -380,9 +391,24 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-Download and extract the repository ZIP, then open [index.html](index.html) with the neighbouring files intact. The combat and elimination races, drift courses, night stages, co-driver calls, convoy relays, night deliveries, solo trials, ghost replays, police careers, pursuit cases, depots, driver artwork, shaders, music and sound effects all run locally. The screenshots in this README are documentation only. There are no runtime downloads, accounts or build steps. Sound needs a modern browser with Web Audio, WebAssembly and gzip decompression. The first preview may take a moment to render.
+1. Download [Outruin3D-Offline-8908338.zip](https://github.com/QSOLKCB/Outruin3D/releases/download/v1.0.0/Outruin3D-Offline-8908338.zip) from the [v1.0.0 release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0).
+2. Extract the entire ZIP, keeping the folders together.
+3. Open `Outruin3D/index.html` in a modern browser. Press **H** for the mode guides and Soundcheck.
 
-Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. The new classes start fresh records and leave pre-upgrade times untouched in browser storage. If storage is unavailable, the game warns you in Controls, pause and results. New bests and career progress stay available until you reload. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
+All modes, graphics and audio run locally without an account, build step or further downloads. Sound requires Web Audio, WebAssembly and gzip decompression. The first preview may take a moment to render.
+
+<details>
+<summary>Verify the v1.0.0 offline ZIP</summary>
+
+The playable ZIP is 480,938 bytes. Compare its SHA-256 checksum with the value below. GitHub’s source archives include development files and screenshots and have different checksums.
+
+```text
+f26b06b1e616365af8c4a48db73c592e8d52c69d39ac18e5d32cad11b0a125a8  Outruin3D-Offline-8908338.zip
+```
+
+</details>
+
+Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. If storage is unavailable, the game warns you in Controls, pause and results. New bests and career progress stay available until you reload. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 
 ```sh
 uv run --no-project python -m http.server 8000 --bind 127.0.0.1
