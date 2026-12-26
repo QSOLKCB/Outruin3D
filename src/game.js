@@ -173,9 +173,19 @@
   addEventListener('gamepaddisconnected',()=>{if(gamepad)pause();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   addEventListener('resize',()=>{dirty=true;});
+  // Only claim gameplay chords after left Ctrl starts aiming in a live raid.
+  const aimChords=new Set([
+    'KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
+    'PageUp','PageDown','ShiftLeft','ShiftRight','Space','KeyE','KeyR','Escape','KeyP'
+  ]);
   addEventListener('keydown',e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey)return;
     const k=e.code;
+    if(e.metaKey||e.altKey)return;
+    if(e.ctrlKey){
+      if(mode!=='run'||!g.raid)return;
+      if(k!=='ControlLeft' && !(keys.has('ControlLeft')&&aimChords.has(k)))return;
+      e.preventDefault();
+    }
     if(e.repeat && !keys.has(k))return;
     if(!e.repeat && k==='KeyM')toggleSound();
     if(!e.repeat && k==='KeyF')fullscreen();

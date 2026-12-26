@@ -83,16 +83,26 @@ def check(browser, software):
     assert page.locator('#health').inner_text() == '120'
     click('#pauseGame')
     click('#quit')
+    page.keyboard.press('ControlLeft+q')
+    assert page.locator('#home').is_visible()
     page.keyboard.press('q')
     frame()
     def hold(key,n):
         page.keyboard.down(key)
         frame(n)
         page.keyboard.up(key)
-    hold('Space',2)
-    hold('w',3)
+    # At ADS walking speed one second puts us beside the armour case.
+    # At normal speed we overshoot it, and ignoring Ctrl leaves us at spawn.
+    page.keyboard.down('ControlLeft')
+    page.keyboard.down('ArrowUp')
+    page.keyboard.down('Space')
+    frame(5)
+    page.keyboard.up('Space')
+    page.keyboard.up('ArrowUp')
+    assert int(page.locator('#ammo').inner_text()) < 18
     assert 'ARMOUR' in page.locator('#prompt').inner_text().upper()
     page.keyboard.press('e')
+    page.keyboard.up('ControlLeft')
     frame()
     assert '1 OF 3' in page.locator('#depotName').inner_text().upper()
     page.keyboard.press('r')
