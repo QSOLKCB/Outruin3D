@@ -274,13 +274,41 @@
     }
     return finish();
   }
-  function contact() {
+  function contact(night=false) {
     const {quad,finish}=mesh();
     for(let i=0;i<6;i++) {
-      const w=1.02+i*.091,l=2.23+i*.096,x=-.047*i,z=-.074*i;
-      quad([x-w,0,z-l],[x+w,0,z-l],[x+w,0,z+l],[x-w,0,z+l],[i?.125:.64,0,0],6);
+      const w=1.02+i*.091,l=2.23+i*.096,x=night?0:-.047*i,z=night?0:-.074*i;
+      const alpha=night?(i?.19-.032*i:.53):(i?.125:.64);
+      quad([x-w,0,z-l],[x+w,0,z-l],[x+w,0,z+l],[x-w,0,z+l],[alpha,0,0],6);
+    }
+    if(night)for(const side of [-1,1])for(const end of [-1,1]){
+      const x=1.014*side,z=1.46*end;
+      quad([x-.27,0,z],[x,0,z+.54],[x+.27,0,z],[x,0,z-.54],[.64,0,0],6);
     }
     return finish();
   }
-  Object.assign(Ruin,{body,mount,wheel,contact});
+  // A pair of reflection lobes. Approximate the shader's falloff with
+  // nested patches on the flat-shaded CPU path.
+  function rearPool(cool,brake,van,signal,low){
+    const {tri,quad,finish}=mesh();
+    for(const d of [-1,1]){
+      const hue=d===signal?[1,.48,.03]:cool?[.01,.66,1]:[1,.046,.014];
+      if(!low){
+        quad([0,0,-1],[2*d,0,-1],[2*d,0,-6],[0,0,-6],Ruin.mul(hue,brake?.92:.59),21);
+        continue;
+      }
+      for(let i=0;i<5;i++){
+        const w=.18+i*.139,h=.48+i*(brake?.63:.43);
+        const x=d*(van?.85:.72),z=van?-2.64:-2.43;
+        const point=j=>{
+          const a=j*Math.PI/4;
+          return [x+w*Math.cos(a),0,z+h*(Math.sin(a)-.44)];
+        };
+        const tint=Ruin.mul(hue,(brake?.26:.165)*(1-.21*i));
+        for(let j=0;j<8;j++)tri([x,0,z],point(j),point(j+1),tint,21);
+      }
+    }
+    return finish();
+  }
+  Object.assign(Ruin,{body,mount,wheel,contact,rearPool});
 })();

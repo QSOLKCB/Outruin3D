@@ -118,6 +118,12 @@ Select a route, car and difficulty in the garage. **Press B**, click **Blackout 
 
 **Read the light.** Tap **Space**, gamepad **X** or **Lights** on touch. High beam picks up distant signs. When the mist gauge warns **Dip lights**, switch back to the warmer low beam to cut glare.
 
+In **After Dark** you can see mist gathering down the road before it reaches the car. Look for the reflected arrows and the pairs of white and red posts along the rails. These views show the same approach on Ember Gorge.
+
+| Dipped beam | High beam |
+| --- | --- |
+| ![Warm light across the shoulders before the right bend](docs/after-dark/webgl-dip.webp) | ![Cool light showing the bank ahead on the same approach](docs/after-dark/webgl-glare.webp) |
+
 | Ember Gorge · high beam | Frostline · low beam |
 | --- | --- |
 | ![High beams illuminate the canyon road and the first right turn](docs/rally-gorge.webp) | ![The Rampart V8 approaches a hard left on the snowy ridge in fog](docs/rally-frost.webp) |
@@ -443,6 +449,8 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 The inspector leaves garage settings and personal bests alone. It uses the source checkout over HTTP. The playable ZIP still opens directly from disk.
 
 **The Living Highway** changes the scenery on both renderers. [Compare the same bends before and after](docs/O3D-R004.md). Run `bun tools/highway.js` to measure geometry across all three routes, the rally and drift courses and Pine Ridge.
+
+**After Dark** brings moving tail-light reflections, wet-road lighting and fog ahead of the car to the night routes. [See the matched night drives and contrast measurements](docs/O3D-R005.md), including the software renderer.
 
 For a **playable ZIP** without the development files and screenshots, run the following from the repository root. Choose a fresh output filename. Extract the whole folder and open `Outruin3D/index.html`.
 

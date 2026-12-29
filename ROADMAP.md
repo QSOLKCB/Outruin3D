@@ -49,9 +49,16 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 **Still open.** Check the visibility of signs and traffic with drivers, including in the mirror and through the first bridge. Small props can appear abruptly, districts repeat and nearby CPU sections cost more triangles in Pinefall and Frostline. Test pacing and memory on a native GPU and a phone. Physical controls and listening tests remain open. Browser evidence covers local project paths and offline files. No new deployment or release was made.
 
+### O3D-R005 · After Dark
+
+**Implemented on the refinement branch.** [Night captures and measurements](docs/O3D-R005.md) cover headlight aim, approaching fog, turn indicators and braking reflections, tyre contact shadows, lit delivery bays and wet roads. Both renderers use the actual road shape, including Afterglow. The offline ZIP grew by 3,505 bytes over R004.
+
+**Still open.** Let drivers identify the next bend and rail marker before and inside the fog bank, with the co-driver up and muted. The tests count contrast pixels. They cannot establish recognition distance, glare comfort or a human driving improvement. Light pools approximate reflections and do not model blockers. Check frame pacing on phones, physical GPU memory, controllers and audio hardware. The browser checks cover local project paths and offline files. No release or live deployment was made.
+
 ### Then · Improve night driving within the offline budget
 
-- [ ] Take matching frames before a fog bank in [Blackout Rally](tests/rally.test.js). Compare high and low beam at the same tick. Measure when the next chevron becomes readable and whether glare hides a hazard. Repeat with the co-driver muted.
+- [x] Take matching frames before a fog bank in [Blackout Rally](tests/rally.test.js). Compare high and low beam at the same tick. Repeat with the co-driver muted.
+- [ ] Measure when drivers can read the next chevron and whether glare hides a hazard.
 - [x] Compare the [WebGL](src/render.js) and [software](src/software.js) views. Log viewport, actual render scale, median and 95th-percentile frame time, and missed simulation time after a stall. A lower resolution can explain a faster frame.
 - [x] Drive through several scenery reloads and return to the garage. Track retained buffers and memory after repeated restarts. Keep the same gate, collision and finish results with either renderer.
 - [x] Compare the new offline ZIP with the [470 KiB release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0). Report the size difference by component. Extract into a clean directory and repeat the [storage-denied and layout checks](tests/release_browser.py).
@@ -62,11 +69,10 @@ Save the before-and-after drive, source revision, device and driver feedback wit
 
 ### Proposed missions after R001
 
-[R002](#o3d-r002--the-thinking-highway), [R003](#o3d-r003--the-weight-of-speed) and [R004](#o3d-r004--the-living-highway) are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
+[R002](#o3d-r002--the-thinking-highway), [R003](#o3d-r003--the-weight-of-speed), [R004](#o3d-r004--the-living-highway) and [R005](#o3d-r005--after-dark) are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
 
 | Mission | Proposed scope |
 | --- | --- |
-| O3D-R005 · After Dark | Headlights, dynamic lights, reflections, night visibility, fog, atmosphere, contact shadows and illuminated environments. |
 | O3D-R006 · Between the Revs | Proven Demolab engine changes, continuous throttle, tyre noise, environmental acoustics and adaptive scores. |
 | O3D-R007 · The Garage | Body geometry, materials, paint, wheels, interiors, cosmetic customisation, previews and presentation. |
 | O3D-R008 · The Pursuit Refinery | Police and civilian decisions, rolling stops, radio, career progression and encounter fairness. |

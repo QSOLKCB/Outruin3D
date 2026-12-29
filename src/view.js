@@ -56,7 +56,7 @@
     let chase=null;
     const store=new Map(),chunks=new Map(), particles=[];
     const memo=(key,fn)=>{if(!store.has(key)) store.set(key,fn());return store.get(key);};
-    let cam,w,h,r,stage,player,menu,focus,inSight,red,patrol,courier,rally,drift;
+    let cam,w,h,r,stage,player,menu,focus,inSight,red,patrol,courier,rally,drift,night;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const world=(x,s,y=0)=>[centre(r,s)+x,height(r,s)+y,s];
     function project(pos) {
@@ -118,14 +118,31 @@
       const base=memo(key,()=>body(model,paint,lod,trim));
       return wear?memo(key+'/'+wear,()=>Ruin.patrol.crumple(base,wear)):base;
     }
+    function footprint(pass,c,x,basis){
+      const at=world(x,c.s,.046);
+      // A sideways skid still casts onto the road plane. Project both
+      // chassis axes onto the same chord the rasteriser draws.
+      if(night){
+        const step=rally?4:6,a=Math.floor(c.s/step)*step;
+        const y=height(r,a),grade=(height(r,a+step)-y)/step;
+        at[1]=y+(c.s-a)*grade+.046;
+        basis=basis.map(([u,v,w],i)=>[u,i===1?v:w*grade,w]);
+      }
+      pass.draw(memo('contact/'+night,()=>contact(night)),at,basis);
+      if(!night || (!menu && Math.abs(c.s-player.s)>64))return;
+      const cool=c.model===1 || !!c.nitro,brake=!!(c.braking || c.nitro);
+      const signal=c.hit?0:c.signal||0;
+      const key=['pool',cool,brake,!!c.van,signal].join('/');
+      pass.draw(memo(key,()=>Ruin.rearPool(cool,brake,c.van,signal,pass.low)),at,basis);
+    }
     function car(c,time,near) {
       const {x,s,model}=c;
       const at=world(x,s,.025);
-      const yaw=Math.atan(tangent(r,s))+(drift?drift.yaw:Math.atan2(c.vx,Math.max(17,c.v))*.7);
+      const yaw=drift?Math.atan(tangent(r,s))+drift.yaw:Ruin.carYaw(r,c);
       const grade=Math.atan(slope(r,s)*Math.cos(yaw));
       const basis=axes(yaw,grade+c.pitch,c.lean),axles=axes(yaw,grade);
       const point=(a,b,d)=>add(at,add(mul(basis[0],a),add(mul(basis[1],b),mul(basis[2],d))));
-      renderer.draw(memo('contact',contact),world(x,s,.046),axes(yaw,grade));
+      footprint(renderer,c,x,axles);
       const lod=!near || (renderer.low && c.id!==0);
       const trim=c.patrol?'patrol':c.suspect?'suspect':c.solo?'solo':'race';
       const wear=patrol?Ruin.patrol.damageStage(c,patrol):0;
@@ -235,7 +252,7 @@
         const wear=Ruin.patrol.damageStage(c,q);
         const key=['traffic',type,c.paint,lod,wear].join('/');
         const geo=memo(key,()=>Ruin.patrol.crumple(Ruin.patrol.trafficBody(c.paint,c.van,type,lod),wear));
-        pass.draw(memo('contact',contact),world(x,c.s,.046),basis);
+        footprint(pass,c,x,basis);
         pass.draw(geo,world(x,c.s,.025),basis);
       }
     }
@@ -266,7 +283,7 @@
         if(behind?distance>0||distance< -75:distance< -6||distance>180)continue;
         if(!behind){car(u,g.clock,distance<36);continue;}
         const at=world(u.x,u.s,.025),basis=onRoad(u.s);
-        pass.draw(memo('contact',contact),world(u.x,u.s,.046),basis);
+        footprint(pass,u,u.x,basis);
         pass.draw(shell(u,true,'patrol',0),at,basis);
         pass.draw(memo('kit'+u.model,()=>Ruin.patrol.patrolKit(u.model)),at,basis);
         for(const d of [-1,1]){
@@ -346,7 +363,7 @@
         if(gap<=0 || gap>=150)continue;
         const yaw=Math.atan(tangent(r,t.s)),frame=axes(yaw,Math.atan(slope(r,t.s)*Math.cos(yaw)));
         const at=world(t.x,t.s,.025);
-        mirror.draw(memo('contact',contact),world(t.x,t.s,.046),frame);
+        footprint(mirror,t,t.x,frame);
         mirror.draw(q?shell(t,true,'suspect',Ruin.patrol.damageStage(t,q)):shell(t,true,'solo',0),at,frame);
         for(const d of [-1,1])for(const z of [-1,1]){
           const pos=add(at,add(mul(frame[0],d*1.014),add(mul(frame[1],.428),mul(frame[2],1.46*z))));
@@ -416,6 +433,7 @@
       stage=g.route;r=g.r;player=g.cars[0];
       courier=g.courier;rally=g.rally;drift=g.drift;
       const q=g.pursuit,environment=rally?8+stage:courier?5+stage:q?.index??-1;
+      night=Ruin.palettes[environment<0?stage:6+environment][4]>=.65;
       patrol=q;
       red=reduced.matches?.5:.5+.48*Math.sin(time*11);
       const gun=Ruin.combat(g)?target(g):null;
@@ -461,9 +479,10 @@
       }
       const flight=q?Ruin.airwatch.flight(g,reduced.matches):null;
       const escort=q?.units.at(-1);
+      const lamps=courier||rally?Ruin.lampPose(g):null;
       const lighting=q?{index:environment,red,origin:flight.origin,spot:[...flight.spot,flight.radius],escort:[...world(escort.x,escort.s),1]}:
-        courier||rally?{index:environment,fog:rally?.fog,
-          headlights:[tangent(r,s)+.7*player.vx/Math.max(17,player.v),slope(r,s),rally?(rally.high?3:2):1]}:null;
+        lamps?{index:environment,headlights:lamps.headlights,bank:rally?Ruin.rallyView.densities(g):null,
+          dock:courier?Ruin.courier.destination(courier):null}:null;
       renderer.begin(cam,stage,time,false,pyro.light(s),[...world(x,s),player.nitro?1:player.braking?-1:0],lighting);
       const section=Math.floor(s/96);
       const last=section+(renderer.low?2:rally?3:5);
@@ -498,9 +517,9 @@
         }
         if(g.lastCar)Ruin.lastView.draw(g,world,project,halo,ctx);
         if(drift)Ruin.driftView.draw(g,renderer,world,memo,project,halo,ctx,reduced.matches);
-        if(rally)Ruin.rallyView.beams(g,renderer,world,memo);
+        if(rally)Ruin.rallyView.beams(g,renderer,world,memo,lamps);
         if(g.relay)Ruin.relayView.draw(g,renderer,world,memo,(v,...args)=>halo(project(v),...args),reduced.matches);
-        if(courier)Ruin.courierView.draw(g,renderer,world,memo,(v,...args)=>halo(project(v),...args),reduced.matches);
+        if(courier)Ruin.courierView.draw(g,renderer,world,memo,(v,...args)=>halo(project(v),...args),reduced.matches,lamps);
         if(g.trial)Ruin.flagView.drawGhost(g,renderer,world,memo);
         for(const b of g.shots){
           // A rear attack is outside the chase camera until just before impact.

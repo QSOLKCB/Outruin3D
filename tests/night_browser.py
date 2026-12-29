@@ -78,6 +78,36 @@ with sync_playwright() as pw:
             if images:
                 assert images == result['frames']
             images = result['frames']
+            if gain == 0:
+                # The world canvas excludes the existing 2D tail-light halos.
+                # Exercise the actual road reflections and reset to daylight.
+                page.evaluate("""()=>{
+                  const day=Ruin.create(0),night=Ruin.courier.start(2);
+                  const p=night.cars[0],c=night.courier.traffic[0];
+                  night.clock=16;
+                  Object.assign(p,{s:740,v:40,x:0,braking:false});
+                  Object.assign(c,{s:754,x:-3,signal:0,van:false});
+                  night.courier.traffic=[c];
+                  const render=g=>{
+                    const before=JSON.stringify(g);
+                    paintTrial(g);
+                    if(JSON.stringify(g)!==before)throw Error('Lighting changed game state');
+                    return world.toDataURL();
+                  };
+                  const start=render(day),cruise=render(night);
+                  p.braking=true;
+                  if(render(night)===cruise)throw Error('Missing brake reflection');
+                  p.braking=false;c.signal=1;
+                  if(render(night)===cruise)throw Error('Missing indicator reflection');
+                  if(render(day)!==start)throw Error('Night state leaked into daylight');
+                  c.signal=0;
+                  if(render(night)!==cruise)throw Error('Light state changed on return');
+                  const gl=world.getContext('webgl');
+                  if(gl && (gl.getError() || !gl.getParameter(gl.DEPTH_WRITEMASK) ||
+                    gl.getParameter(gl.BLEND_DST_RGB)!==gl.ONE_MINUS_SRC_ALPHA))
+                    throw Error('Light pass leaked GL state');
+                }""")
+                assert not errors, errors
             print('PASS', 'CPU' if software else 'WebGL', gain, state, flush=True)
             page.close()
         browser.close()
