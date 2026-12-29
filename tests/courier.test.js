@@ -195,3 +195,73 @@ test('night equipment uses finite meshes and both renderers place entry and exit
     }
   }
 });
+
+test('both outside lanes signal before moving, then signal back after the exit',()=>{
+  for(const side of [-1,1]){
+    const g=emptyRoad(),p=g.cars[0],q=g.courier,b=q.stops[0];
+    const c={s:b.s-265,lane:1+side,x:5*side,v:22};
+    q.traffic=[c];p.s=c.s-35;
+    step(g);
+    expect(c.signal).toBe(0);
+    ticks(g,10);
+    expect([c.signal,c.x]).toEqual([-side,5*side]);
+    for(const low of [true,false]){
+      const lamps=[];
+      view.draw(g,{low,draw(){}},(x,s)=>[x,s],(_,make)=>make(),
+        ([x],size,colour,alpha)=>{if(colour==='#ffb51b')lamps.push([x,alpha]);},true);
+      expect(lamps).toEqual([[c.x-side*.72,1]]);
+    }
+    ticks(g,210);
+    expect(Math.abs(c.x)).toBeLessThan(5);
+    ticks(g,800);
+    expect(Math.abs(c.x)).toBeLessThan(1e-8);
+    expect(c.signal).toBe(0);
+    c.s=b.end;
+    step(g);
+    expect(c.signal).toBe(side);
+    ticks(g,750);
+    expect([c.signal,c.x]).toEqual([0,5*side]);
+  }
+});
+
+test('an overtaker keeps a clear centre lane until the van is behind',()=>{
+  const g=emptyRoad(),q=g.courier,p=g.cars[0],c={s:320,x:5,lane:2,v:22,van:true};
+  q.traffic=[c];
+  let min=Infinity;
+  for(let i=0;i<600 && !q.receipts.length && !g.done;i++){
+    const u=courierDriver(g);
+    for(let j=0;j<6;j++){
+      step(g,u);
+      min=Math.min(min,Math.hypot(c.x-p.x,c.s-p.s));
+    }
+  }
+  expect(min).toBeGreaterThan(4.8);
+  expect(q.crashes).toBe(0);
+  expect(q.receipts).toHaveLength(1);
+});
+
+test('a held van clears a bay gradually and queued traffic restarts without stacking',()=>{
+  const g=emptyRoad(),q=g.courier,p=g.cars[0],b=q.stops[0];
+  const van={s:b.s+12,x:b.x,v:0,lane:2,van:true};
+  q.traffic=[van];p.s=b.s-90;p.x=b.x;
+  step(g);
+  expect(van.signal).toBe(-1);
+  expect(van.x).toBeGreaterThan(4.98);
+  ticks(g,390);
+  expect(Math.abs(van.x)).toBeLessThan(.001);
+  p.s=van.s+10;p.x=0;
+  const tail={s:van.s-10,x:0,v:22,lane:1};
+  q.traffic.unshift(tail);
+  let min=Infinity;
+  for(let i=0;i<240;i++){
+    step(g);
+    min=Math.min(min,van.s-tail.s);
+  }
+  expect(min).toBeGreaterThanOrEqual(6.4-1e-9);
+  expect([van.v,tail.v]).toEqual([0,0]);
+  p.x=-6;
+  ticks(g,180);
+  expect(van.v).toBeGreaterThan(5);
+  expect(tail.v).toBeGreaterThan(5);
+  expect(q.crashes).toBe(0);
+});

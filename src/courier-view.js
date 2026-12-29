@@ -88,7 +88,7 @@
     }
     return finish();
   }
-  function draw(g,renderer,world,memo,glow){
+  function draw(g,renderer,world,memo,glow,reduced=false){
     const {courier:q,r}=g,p=g.cars[0],bay=Ruin.courier.destination(q);
     const side=bay?Math.sign(bay.x):1;
     if(bay && bay.s-p.s<245){
@@ -114,12 +114,15 @@
         glow(pos,2.86,d<0?'#ffab64':'#7bdfff',.42);
       }
     }
+    const pulse=reduced?1:.78+.22*Math.sin(g.clock*9);
     for(const c of q.traffic){
       const gap=c.s-p.s;
       if(gap<4 || gap>148)continue;
       for(const d of [-1,1]){
         const x=c.x+Ruin.patrol.trafficOffset(c,p)+d*.72;
-        glow(world(x,c.s-(c.van?2.59:2.23),.76),1.07,'#ff2909',.72);
+        const turning=c.signal===d && !c.hit;
+        glow(world(x,c.s-(c.van?2.59:2.23),.76),turning?1.85:1.07,
+          turning?'#ffb51b':'#ff2909',turning?pulse:.72);
       }
     }
     const yaw=Math.atan(Ruin.tangent(r,p.s))+Math.atan2(p.vx,Math.max(p.v,17))*.7;
