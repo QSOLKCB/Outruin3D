@@ -225,15 +225,21 @@ globalThis.Ruin = (() => {
   }
   // Adapted from GameTricks Labs 16 & 20. Distribute acceleration requests
   // equally. Load transfer changes each tyre's combined force budget.
-  function grip(ax,ay,mu,support=1,rear=1) {
+  function grip(ax,ay,mu,support=1,rear=1,probe=null) {
     const front=clamp(.5-ax*.54/(2.65*9.81*support),.2,.8);
     const shift=ay*.54/(2*1.58*9.81*support);
-    const demand=Math.hypot(ax,ay)/4;
+    // The optional Flag Run experiment stretches only the lateral axis
+    // of the friction circle. Keep load transfer in actual acceleration units.
+    const demand=Math.hypot(ax,probe?ay/probe.lateral:ay)/4;
     let delivered=0;
     for(let i=0;i<4;i++) {
       const axle=i<2?front:1-front;
       const load=clamp(axle*.5+(i%2?-shift:shift),0,axle);
       delivered+=Math.min(demand,mu*support*9.81*load*(i>=2?rear:1));
+    }
+    if(probe){
+      probe.capacity=mu*support*9.81*probe.lateral;
+      probe.utilisation=delivered/(mu*support*9.81);
     }
     return demand?delivered/(4*demand):1;
   }
@@ -341,7 +347,7 @@ globalThis.Ruin = (() => {
     // also turns part of the remaining drive force into lateral demand.
     const sideDrive=drift && !drift.spin?Math.sin(drift.yaw)*Math.max(0,ax):0;
     const ay=steering+sideDrive+corner*(ai?.86:g.rally?0:.53);
-    const scale=grip(ax,ay,c.spec.grip*(off?.57:1),downforce,drift?.rear);
+    const scale=grip(ax,ay,c.spec.grip*(off?.57:1),downforce,drift?.rear,g.trial?.probe);
     c.slip=1-scale;
     const limit=speed+(c.nitro?(ai?10:19):0);
     const propulsion=(drift && ax>0?ax*Math.cos(drift.yaw):ax)*scale+(c.nitro?6:0);

@@ -65,7 +65,7 @@
     }
     function submit(g){
       const f=g.trial;
-      if(!g.done||!f?.record)return false;
+      if(!g.done||!f?.record||f.probe)return false;
       const previous=best(g.route,g.model);
       if(previous && total(f.record)>=total(previous))return false;
       session.set(f.record.key,f.record);
@@ -157,7 +157,11 @@
     const flag=f.flags[f.cursor];
     if(flag){
       const extent=sweep(old,x,p,flag.s);
-      if(extent && (extent[0]<flag.x-flag.half || extent[1]>flag.x+flag.half))flag.missed=true;
+      if(extent){
+        const clearance=Math.min(extent[0]-(flag.x-flag.half),flag.x+flag.half-extent[1]);
+        if(f.probe)f.probe.clearance=Math.min(f.probe.clearance,clearance);
+        if(clearance<0)flag.missed=true;
+      }
       if(p.s>=flag.s+halfLength){
         if(flag.missed){
           g.missed++;f.streak=0;
@@ -181,5 +185,5 @@
     }else sample(f,g.clock,p.s,p.x);
     f.ghost=playback(f.best,g.clock);
   }
-  Ruin.flagRun={start,step,layout,records,playback,decode,total,key,missCost,halfWidth};
+  Ruin.flagRun={start,step,layout,records,playback,decode,total,key,missCost,halfWidth,halfLength};
 })();
