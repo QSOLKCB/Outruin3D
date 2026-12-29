@@ -772,7 +772,11 @@
     const down=(...list)=>list.some(k=>keys.has(k)||[...touches.values()].includes(k));
     const stick=pad?.axes[0]||0;
     const steer=Number(down('KeyD','ArrowRight','right')||!!pressed[15])-Number(down('KeyA','ArrowLeft','left')||!!pressed[14]);
-    return {steer:steer||(Math.abs(stick)>.13?stick:0),gas:touch||down('KeyW','ArrowUp')||pressed[7],
+    // Preserve the digital drive command. Use trigger travel only for sound,
+    // honouring the same pressed and resume interlocks as the throttle.
+    const full=touch||down('KeyW','ArrowUp');
+    const pedal=full?1:pressed[7]?pad.buttons[7].value||1:0;
+    return {steer:steer||(Math.abs(stick)>.13?stick:0),gas:full||pressed[7],pedal,
       brake:down('KeyS','ArrowDown','brake')||pressed[6],fire:down('Space','fire')||!!(mouse&1)||pressed[0],
       handbrake:down('ShiftLeft','ShiftRight','Space','boost')||pressed[2],
       ordnance,rocket:launchTap||down('KeyE','rocket')||!!(mouse&2)||pressed[1],boost:turboTap||down('ShiftLeft','ShiftRight','boost')||pressed[2]};
@@ -1110,7 +1114,7 @@
   }
   function roadFrame(input){
     if(accum>=STEP)launchTap=turboTap=false;
-    while(accum>=STEP && !g.done){step(g,input);accum-=STEP;}
+    while(accum>=STEP && !g.done){step(g,input);audio.tick(g,input.pedal);accum-=STEP;}
     for(const e of g.events) {
       scene.effect(e);
       if(e.voice)audio.play(e.voice);
@@ -1122,7 +1126,7 @@
   function raidFrame(input){
     const r=g.raid;
     if(accum>=STEP)foot.consumed();
-    while(accum>=STEP && !r.result){depot.raidStep(r,input);accum-=STEP;}
+    while(accum>=STEP && !r.result){depot.raidStep(r,input);audio.tick(g);accum-=STEP;}
     for(const event of r.events)audio.play(event);
     r.events.length=0;
     raidHud();
@@ -1135,7 +1139,7 @@
       accum+=dt;
       if(g.raid)raidFrame(input);
       else {time+=dt;roadFrame(input);}
-      audio.update(g,input.gas);
+      audio.update(g);
       scene.draw(g,mode,time,dt,far,quality);
       if(g.raid?.result)panel('haul');
       else if(g.done)results();

@@ -10,7 +10,7 @@ def section(path):
         return 'Embedded engine'
     if name == 'score':
         return 'Scores'
-    if name in ('audio', 'synth', 'bank', 'soundcheck', 'radio', 'radio-lines'):
+    if name in ('audio', 'synth', 'bank', 'soundcheck', 'radio', 'radio-lines', 'revs'):
         return 'Audio and speech'
     if name in ('road', 'car', 'patrol', 'armour', 'drivers', 'arsenal', 'depot', 'airwatch') or name.endswith('-view'):
         return 'Procedural geometry and related code'

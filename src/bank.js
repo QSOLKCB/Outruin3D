@@ -53,6 +53,10 @@
       bed('tail','triangle',102,22,34,31),bed('wash','noise',180,34,2)]),
     tyres:patch('machinery',1500,[bed('rubber','noise',4600,32,17),bed('squeal','tone',942,24,13,-26),
       bed('rim','triangle',987,15,29,31),bed('road','grit',2610,20,7)]),
+    gravel:patch('machinery',1000,[bed('stones','grit',2041,42,37,-24),bed('bed','noise',338,42,13),
+      bed('chips','drops',5171,28,61,31)]),
+    spray:patch('machinery',1000,[bed('wake','noise',1849,35,5,-33),bed('mist','noise',6851,27,11,38),
+      bed('tread','noise',612,32,21)]),
     wind:patch('wind',2000)
   };
   // Different firing rates and intake emphasis for Jackal, Mako and Rampart.

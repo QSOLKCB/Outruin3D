@@ -1,10 +1,11 @@
 // Web Audio owns playback and the live mix. Demolab owns the source material.
 Ruin.audio = function(enabled) {
   'use strict';
-  const {synth,score,clamp}=Ruin;
+  const {synth,score,clamp,revs}=Ruin;
   const mix={music:.65,engine:.7,effects:.8,siren:.55,voice:.8,radio:.85};
   const buses={},active=new Map(),buffers=new Map(),pending=new Map(),failed=new Set();
   let ctx,master,call,transmission,song,session=0,previewEnd,warmed;
+  let run,controls,engine;
   function volume(name,value){
     mix[name]=clamp(value);
     if(ctx)buses[name].gain.setTargetAtTime(mix[name],ctx.currentTime,.015);
@@ -86,6 +87,7 @@ Ruin.audio = function(enabled) {
   }
   function silence(){
     session++;call=transmission=null;
+    if(engine){engine.stop(ctx.currentTime);engine=null;}
     for(const id of active.keys())fade(id);
     const done=previewEnd;previewEnd=null;done?.();
   }
@@ -98,17 +100,34 @@ Ruin.audio = function(enabled) {
     track.amp.gain.setTargetAtTime(gain,ctx.currentTime,.055);
     track.node.playbackRate.setTargetAtTime(rate,ctx.currentTime,.046);
   }
-  function engine(car,time,gas,duck){
-    const model=car.model,speed=car.v;
-    const gear=Math.min(5,Math.floor(speed/15));
-    const rev=1+gear*.39+(speed-gear*15)*.086+(car.nitro?.61:0);
-    const load=clamp((rev-1.55)*.42+(gas?.15:0)),gain=car.down?0:duck*(gas?.41:.29);
-    // The higher throttle bed has four times the idle firing rate.
-    loop('idle'+model,'engine',time,gain*(1-load),rev);
-    loop('pull'+model,'engine',time,gain*load,rev/4);
-    loop('wind','engine',time,.22*duck*clamp(speed/85)**2,.68+speed*.008);
-    const slip=car.tyreNoise??clamp((Math.abs(car.vx)-5)/9+(car.braking&&speed>22?.3:0));
-    if(slip||active.has('tyres'))loop('tyres','engine',time,.42*slip*duck,.82+.47*slip);
+  // Advance controls on simulation ticks even while muted. A render or
+  // worker stall must not remove gear changes or short-lived score cues.
+  function selectRun(g){
+    if(run!==(g.raid||g)){
+      run=g.raid||g;
+      controls=revs.create();
+    }
+  }
+  function tick(g,gas){
+    selectRun(g);
+    revs.tick(controls,g,gas);
+  }
+  function drive(g,duck){
+    const model=g.cars[0].model;
+    if(!engine){
+      let ready=true;
+      for(const key of ['idle'+model,'pull'+model,'wind']){
+        if(buffers.has(key)||failed.has(key))continue;
+        if(!pending.has(key))prepare(key);
+        ready=false;
+      }
+      if(!ready)return;
+      engine=revs.voice(ctx,buses.engine,buffers,model);
+    }
+    // The first paint may precede the first tick. Do not advance the
+    // control history on that paint. Schedule both beds ahead together.
+    const state=controls.speed===undefined?revs.motor(revs.create(),g,0):controls;
+    engine.set(state,ctx.currentTime+.012,duck);
   }
   const levels={
     tick:.46,go:.55,select:.31,supply:.51,sighted:.49,clear:.5,escape:.53,mine:.53,
@@ -154,21 +173,22 @@ Ruin.audio = function(enabled) {
       source(parts[1],'music',0,time,'drive',when);
     }
     active.get('base').amp.gain.setTargetAtTime(level,ctx.currentTime,.08);
-    active.get('drive').amp.gain.setTargetAtTime(level*1.4*score.intensity(g),ctx.currentTime,.18);
+    active.get('drive').amp.gain.setTargetAtTime(level*1.4*controls.drive,ctx.currentTime,.055);
   }
   function warm(g){
     // Prime the short first cues before the countdown ends. Keep other modes lazy.
     const keys=g.raid?['gun','step0','step1','impact','bolt','down0','down1','down2']:
-      ['tick','go','tyres','impact','supply','clear','turbo','scrape'];
+      ['tick','go','tyres','impact','supply','clear','turbo','scrape','gravel','spray'];
     if(g.pursuit)keys.unshift('radio/roll','radio/go','radio/air','wail','yelp','bump','sighted');
     if(g.rally)for(const note of g.rally.notes||[])keys.push('radio/'+note.key);
     for(const key of keys)prepare(key,false);
   }
-  function update(g,gas=false){
+  function update(g){
     if(!enabled||!ctx)return;
+    selectRun(g);
     const time=g.raid?g.raid.t:g.clock;
     const speech=radio(g),close=synth.proximity(g),alarm=close*mix.siren;
-    if(!g.raid&&g.cars)engine(g.cars[0],time,gas,1-.52*speech);
+    if(!g.raid&&g.cars)drive(g,1-.52*speech);
     if(g.pursuit){
       loop('rotor','effects',time+3,(.13+.035*Math.sin(time*.73+g.pursuit.index))*(1-.65*speech));
     }
@@ -180,7 +200,6 @@ Ruin.audio = function(enabled) {
       fade('wail');fade('yelp');
     }
     music(g,time,(1-.28*alarm)*(1-.67*speech));
-    const run=g.raid||g;
     if(run!==warmed){warmed=run;warm(g);}
   }
   // Listen to the actual buffers through their gameplay buses from Controls.
@@ -188,7 +207,8 @@ Ruin.audio = function(enabled) {
     if(key.startsWith('radio/'))return ['radio',1.4];
     if(key==='wail'||key==='yelp')return ['siren',.3];
     if(key==='rotor')return ['effects',.21];
-    if(/^(pull|idle|tyres|wind)/.test(key))return ['engine',.41];
+    if(/^(pull|idle|tyres|wind|spray|gravel)/.test(key))return ['engine',.41];
+    if(key.startsWith('runup'))return ['engine',1];
     return [key.startsWith('down')?'voice':'effects',levels[key]];
   }
   async function preview(key,done){
@@ -196,7 +216,16 @@ Ruin.audio = function(enabled) {
     if(!enabled||!ctx){done('Sound off');return;}
     previewEnd=done;
     const token=session,track=Object.hasOwn(score.songs,key);
-    const data=track?await pair(key).ready:await prepare(key);
+    let data;
+    if(key.startsWith('runup')){
+      const model=Number(key.at(-1));
+      const beds=await Promise.all(['idle'+model,'pull'+model,'wind','tyres','gravel'].map(k=>prepare(k)));
+      if(token!==session)return;
+      if(beds.every(Boolean)){
+        try{data=await revs.audition(model,buffers);}
+        catch(error){console.warn('Drive preview unavailable',error);}
+      }
+    }else data=track?await pair(key).ready:await prepare(key);
     if(token!==session)return;
     if(!data){previewEnd=null;done('Audio unavailable');return;}
     const when=ctx.currentTime+.02;
@@ -211,5 +240,5 @@ Ruin.audio = function(enabled) {
     }
     handle.ended=()=>{if(token===session)silence();};
   }
-  return {init,enable,play,volume,update,silence,preview,prepare};
+  return {init,enable,play,volume,tick,update,silence,preview,prepare};
 };
