@@ -65,7 +65,12 @@
     q.pull=!!input.handbrake && !q.spin && p.v>10;
     p.braking=!!input.brake||q.pull||!!q.spin;
     const grip=q.pull?.24:1-.36*clamp(Math.abs(q.angle)/35);
-    q.rear+=clamp(grip-q.rear,-dt*6,dt*1.55);
+    // A deliberate catch restores rear authority faster. Fade it near
+    // straight ahead, where a tiny stick correction should have no effect.
+    const catchSlide=g.handling===Ruin.DYNAMIC && !q.pull && !q.spin?
+      clamp(-steer*q.angle/24):0;
+    const target=grip+catchSlide*(1-grip)*.45;
+    q.rear+=clamp(target-q.rear,-dt*6,dt*(1.55+catchSlide));
     motion(g,p,q.spin?0:steer,!q.spin&&input.gas?1:0,!!input.brake,p.spec.max,dt);
     if(q.spin){
       q.spin=Math.max(0,q.spin-dt);
@@ -79,7 +84,8 @@
     const speed=clamp((p.v-10)/19),loose=1-q.rear;
     const torque=p.steer*speed*(.07+1.56*loose+.28*p.slip);
     const align=q.pull?.29:input.brake?4.3:input.gas?1.12:2.1;
-    q.rate+=dt*9*(torque-align*q.yaw-q.rate);
+    const damping=q.rate*q.yaw>0?1+.65*catchSlide:1;
+    q.rate+=dt*9*(torque-(align+1.8*catchSlide)*q.yaw-damping*q.rate);
     q.yaw+=dt*q.rate;
     q.angle=slip(g.r,p,q.yaw);
     p.tyreNoise=speed*clamp((Math.abs(q.angle)-7)/24);
