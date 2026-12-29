@@ -31,6 +31,17 @@
     const beamMesh=mesh();
     beamMesh.box(0,0,.5,.019,.019,1,0xff3719,3);
     const laser=beamMesh.finish();
+    const tracers=depot.weapons.map(w=>{
+      const m=mesh();
+      m.tube([0,0,0],[0,0,1],.006,w.colour,3,5,.026);
+      return m.finish();
+    });
+    const chips=mesh();
+    for(let i=0;i<7;i++){
+      const a=8.7*i,x=Math.cos(a),y=Math.sin(a);
+      chips.tri([.2*x,.2*y,0],[.4*x-.12*y,.4*y+.12*x,0],[x,y,-.3],i%2?0xff9e35:0xffebb6,3);
+    }
+    const spall=chips.finish();
     function text(str,x,y,col='#fff',size=13) {
       ctx.font='900 '+size+'px Arial,sans-serif';ctx.textAlign='center';
       ctx.fillStyle=col;ctx.shadowBlur=4;ctx.shadowColor='#000';ctx.fillText(str,x,y);ctx.shadowBlur=0;
@@ -98,28 +109,23 @@
           if(e.aim && pos)text('DODGE',pos[0],pos[1],'#ff8052',12);
         }
       }
+      // Test both the streak and chips against current world depth. A quick
+      // sidestep during the tail of a rail shot can put steel in the way.
+      for(const shot of r.traces){
+        const [x,y,z]=shot.end,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+        if(!visible(x,z,.5) || (d>.005 && depot.wallRange(r,p,dx/d,dz/d)<d-.005))continue;
+        const rail=shot.slot===3,age=shot.age;
+        const width=clamp(1-age/(rail?.18:.068))*(rail?3:1);
+        if(width){
+          const start=Ruin.point(eye,basis,.22*(1-ads),-.19,.52);
+          renderer.draw(tracers[shot.slot],start,[Ruin.mul(basis[0],width),Ruin.mul(basis[1],width),sub(shot.end,start)]);
+        }
+        const size=(.08+age)*(shot.impact?1.6:1)*clamp(2-age*11);
+        if(size)renderer.draw(spall,[x-.12*Math.sin(p.yaw),y-3*age*age,z-.12*Math.cos(p.yaw)],
+          basis.map(v=>Ruin.mul(v,size)));
+      }
       const muzzle=weapon(r,aspect),kick=r.recoil/.115;
       const mx=muzzle[0]*w,my=muzzle[1]*h;
-      ctx.save();
-      ctx.globalCompositeOperation='lighter';
-      for(const shot of r.traces){
-        const a=screen(...shot.end);
-        if(!a)continue;
-        const rail=shot.slot===3;
-        const amount=clamp(1-shot.age/(rail?.18:.068));
-        ctx.globalAlpha=amount*.72;
-        ctx.strokeStyle=rail?'#c5a2ff':css(depot.weapons[shot.slot].colour);
-        ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(a[0],a[1]);
-        ctx.lineWidth=rail?5:1.6;ctx.stroke();
-        ctx.strokeStyle=shot.impact?'#ff733c':'#ffd795';
-        ctx.lineWidth=1.55;ctx.globalAlpha=clamp(1-shot.age/.19);
-        for(let i=0;i<5;i++) {
-          const d=(.08+shot.age)*clamp(a[2],12,152);
-          const x=Math.cos(i*8.7)*d,y=Math.sin(i*8.7)*d+shot.age*shot.age*168;
-          ctx.beginPath();ctx.moveTo(a[0]+x,a[1]+y);ctx.lineTo(a[0]+x*1.46,a[1]+y*1.46);ctx.stroke();
-        }
-      }
-      ctx.restore();
       if(kick>.4)glow(mx,my,size*.132*kick,css(r.weapon.colour));
       const hit=depot.sight(r);
       if(hit && !hit.e.aim) {
@@ -133,9 +139,24 @@
       ctx.save();ctx.translate(w/2,h/2);
       ctx.fillStyle=hit?'#ff7645':'#fff';
       ctx.fillRect(-1.5,-1.5,3,3);
-      if(r.marker)ctx.rotate(Math.PI/4);
+      if(r.damage && Number.isFinite(r.incoming)){
+        ctx.save();ctx.rotate(r.incoming-p.yaw);
+        ctx.globalAlpha=clamp(r.damage*6);
+        ctx.beginPath();ctx.arc(0,0,size*.19,-1.91,-1.23);
+        ctx.lineWidth=8;ctx.strokeStyle='#150c16';ctx.stroke();
+        ctx.lineWidth=4;ctx.strokeStyle='#ff6036';ctx.stroke();
+        ctx.restore();
+      }
+      if(r.marker){
+        ctx.rotate(Math.PI/4);
+        ctx.fillStyle=r.confirm===3?'#cafc32':r.confirm===2?'#ffc252':'#fff';
+      }
       for(let i=0;i<4;i++) {
-        ctx.rotate(Math.PI/2);ctx.fillRect(6+kick*6,-1,ads?4:8,2);
+        ctx.rotate(Math.PI/2);
+        const x=6+kick*6,length=r.marker?10:ads?4:8;
+        ctx.strokeStyle='#090e18';ctx.lineWidth=2;
+        ctx.strokeRect(x,-1,length,2);ctx.fillRect(x,-1,length,2);
+        if(r.marker && r.confirm>=2)ctx.fillRect(x+length+3,-2,r.confirm===3?6:2,4);
       }
       if(r.slot===1 && !r.reload){
         ctx.strokeStyle='#ffffff9a';ctx.lineWidth=1.25;

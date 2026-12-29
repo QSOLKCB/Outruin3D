@@ -123,7 +123,13 @@
       front.vx=side*Math.max(1,side*front.vx);
       back.vx=-side*Math.max(1,-side*back.vx);
     }
-    if(!front.id || !back.id)bump(g,g.cars[0]);
+    if(!front.id || !back.id){
+      if(!g.cars[0].hit){
+        Ruin.dent(front,back.x-front.x,-1,1);
+        Ruin.dent(back,front.x-back.x,1,1);
+      }
+      bump(g,g.cars[0]);
+    }
   }
   function record(g,c,dt){
     const q=g.lastCar,index=c.passed,line=g.r.lines[index];

@@ -1129,9 +1129,9 @@
   }
   function roadFrame(input){
     if(accum>=STEP)launchTap=turboTap=false;
-    while(accum>=STEP && !g.done){step(g,input);audio.tick(g,input.pedal);accum-=STEP;}
+    while(accum>=STEP && !g.done){step(g,input);scene.trail(g);audio.tick(g,input.pedal);accum-=STEP;}
     for(const e of g.events) {
-      scene.effect(e);
+      scene.effect(e,g);
       if(e.voice)audio.play(e.voice);
       if(e.type==='tick' || Math.abs(e.s-g.cars[0].s)<62) audio.play(e.type==='tick' && g.clock>=0?'go':e.type);
     }

@@ -143,14 +143,37 @@
       box(-.203,-.109,.196,.043,.008,.053,led,3);
       box(-.203,-.102,.196,.008,.008,.035,casework,12);
     });
-    return {shell,mag,slide,arm,length};
+    const cycle=forge(({tube,box})=>{
+      if(rail){
+        for(const s of [-1,1]){
+          box(s*.093,0,-.057,.033,.079,.009,ink,12);
+          for(let j=-1;j<=1;j++)box(s*.093,j*.024,-.063,.023,.009,.005,led,3);
+        }
+      }else{
+        const rad=breach?.023:.014;
+        tube([0,0,0],[0,0,.063],rad,breach?0xab2d16:0xb87822,10,8);
+        tube([0,0,0],[0,0,.013],rad*1.16,0xffce74,10,8);
+        tube([0,0,.063],[0,0,.065],rad*.77,ink,12,8);
+      }
+    });
+    const flash=forge(({tri,tube})=>{
+      tube([0,0,0],[0,0,.42],.064,0xfff1b4,3,6,.009);
+      for(let i=0;i<7;i++){
+        const a=i*6.28/7,k=i%2?.13:.22;
+        tri([-.04,0,0],[.04,.042,.09],[k*Math.sin(a),k*Math.cos(a),.17],paint,3);
+      }
+    });
+    return {shell,mag,slide,arm,length,cycle,flash};
   }
   function arsenal(renderer) {
     const models=depot.weapons.map(build);
     return function draw(r,aspect){
       const m=models[r.slot],ads=r.ads,hip=1-ads;
       const impulse=r.recoil/.115,kick=impulse*r.weapon.kick;
-      const change=r.swap/.24,drop=Math.sin(Math.PI*r.reload/r.weapon.reload);
+      const change=r.swap/.24,phaseReload=1-r.reload/r.weapon.reload;
+      const drop=Math.sin(Math.PI*phaseReload);
+      const out=clamp((phaseReload-.13)*4)-clamp((phaseReload-.52)*4);
+      const rack=Math.sin(Math.PI*clamp((phaseReload-.77)*5));
       const pump=r.slot===1?Math.sin(Math.PI*clamp(r.wait/r.weapon.delay))*.105:0;
       const sway=hip*r.walk,phase=r.travel*3.48;
       const gf=1.48*Math.min(1,.56+aspect*.46);
@@ -159,9 +182,18 @@
       renderer.begin({eye:[0,0,0],basis:axes(),aspect,f:gf},3,r.t,true);
       const place=(x,y,z)=>point(hand,basis,x,y,z);
       renderer.draw(m.shell,hand,basis,.133*impulse);
-      renderer.draw(m.slide,place(0,0,-.067*impulse-pump),basis);
-      renderer.draw(m.mag,place(-drop*.081,-drop*.36,0),compose(basis,axes(0,drop*.45)));
-      renderer.draw(m.arm,place(-drop*.055,-drop*.201,-pump-drop*.16),basis);
+      renderer.draw(m.slide,place(0,0,-.067*(impulse+rack)-pump),basis);
+      renderer.draw(m.mag,place(-out*.081,-out*.36,0),compose(basis,axes(0,out*.45)));
+      renderer.draw(m.arm,place(-out*.055,-out*.201,-pump-out*.16),basis);
+      if(r.slot===3)renderer.draw(m.cycle,place(0,0,-.061*impulse),basis);
+      else if(impulse>0 && impulse<.96){
+        const t=1-impulse;
+        renderer.draw(m.cycle,place(.1+.51*t,.038+.22*t-.27*t*t,.166-.18*t),compose(basis,axes(t*11,t*6)));
+      }
+      if(impulse>.5){
+        const size=(impulse-.5)*(1.82-ads)*r.weapon.kick;
+        renderer.draw(m.flash,place(0,0,m.length),basis.map(v=>Ruin.mul(v,size)));
+      }
       renderer.end?.();
       const [x,y,z]=place(0,0,m.length);
       return [.5+x*gf/(2*z*aspect),.5-y*gf/(2*z)];
