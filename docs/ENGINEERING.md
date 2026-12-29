@@ -1,5 +1,11 @@
 # Outruin 3D · Engineering notes
 
+## The Weight of Speed
+
+The [O3D-R003 report](O3D-R003.md) covers tyre loads, brake and throttle limits, drift recovery, fixed and adaptive replays, fog contrast and costs. The garage sets `g.handling` to `dynamic.v1` for the optional profile. An absent field keeps Classic and the original tape format. Set the profile before the first step. [The driving grid](../tools/weight.js) runs both profiles through the same drivers.
+
+Each browser key for a Dynamic result adds `dynamic.v1.` after `outruin3d.`. The [Flag Run ledger](../src/flag-run.js) also checks the embedded key on load. Each profile has independent session caches, [career progress](../src/career.js) and ghosts. Only the garage can change the preference. Controls, audio and visibility settings remain shared.
+
 ## The Thinking Highway
 
 See the [O3D-R002 comparison](O3D-R002.md) for the first changed decisions, fixed-input playback, adaptive runs, congestion tests and measured costs. [The comparison script](../tools/traffic.js) loads an archived checkout and this branch in order. It calls the normal 120 Hz step and has no access to browser records. The three traffic changes preserve scoring, unlocks, vehicle handling and storage keys. Rival positions and outcomes can differ on old controls.
@@ -18,12 +24,12 @@ This build draws on [GameTricks at 297dc59b725ed71bc5f12805278798793d66ae38](htt
 | --- | --- | --- |
 | 01 · Level of detail | [Car meshes](../src/car.js) simplify the rims, shell detailing and weapon mounts beyond 35 m. [The view](../src/view.js) drops distant cars and streams 96 m sections. | Fixed distance thresholds can pop. No claim of a universal triangle budget. |
 | 03 · Procedural textures | [The renderer](../src/render.js) creates a seeded 256² noise texture. Mipmapped samples at different scales break up the asphalt, rock and sky. | The CPU fallback uses flat materials. |
-| 04 · Suspension rig | Target pitch comes from longitudinal acceleration and roll from lateral load. A damped spring on each angle moves the shell while the axles follow the grade. | Visual suspension only. The two angular springs never feed steering forces back into the tyres. |
+| 04 · Suspension rig | Target pitch comes from longitudinal acceleration and roll from lateral load. A damped spring on each angle moves the shell while the axles follow the grade. | Classic uses the springs for presentation. Dynamic also feeds the previous angles into the next load estimate. |
 | 05 · Reflection probes | Reflect the view direction about each body panel normal and sample the sky and horizon analytically. Fresnel weighting brightens grazing angles. | The environment approximation does not contain other cars or local scenery. |
 | 08 · Window interiors | Neon Divide shifts a second plane behind each pane by the viewing angle, with a different light per room. | A two-plane approximation of the lab's deeper rooms. The CPU path uses lit trim. |
 | 09 · Impostor forests | Breaker Bay uses three tiers of facets on near conifers and crossed silhouettes on the hillside. | Static silhouettes save triangles without an atlas. They can look thin at some angles. |
 | 13 and 15 · Lighting and soft shadows | Span and cable shadows are built once into bridge chunks. Several footprints feather the shadow edge. The 24 m lamp grid provides analytic reflection and light pools on wet asphalt. | Fixed sun and lamps. These approximations have no live shadow map or reflections of other racers. |
-| 16 and 20 · Grip and wheel loads | [The simulation](../src/race.js) apportions normal load across the four corners and limits each share of the combined acceleration request. The shoulder reduces the available grip. | Game forces are in acceleration units. The controller uses requested acceleration for quasi-static transfer. |
+| 16 and 20 · Grip and wheel loads | [The simulation](../src/race.js) apportions normal load across the four corners and limits each share of the combined acceleration request. The shoulder reduces the available grip. | Classic uses quasi-static transfer. Dynamic blends immediate and sprung transfer and samples each side of the car separately. |
 | 17 · Volumetric lighting | [Air One](../src/airwatch.js) uses nested transparent cones to suggest light scattering. The lamp and lit road share an aim point. | Geometry and an analytic falloff approximate the beam. There is no volumetric ray march or shadow map. |
 | 14 and 23 · Contact cues | A stack of translucent footprints anchors each car on the road. The same terrain function controls the footprint and the wheels. | This is a cheap contact approximation. It does not perform a screen-space ray march. |
 

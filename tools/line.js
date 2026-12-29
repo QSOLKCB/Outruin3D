@@ -27,6 +27,17 @@ function inspect(row){
   const state=[row.rail?'Rail':'',row.shoulder?'Shoulder':'',row.clearance!=null?'Gap '+fmt(row.clearance)+' m':''].filter(Boolean).join(' · ');
   $('readout').innerHTML=detail(other,mint,'100%')+'<br>'+detail(row,orange,'Test')+
     `<br>Forward / lateral a ${fmt(row.ax,2)} / ${fmt(row.ay,2)} m/s² · curve ${fmt(row.curve,5)} m⁻¹ · capacity ${fmt(row.capacity,2)} m/s² · rejected ${fmt(row.rejected*100,1)}% · grip ${fmt(row.utilisation*100,1)}% ${state}`;
+  $('loads').replaceChildren();
+  if(row.wheels){
+    const bar=x=>`<span><i style="width:${100*x}%"></i></span>`;
+    $('loads').innerHTML=row.wheels.map((w,i)=>{
+      const use=w.capacity?w.force/w.capacity:0;
+      const label=['Front left','Front right','Rear left','Rear right'][i];
+      return '<div><small>'+label+(w.loose?' · Loose':'')+'</small><br>Load '+fmt(w.load*100,1)+'%'+bar(w.load)+
+        (w.capacity?'Grip used '+fmt(100*use,0)+'%':'Unloaded')+bar(use)+'</div>';
+    }).join('');
+    $('readout').innerHTML+='<br>Pitch '+fmt(row.pitch*180/Math.PI,2)+'° · roll '+fmt(row.roll*180/Math.PI,2)+'° · drive or brake cut '+fmt(row.cut*100,1)+'%';
+  }
   draw();
 }
 function jump(row,zoom=false){
@@ -112,7 +123,7 @@ function table(){
     const g=run.gates[i];
     return `<tr class="${g.pair===diff.worst?'active':''}"><td><button>${g.pair}</button></td><td>${g.s}</td>
       <td class="ref">${fmt(ref.gates[i].clearance)}</td><td><b>${fmt(g.clearance)}</b></td><td>${g.missed?'Miss':'Clear'}</td>
-      <td>${fmt(p.entry*3.6,1)} / ${fmt(p.exit*3.6,1)}</td><td>${signed(p.deltaRaw)}</td>
+      <td>${fmt(p.entry*3.6,1)} / ${p.exit==null?'—':fmt(p.exit*3.6,1)}</td><td>${signed(p.deltaRaw)}</td>
       <td>${signed(p.deltaAdjusted)}</td><td>${pb?signed(g.adjusted-pb.splits[i]):'—'}</td></tr>`;
   }).join('');
   $('pairs').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>pair(i+1));
@@ -122,13 +133,16 @@ function calculate(){
   pb=null;$('best').textContent='';$('status').textContent='Read-only · current browser origin';
   const tape=record(r,m).tape;
   ref=replay(tape);
-  run=$('method').value==='fixed'?replay(tape,n):record(r,m,n);
+  const handling=$('handling').value||undefined;
+  run=$('method').value==='fixed'?replay(tape,n,handling):record(r,m,n,undefined,handling);
   diff=compare(ref,run);
-  const s=run.summary,w=run.gates[diff.worst-1];
-  $('ref').textContent='━ Reference 100% · '+fmt(ref.summary.adjusted)+' s';
-  $('exp').textContent='━ '+$('method').selectedOptions[0].text+' '+n+'% · '+fmt(s.adjusted)+' s';
-  $('summary').innerHTML=[['Drive',fmt(s.raw)+' s'],['Penalty','+'+s.penalty+' s'],['Adjusted Δ',signed(s.adjusted-ref.summary.adjusted)+' s'],
-    ['Clear pairs',(s.pairs-s.misses)+' / '+s.pairs],['Worst · '+w.pair,fmt(w.clearance)+' m'],
+  const s=run.summary,w=run.gates[diff.worst-1],finished=s.adjusted!==null;
+  const result=finished?fmt(s.adjusted)+' s':'Did not finish · '+fmt(s.distance,1)+' m';
+  $('ref').textContent='━ Classic 100% · '+fmt(ref.summary.adjusted)+' s';
+  $('exp').textContent='━ '+$('handling').selectedOptions[0].text+' · '+$('method').selectedOptions[0].text+' '+n+'% · '+result;
+  $('summary').innerHTML=[['Drive',finished?fmt(s.raw)+' s':'DNF'],['Penalty','+'+s.penalty+' s'],
+    ['Adjusted Δ',finished?signed(s.adjusted-ref.summary.adjusted)+' s':'—'],
+    ['Clear pairs',(s.pairs-s.misses)+' / '+ref.gates.length],['Worst · '+w.pair,fmt(w.clearance)+' m'],
     ['Strikes / rails',s.hits+' / '+s.rails],['Shoulder',fmt(s.shoulderTime)+' s'],['Tail',s.heldTicks+' ticks']]
     .map(([title,v])=>`<div>${title}<strong>${v}</strong></div>`).join('');
   $('diff').textContent='Motion tick '+(diff.firstTick??'—')+' · 1 mm tick '+(diff.firstMillimetre??'—')+' · changed pair '+(diff.firstFlag??'—');
@@ -143,9 +157,9 @@ function calculate(){
   table();jump(run.rows[w.tick-1]);
 }
 $('pb').onclick=()=>{
-  const {route,model}=run.tape.initial;
+  const {route,model,handling}=run.tape.initial;
   try{
-    pb=flagRun.decode(localStorage.getItem('outruin3d.'+flagRun.key(route,model)),route,model);
+    pb=flagRun.decode(localStorage.getItem('outruin3d.'+flagRun.key(route,model,handling)),route,model,handling);
   }catch{pb=null;}
   $('status').textContent=pb?'Saved splits shown':'No compatible best available';
   if(pb){
@@ -177,5 +191,6 @@ $('save').onclick=()=>{
   link.download='racing-line.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 for(const select of document.querySelectorAll('nav select'))select.onchange=calculate;
+$('handling').onchange=()=>{$('grip').value='100';calculate();};
 addEventListener('resize',draw);
 calculate();

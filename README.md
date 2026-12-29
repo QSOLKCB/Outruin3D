@@ -255,6 +255,12 @@ Use a short steering tap to adjust your line. Hold for a lane change, then relea
 | Mako XR | 259 km/h | 94 | Fastest on a clear road, lightest armour |
 | Rampart V8 | 220 km/h | 162 | Strong launch and enough armour to trade hits |
 
+### Try Dynamic handling
+
+Open **Controls (H) → Handling** in the garage. **Classic** is the default and keeps your existing records. **Dynamic** shifts grip as the car leans and dives. Brake before turning in, keep both sides on the tarmac and try a short countersteer after releasing the handbrake in Switchback Drift.
+
+Each setting keeps its own bests, Flag Run ghosts and police career. Switch back to Classic to continue your original career. The garage shows **Dynamic** beside the car type while it’s selected.
+
 ## Racing classes
 
 Press **G** or select the difficulty in the garage. **Tour** gives you an open road, a slower field and lighter enemy fire. **Rival** adds slalom gates, passing bursts and tighter gun aim. **Redline** puts narrower gates closer together and pits you against faster, more aggressive drivers. The same choice changes how hard and how often the depot guards shoot.
@@ -426,7 +432,9 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 
 **The Thinking Highway** changes road traffic and race rivals. [See the matched handoff, roadblock and elimination runs](docs/O3D-R002.md), including a boost strategy that lost its final duel under the new rules.
 
-The experiment leaves your garage settings and personal bests alone. The inspector uses the source checkout over HTTP. The playable ZIP still opens directly from disk.
+**The Weight of Speed** adds [Dynamic handling and four-tyre telemetry](docs/O3D-R003.md). In the inspector, select **Dynamic** at 100% grip and compare pair 17 on Mesa Slalom with both drivers. Run `bun tools/weight.js` for all three cars and the discipline checks.
+
+The inspector leaves garage settings and personal bests alone. It uses the source checkout over HTTP. The playable ZIP still opens directly from disk.
 
 For a **playable ZIP** without the development files and screenshots, run the following from the repository root. Choose a fresh output filename. Extract the whole folder and open `Outruin3D/index.html`.
 

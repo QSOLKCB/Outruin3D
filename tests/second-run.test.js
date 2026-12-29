@@ -152,3 +152,42 @@ test('a million idle ticks retain a finite bounded ghost and still allow a timed
   expect(g.done).toBe(true);
   expect(flagRun.decode(JSON.stringify(g.trial.record),0,0)).toEqual(g.trial.record);
 },30000);
+
+test('archived commands run on Dynamic and exported controls replay under their own rules',async()=>{
+  const archived=await Bun.file(new URL('./fixtures/mesa-v1.json',import.meta.url)).json();
+  const fixed=replay(archived,100,Ruin.DYNAMIC);
+  expect(fixed.tape.rules).toBe('flags.dynamic.v1');
+  expect(fixed.tape.commands).toEqual(archived.commands);
+  expect(fixed.summary).toMatchObject({hits:0,misses:0,pairs:18,heldTicks:0});
+  expect(fixed.gates[16].clearance).toBeGreaterThan(.1);
+  expect(fixed.rows[360].wheels).toHaveLength(4);
+  expect(replay(json(fixed.tape))).toEqual(fixed);
+  expect(()=>replay({...archived,rules:fixed.tape.rules})).toThrow();
+  expect(()=>replay({...fixed.tape,rules:archived.rules})).toThrow();
+  expect(()=>replay(archived,100,'unknown')).toThrow();
+});
+
+test('each Dynamic adaptive run reproduces live motion, flags and tyre budgets',()=>{
+  for(let route=0;route<3;route++)for(let model=0;model<3;model++){
+    const run=record(route,model,100,slalom,Ruin.DYNAMIC);
+    const game=flagRun.start(route,model,null,Ruin.DYNAMIC);
+    for(const row of run.rows){
+      step(game,run.tape.commands[Math.floor((row.tick-1)/6)]);
+      const p=game.cars[0];
+      if(row.x!==p.x||row.s!==p.s||row.v!==p.v||row.pitch!==p.pitch||row.roll!==p.lean||
+        row.utilisation<0||row.utilisation>1+1e-12)throw Error('Dynamic diverged on tick '+row.tick);
+    }
+    expect(game.done).toBe(true);
+    expect(run.summary).toMatchObject({hits:0,misses:0,raw:game.clock});
+    expect(run.gates.map(g=>g.adjusted)).toEqual(game.trial.splits);
+  }
+});
+
+test('Dynamic shoulder time starts when the first tyre leaves the road',()=>{
+  const run=record(0,0,100,g=>g.cars[0].s<120?{steer:1,gas:true}:slalom(g),Ruin.DYNAMIC);
+  const first=run.rows.find(r=>r.shoulder);
+  expect(first.wheels.filter(w=>w.loose)).toHaveLength(2);
+  expect(Math.abs(run.rows[first.tick-2].x)).toBeLessThan(8.1);
+  const ticks=run.rows.filter(r=>r.wheels?.some(w=>w.loose)).length;
+  expect(run.summary.shoulderTime).toBeCloseTo(ticks*STEP,10);
+});

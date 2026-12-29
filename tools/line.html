@@ -24,6 +24,11 @@ strong{display:block;font:600 20px/1.3 ui-monospace,monospace;color:white}
 #chart{width:100%;display:block;cursor:crosshair;touch-action:pan-y}
 input[type=range]{padding:0;min-width:120px;flex:1;accent-color:var(--orange)}
 #readout{background:#171c26;padding:12px 14px;line-height:1.8;margin:12px 0;font:14px/1.85 ui-monospace,monospace}
+#loads:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:14px}
+#loads div{padding:10px 14px;background:#202634;border-radius:5px;font:13px/1.6 ui-monospace,monospace}
+#loads span{display:block;height:5px;background:#414859;margin:5px 0}
+#loads i{display:block;height:100%;background:var(--mint)}
+#loads span:last-child i{background:var(--orange)}
 #events{margin:8px 0}
 .scroll{overflow:auto}
 table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -37,6 +42,7 @@ footer{color:#abb5c9;font-size:13px;margin-top:14px}
   <nav>
     <label>Course<select id="course"></select></label>
     <label>Chassis<select id="model"></select></label>
+    <label>Handling<select id="handling"><option value="">Classic</option><option value="dynamic.v1">Dynamic</option></select></label>
     <label>Driver<select id="method"><option value="fixed">Fixed input</option><option value="adaptive">Adaptive</option></select></label>
     <label>Lateral grip<select id="grip"></select></label>
   </nav>
@@ -59,6 +65,7 @@ footer{color:#abb5c9;font-size:13px;margin-top:14px}
   <output id="position"></output>
 </div>
 <div id="readout"></div>
+<div id="loads"></div>
 <div class="row" id="events"></div>
 <div class="row"><h2>Pair crossings</h2><span class="muted">Entry 60 m before · exit 30 m after · time differences against 100%</span></div>
 <div class="scroll"><table>
@@ -72,7 +79,8 @@ Distance seeks select the first tick reaching the marker. Purple ghost poses int
 Clearance is the minimum swept margin at the pair. The bar below the line compares margins.
 Grip shows delivered demand / total load budget. Rejection is the fraction of requested force lost.
 Capacity is the pure lateral ceiling. Acceleration includes impacts. Curve is a road-axis approximation.
-Flag Run has no body slip angle, boost or handbrake. All runs here use v1.0.0 scoring and never submit a result.</p>
+Dynamic shows the four normal load shares before the step, the fraction of each tyre’s capacity used and the drive or brake demand cut before combined clipping.
+Flag Run has no body slip angle, boost or handbrake. Classic reproduces the original edge rules. Dynamic uses current scoring. Neither submits results.</p>
 </footer>
 <script type="module" src="line.js"></script>
 </html>

@@ -128,8 +128,9 @@
     }
   }
 
-  function start(model=0,level=1,index=0,score=0,armour=100){
+  function start(model=0,level=1,index=0,score=0,armour=100,handling){
     const file=cases[index],rule=rules[level],g=Ruin.create(file.route,model,level);
+    if(handling===Ruin.DYNAMIC)g.handling=handling;
     const [p,t]=g.cars;
     g.cars.length=2;g.gates=[];g.items=[];
     Object.assign(p,{x:0,paint:0xedeff1,patrol:true,hp:armour});
@@ -147,12 +148,12 @@
   function retry(g){
     if(g.casework)return Ruin.career.retry(g);
     const {entry,index}=g.pursuit;
-    return start(g.model,g.level,index,entry.score,entry.armour);
+    return start(g.model,g.level,index,entry.score,entry.armour,g.handling);
   }
   function next(g){
     const q=g.pursuit;
     if(q.phase!=='cleared')return null;
-    return start(g.model,g.level,q.index+1,q.score,Math.min(100,g.cars[0].hp+30));
+    return start(g.model,g.level,q.index+1,q.score,Math.min(100,g.cars[0].hp+30),g.handling);
   }
   function event(g,type,c=g.cars[0]){
     g.events.push({type,id:c.id,x:c.x,s:c.s});

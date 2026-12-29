@@ -259,6 +259,52 @@ globalThis.Ruin = (() => {
     }
     return demand?delivered/(4*demand):1;
   }
+  const DYNAMIC='dynamic.v1';
+  const resultKey=(key,handling)=>handling===DYNAMIC?DYNAMIC+'.'+key:key;
+  // Blend immediate transfer with the previous tick's sprung response.
+  // Positive roll loads the left tyres. Work per unit mass throughout.
+  const pitchGain=.0018,rollGain=.0023,springs=[1,1.1,.9];
+  function dynamicGrip(c,ax,ay,support,shoulder,rear=1,probe=null){
+    const normal=9.81*support;
+    const front=clamp(.5-mix(c.pitch/pitchGain,ax,.55)*.54/(2.65*normal),.2,.8);
+    const shift=mix(c.lean/rollGain,ay,.55)*.54/(2*1.58*normal);
+    const left=Number(Math.abs(c.x-.79)>shoulder),right=Number(Math.abs(c.x+.79)>shoulder);
+    c.rough=(left+right)*.5;
+    // Meter drive and braking before clipping the combined request.
+    // Keep some longitudinal authority even at full lateral demand.
+    const lateral=ay/(probe?.lateral??1);
+    const peak=c.spec.grip*normal;
+    const ceiling=peak*(1-.43*c.rough)*(front+(1-front)*rear);
+    const turn=clamp(Math.abs(lateral)/ceiling);
+    const available=ceiling*Math.sqrt(1-(ax<0?.45:.65)*turn*turn);
+    const drive=clamp(ax,-available,available);
+    const demand=Math.hypot(drive,lateral);
+    // Retain equal drive shares on a normal launch. Redistribute some
+    // of the larger brake and boost demands towards the loaded tyres.
+    const bias=ax<0?.28:c.nitro?.35:0;
+    let delivered=0,budget=0;
+    if(probe)probe.wheels=[];
+    for(let i=0;i<4;i++){
+      const axle=i<2?front:1-front;
+      const load=clamp(axle*.5+(i%2?-shift:shift),0,axle);
+      const loose=i%2?right:left;
+      const capacity=peak*load*(loose?.57:1)*(i>=2?rear:1);
+      const request=demand*mix(.25,load,bias);
+      const force=Math.min(request,capacity);
+      delivered+=force;budget+=capacity;
+      if(probe)probe.wheels[i]={load,capacity,request,force,loose:!!loose};
+    }
+    const scale=demand?Math.min(1,delivered/demand):1;
+    c.drive=drive*scale;
+    c.lateral=ay*scale;
+    const requested=Math.hypot(ax,lateral);
+    c.slip=requested?1-Math.min(1,delivered/requested):0;
+    if(probe){
+      probe.capacity=budget*probe.lateral;
+      probe.utilisation=delivered/budget;
+      probe.cut=ax?1-drive/ax:0;
+    }
+  }
   // A touring-car steering rack adapted to the ribbon road. Keep the first
   // few degrees of stick travel usable even when speed limits the wheel angle.
   function turn(c,command,throttle,dt) {
@@ -346,7 +392,7 @@ globalThis.Ruin = (() => {
   function motion(g,c,steer,throttle,brake,speed,dt,curve=bend(g.r,c.s)) {
     const rail=g.r.rail??9.15,shoulder=g.r.shoulder??8.1;
     const ai=c.id!==0,off=Math.abs(c.x)>shoulder;
-    const drift=g.drift;
+    const drift=g.drift,dynamic=g.handling===DYNAMIC;
     const corner=(g.rally?.97:drift?.47:.37)*curve*c.v*c.v;
     let steering,downforce=1;
     if(ai) {
@@ -364,14 +410,23 @@ globalThis.Ruin = (() => {
     // also turns part of the remaining drive force into lateral demand.
     const sideDrive=drift && !drift.spin?Math.sin(drift.yaw)*Math.max(0,ax):0;
     const ay=steering+sideDrive+corner*(ai?.86:g.rally?0:.53);
-    const scale=grip(ax,ay,c.spec.grip*(off?.57:1),downforce,drift?.rear,g.trial?.probe);
-    c.slip=1-scale;
     const limit=speed+(c.nitro?(ai?10:19):0);
-    const propulsion=(drift && ax>0?ax*Math.cos(drift.yaw):ax)*scale+(c.nitro?6:0);
-    c.v=clamp(c.v+dt*(propulsion-(off?.24*c.v:0)),0,Math.max(limit,c.v-dt*10));
+    const longitudinal=drift && ax>0?ax*Math.cos(drift.yaw):ax;
+    let propulsion,lateral,rough;
+    if(dynamic){
+      dynamicGrip(c,Math.max(-c.v/dt,longitudinal),ay,downforce,shoulder,drift?.rear,g.trial?.probe);
+      propulsion=c.drive;lateral=c.lateral;rough=c.rough;
+    }else{
+      const scale=grip(ax,ay,c.spec.grip*(off?.57:1),downforce,drift?.rear,g.trial?.probe);
+      c.slip=1-scale;
+      propulsion=longitudinal*scale;lateral=ay*scale;rough=off?1:0;
+    }
+    propulsion+=c.nitro?6:0;
+    const oldV=c.v;
+    c.v=clamp(c.v+dt*(propulsion-rough*.24*c.v),0,Math.max(limit,c.v-dt*10));
     // Faster tyre recovery when the wheel is released or countersteered.
     const damping=drift?mix(1.65,3.45,drift.rear):ai?2.32:c.vx*c.steer<0?5.5:mix(3.8,1.28,Math.abs(c.steer));
-    c.vx+=(ay*scale-corner-c.vx*damping-clamp(Math.abs(c.x)-(g.r.returnAt??7),0,2)*Math.sign(c.x)*3.4)*dt;
+    c.vx+=(lateral-corner-c.vx*damping-clamp(Math.abs(c.x)-(g.r.returnAt??7),0,2)*Math.sign(c.x)*3.4)*dt;
     const oldX=c.x,oldS=c.s;
     c.x+=c.vx*dt;
     if(Math.abs(c.x)>rail) {
@@ -381,10 +436,11 @@ globalThis.Ruin = (() => {
       if(!ai && c.v>14 && !c.hit) { c.hit=.14;event(g,'scrape',c); }
     }
     // Lab 04 spring and damper on body attitude. The contact patches stay planted.
-    const lean=clamp(ay*.0023,-.052,.052);
-    const pitch=clamp(propulsion*.0018,-.035,.036);
-    c.leanRate+=((lean-c.lean)*158-17*c.leanRate)*dt;
-    c.pitchRate+=((pitch-c.pitch)*185-18*c.pitchRate)*dt;
+    const lean=clamp((dynamic?lateral:ay)*rollGain,-.052,.052);
+    const pitch=clamp((dynamic?(c.v-oldV)/dt:propulsion)*pitchGain,-.035,.036);
+    const rate=dynamic?springs[c.model]:1;
+    c.leanRate+=((lean-c.lean)*158*rate-17*c.leanRate)*dt;
+    c.pitchRate+=((pitch-c.pitch)*185*rate-18*c.pitchRate)*dt;
     c.lean+=dt*c.leanRate;c.pitch+=dt*c.pitchRate;
     const gate=nextGate(g,c);
     c.s+=dt*c.v;
@@ -401,7 +457,7 @@ globalThis.Ruin = (() => {
         if(!ai){g.missed++;if(!c.down)say(g,'Gate hit');}
       }
     }
-    return ay*scale; // Delivered lateral acceleration, used by fragile cargo.
+    return lateral; // Delivered lateral acceleration, used by fragile cargo.
   }
   const combat=g=>!(g.pursuit || g.trial || g.courier || g.relay || g.rally || g.drift || g.lastCar);
   function step(g,input={},dt=STEP) {
@@ -457,5 +513,5 @@ globalThis.Ruin = (() => {
     }
     ordnance(g,dt);
   }
-  return {routes,garage,classes,weapons,ammo,inBeam,coilTarget,nextGate,clamp,mix,random,centre,height,slope,tangent,bend,create,position,target,grip,step,STEP,motion,combat,ribbon};
+  return {routes,garage,classes,weapons,ammo,inBeam,coilTarget,nextGate,clamp,mix,random,centre,height,slope,tangent,bend,create,position,target,grip,step,STEP,motion,combat,ribbon,DYNAMIC,resultKey};
 })();

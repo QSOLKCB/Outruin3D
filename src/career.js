@@ -66,9 +66,9 @@
     return {level,scores,arrests,rank:ranks[arrests],next:Math.min(count-1,scores.length),
       total:scores.reduce((a,b)=>a+b,0),unit:Number.isInteger(unit)&&unit>=0&&unit<=arrests?unit:0};
   }
-  function records(read,save){
+  function records(read,save,handling){
     const memory=new Map();
-    const key=level=>'pursuit.career.v1.'+level;
+    const key=level=>Ruin.resultKey('pursuit.career.v1.'+level,handling);
     function load(level){
       let data;
       try{data=JSON.parse(read(key(level)));}catch{/* Keep the in-session file. */}
@@ -91,11 +91,11 @@
       if(!Number.isInteger(slot)||slot<0||slot>=count||slot>file.scores.length||
         !Number.isInteger(unit)||unit<0||unit>file.arrests)return null;
       write({...file,unit});
-      return start(level,slot,unit);
+      return start(level,slot,unit,handling);
     }
     function submit(g){
       const c=g.casework,q=g.pursuit;
-      if(!c||!g.done||q.phase!=='filed')return null;
+      if(!c||!g.done||q.phase!=='filed'||g.handling!==handling)return null;
       const old=load(g.level),scores=old.scores.slice();
       if(c.slot>scores.length || c.unit>old.arrests)return null;
       const improved=q.score>(scores[c.slot]||0);
@@ -106,10 +106,10 @@
     }
     return {load,launch,submit};
   }
-  function start(level,slot,unit){
+  function start(level,slot,unit,handling){
     const id=Math.floor(slot/3),stage=slot%3,who=suspects[id],car=units[unit];
     const road=who.roads[stage],base=pursuit.cases[id];
-    const g=pursuit.start(car.model,level,road),q=g.pursuit,[p,t]=g.cars;
+    const g=pursuit.start(car.model,level,road,0,100,handling),q=g.pursuit,[p,t]=g.cars;
     const c=g.casework={slot,id,stage,unit};
     Object.assign(p,{paint:car.paint,hp:car.armour,capacity:car.armour,unit,
       spec:{...garage[car.model],power:car.power,grip:car.grip}});
@@ -136,7 +136,7 @@
   }
   function retry(g){
     const {slot,unit}=g.casework;
-    return start(g.level,slot,unit);
+    return start(g.level,slot,unit,g.handling);
   }
   function event(g,type){
     const p=g.cars[0];

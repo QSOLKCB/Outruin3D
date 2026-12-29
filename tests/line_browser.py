@@ -58,9 +58,29 @@ with TemporaryDirectory() as site, ThreadingHTTPServer(
     page.select_option('#course', '1')
     page.click('#miss')
     assert '−' in page.inner_text('#back') and 'Miss' in page.inner_text('#pairs')
+    page.select_option('#course', '0')
+    page.select_option('#handling', 'dynamic.v1')
+    assert page.input_value('#grip') == '100'
+    assert page.locator('#loads div').count() == 4
+    page.click('#pb')
+    assert 'No compatible' in page.inner_text('#status')
+    with page.expect_download() as result:
+        page.click('#save')
+    data['dynamic'] = json.loads(result.value.path().read_text())['run']
+    assert data['dynamic']['tape']['rules'] == 'flags.dynamic.v1'
+    if len(sys.argv) > 1:
+        page.set_viewport_size({'width': 1280, 'height': 970})
+        page.evaluate('scrollTo(0,0)')
+        page.screenshot(path=Path(sys.argv[1]) / 'dynamic.png')
     for width in [390, 800, 1280]:
         page.set_viewport_size({'width': width, 'height': 810})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    # The final Classic command coasts to rest short of the line at 140%.
+    page.select_option('#course', '2')
+    page.select_option('#grip', '140')
+    assert 'Did not finish' in page.inner_text('#exp')
+    values = page.locator('#summary strong').all_text_contents()
+    assert values[:4] == ['DNF', '+12 s', '—', '11 / 22'], values
     assert page.evaluate('JSON.stringify(localStorage)') == saved
     assert not errors, errors
     browser.close()
@@ -76,13 +96,13 @@ with TemporaryDirectory() as site, ThreadingHTTPServer(
         page.add_init_script(path=root/'tools/frames.js')
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto((root/'index.html').as_uri())
-        for label in ('ref', 'run'):
+        for label in ('ref', 'run', 'dynamic'):
             evidence = data[label]
             result = page.evaluate("""tape=>{
-              const g=Ruin.flagRun.start(0);
+              const g=Ruin.flagRun.start(0,0,null,tape.initial.handling);
               g.trial.probe={lateral:tape.percent/100,clearance:Infinity};
               let low,image,contact=null;
-              for(let i=0;i<tape.ticks;i++){
+              for(let i=0;i<tape.ticks&&!g.done;i++){
                 const before=g.trial.cursor;
                 Ruin.step(g,tape.commands[Math.floor(i/6)]);
                 if(!image && g.cars[0].s>=1600){
@@ -107,4 +127,4 @@ with TemporaryDirectory() as site, ThreadingHTTPServer(
                 (Path(sys.argv[1]) / f'{label}.webp').write_bytes(base64.b64decode(result['image'].split(',')[1]))
         assert not errors, errors
         browser.close()
-        print('PASS complete reference and 60% adaptive replay', 'CPU' if software else 'WebGL')
+        print('PASS reference, 60% adaptive and Dynamic fixed replay', 'CPU' if software else 'WebGL')

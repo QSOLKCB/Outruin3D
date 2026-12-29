@@ -17,18 +17,19 @@ function command(input,tick){
   check(Number.isFinite(steer)&&Math.abs(steer)<=1&&buttons.every(k=>typeof row[k]==='boolean'));
   return row;
 }
-function setup(route,model,percent){
+function setup(route,model,percent,handling){
   check([route,model].every(n=>Number.isInteger(n)&&n>=0&&n<3));
   check(Number.isFinite(percent)&&percent>=60&&percent<=140);
-  const g=flagRun.start(route,model);
+  check(handling===undefined||handling===Ruin.DYNAMIC);
+  const g=flagRun.start(route,model,null,handling);
   // Include all initial fields, even countdown and obstacle geometry. Never
   // hydrate runtime objects from a file or borrow the live garage's state.
-  const tape={format,rules,hz:120,sampleTicks:6,percent,initial:structuredClone(g),ticks:0,commands:[]};
+  const tape={format,rules:handling?'flags.'+handling:rules,hz:120,sampleTicks:6,percent,initial:structuredClone(g),ticks:0,commands:[]};
   g.trial.probe={lateral:percent/100,clearance:Infinity};
   return {g,tape};
 }
 function validate(source,expected){
-  check(source.format===format&&source.rules===rules&&source.hz===120&&source.sampleTicks===6);
+  check(source.format===format&&source.rules===expected.rules&&source.hz===120&&source.sampleTicks===6);
   check(Number.isInteger(source.ticks)&&source.ticks>0&&source.ticks<=limit);
   check(Number.isFinite(source.percent)&&source.percent>=60&&source.percent<=140);
   check(JSON.stringify(source.initial)===JSON.stringify(expected.initial));
@@ -61,8 +62,8 @@ function drive({g,tape},driver,source){
       }
     }
     const {s,v,vx,x}=p,flag=f.flags[f.cursor],misses=g.missed;
-    const shoulder=Math.abs(x)>8.1;
     step(g,u);
+    const shoulder=g.handling===Ruin.DYNAMIC?p.rough>0:Math.abs(x)>8.1;
     if(!source)tape.ticks=tick;
     const driving=g.clock>=0;
     const rail=Math.abs(p.x)>=9.15;
@@ -85,6 +86,9 @@ function drive({g,tape},driver,source){
       rack:p.wheel,command:p.steer,curve:bend(g.r,s),capacity:probe.capacity??0,
       utilisation:probe.utilisation??0,rejected:p.slip,shoulder,rail,hits:f.hits,misses:g.missed,
       clearance});
+    if(g.handling===Ruin.DYNAMIC)Object.assign(rows.at(-1),{
+      pitch:p.pitch,roll:p.lean,cut:probe.cut??0,wheels:probe.wheels??null
+    });
     if(source&&tick===source.ticks)covered=p.s;
   }
   const raw=g.done?g.clock:null,penalty=g.missed*flagRun.missCost;
@@ -94,12 +98,14 @@ function drive({g,tape},driver,source){
   return {summary,tape,rows,gates,events};
 }
 
-export function record(route=0,model=0,percent=100,driver=slalom){
-  return drive(setup(route,model,percent),driver,null);
+export function record(route=0,model=0,percent=100,driver=slalom,handling){
+  return drive(setup(route,model,percent,handling),driver,null);
 }
-export function replay(source,percent=source.percent){
-  const run=setup(source.initial?.route,source.initial?.model,percent);
-  validate(source,run.tape);
+export function replay(source,percent=source.percent,handling=source.initial?.handling){
+  const {route,model,handling:original}=source.initial??{};
+  const run=setup(route,model,percent,handling);
+  // Validate the recorded rules before substituting a different chassis response.
+  validate(source,handling===original?run.tape:setup(route,model,source.percent,original).tape);
   return drive(run,null,source);
 }
 export function atDistance(run,s){

@@ -1,4 +1,4 @@
-// bun tests/balance.js [0|1|2]   (omit the class to run all 81 sprints)
+// bun tests/balance.js [--dynamic] [0|1|2]   (omit the class to run all 81 sprints)
 // Only ordinary input goes into step(). The tactical driver can see exact state
 // at 120 Hz. These are regression probes, not human win probabilities.
 import '../src/race.js';
@@ -32,6 +32,7 @@ function measure(level,policy){
   let wrecks=0,misses=0;
   for(const route of routes.keys())for(const model of garage.keys()){
     const g=create(route,model,level);
+    if(dynamic)g.handling=Ruin.DYNAMIC;
     while(!g.done && g.clock<165){
       step(g,drive(g,policy));
       g.events.length=0;
@@ -45,7 +46,10 @@ function measure(level,policy){
   console.log(classes[level].name,policy,places.join(' '),wins,wrecks,misses);
 }
 
-const levels=process.argv.length>2?process.argv.slice(2).map(Number):[...classes.keys()];
+const args=process.argv.slice(2),dynamic=args.includes('--dynamic');
+const selected=args.filter(k=>k!=='--dynamic');
+const levels=selected.length?selected.map(Number):[...classes.keys()];
+if(dynamic)console.log(Ruin.DYNAMIC);
 console.log('Class / inputs / places by route then car / wins / wrecks / missed gates');
 for(const level of levels){
   if(!classes[level])throw Error('Expected 0, 1 or 2');

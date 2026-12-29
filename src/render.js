@@ -118,7 +118,9 @@
       vec2 off=diff.xy-z*headlights.xy;
       float side=off.x/(6.2+z*.19);
       float aim=exp(-side*side)*(.4+.6*(1.-smoothstep(2.,6.,abs(off.y))));
-      float lit=aim*(1.-smoothstep(38.+high*24.,96.+high*62.,z));
+      // Extend only the arrow's dipped-beam return in fog.
+      float guide=step(19.5,mat)*(1.-high)*mist;
+      float lit=aim*(1.-smoothstep(38.+high*24.+guide*16.,96.+high*62.+guide*25.,z));
       float haze=1.-exp(-length(eye-world)*(.006+mist*(.012+.009*high)));
       gl_FragColor=vec4(mix(colour*(.18+3.2*lit),fog,haze),1.);
       return;

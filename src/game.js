@@ -12,20 +12,26 @@
     try{localStorage.setItem('outruin3d.'+key,String(v));}
     catch{sessionOnly=true;}
   }
-  const {career}=Ruin;
-  const book=career.records(read,save);
-  const bureau=Ruin.casebook(book,session=>start(false,session),()=>audio.play('select'));
-  const trials=Ruin.flagRun.records(read,save);
-  const timeBests=new Map();
+  const {career,DYNAMIC,resultKey}=Ruin;
+  // Keep independent session caches even if the browser denies storage.
+  const profiles=[undefined,DYNAMIC].map(handling=>({handling,
+    book:career.records(read,save,handling),trials:Ruin.flagRun.records(read,save,handling)}));
+  let {handling,book,trials}=profiles[read('handling')===DYNAMIC?1:0];
+  const bureau=Ruin.casebook({load:l=>book.load(l),launch:(...args)=>book.launch(...args)},
+    session=>start(false,session),()=>audio.play('select'));
+  const bests=new Map();
+  function saveBest(key,value){
+    const k=resultKey(key,handling);
+    bests.set(k,value);save(k,value);
+  }
   // Combat saves fractional seconds. Rally and elimination save integer centiseconds.
   function timeBest(key,seconds=false){
-    const t=Number(read(key));
-    return Math.min(timeBests.get(key)||Infinity,(seconds?Number.isFinite(t):Number.isSafeInteger(t))&&t>0&&t<1e9?t:Infinity);
+    const k=resultKey(key,handling),t=Number(read(k));
+    return Math.min(bests.get(k)||Infinity,(seconds?Number.isFinite(t):Number.isSafeInteger(t))&&t>0&&t<1e9?t:Infinity);
   }
-  const pointBests=new Map();
   function pointBest(key){
-    const stored=Number(read(key));
-    return Math.max(pointBests.get(key)||0,Number.isSafeInteger(stored)&&stored>0?stored:0);
+    const k=resultKey(key,handling),stored=Number(read(k));
+    return Math.max(bests.get(k)||0,Number.isSafeInteger(stored)&&stored>0?stored:0);
   }
   const number=(key,limit)=>clamp(parseInt(read(key))||0,0,limit-1);
   function format(t) {
@@ -96,7 +102,7 @@
     txt('index','0'+(route+1)+' / 0'+routes.length);
     txt('course',r.name);
     txt('distance',r.km+' km   ·   '+r.region+'   ·   6 drivers');
-    txt('class',v.type); txt('vehicle',v.name);
+    txt('class',v.type+(handling?' · Dynamic':'')); txt('vehicle',v.name);
     txt('spec',Math.round(v.max*3.6)+' km/h   ·   '+v.hp+' armour');
     txt('levelName',Ruin.classes[level].name);
     const file=book.load(level);
@@ -126,6 +132,13 @@
     save('class',level);choose(0,0);
   }
   $('level').onclick=difficulty;
+  $('handling').value=handling||'classic';
+  $('handling').onchange=()=>{
+    if(mode!=='menu')return;
+    ({handling,book,trials}=profiles[$('handling').value===DYNAMIC?1:0]);
+    save('handling',handling||'classic');
+    select(route,model);
+  };
   function cycle(dir=1){
     const n=Ruin.weapons.length;
     ordnance=(ordnance+dir+n)%n;
@@ -146,6 +159,7 @@
   function start(raid=false,session=null) {
     audio.init();scene.clear();
     g=session||create(route,model,level);
+    if(handling)g.handling=handling;
     const patrol=g.pursuit;quality=1;frames=sample=0;
     ordnance=0;
     if(raid)depot.enter(g);
@@ -250,7 +264,7 @@
     if(g.trial){g.trial.hideGhost=!$('showTrace').checked;trialHud();dirty=true;}
   };
   function startTrial(){
-    const run=Ruin.flagRun.start(route,model,trials.best(route,model));
+    const run=Ruin.flagRun.start(route,model,trials.best(route,model),handling);
     run.trial.hideGhost=!$('showTrace').checked;
     start(false,run);
   }
@@ -282,6 +296,7 @@
     release();
     briefing.show(g,help,kind==='paused');
     $('sessionOnly').hidden=!sessionOnly;
+    $('handlingPrefs').hidden=!help;
     $('driving').open=false;
     $('results').hidden=!end&&!haul;
     $('secondary').hidden=help||haul;
@@ -379,6 +394,7 @@
         g.courier?.phase==='failed'||g.relay?.phase==='lost';
       audio.play(failed?'escape':'clear');
     }
+    if(handling && !help)$('panelLabel').textContent+=' · Dynamic';
     $('audioPrefs').hidden=!help&&kind!=='paused';
     $('panel').showModal();$('action').focus({preventScroll:true});
     $('panelBody').scrollTop=0;
@@ -410,7 +426,7 @@
   function patrolResults(){
     const q=g.pursuit,key='patrol.'+level;
     const record=q.phase==='won' && q.score>pointBest(key);
-    if(record){pointBests.set(key,q.score);save(key,q.score);}
+    if(record)saveBest(key,q.score);
     const list=$('results');
     list.replaceChildren();
     for(const line of [
@@ -460,7 +476,7 @@
   function lastResults(){
     const q=g.lastCar,key=Ruin.lastCar.key(g.route,g.model,g.level);
     const won=q.phase==='won',time=Math.round(100*q.time),record=won && time<timeBest(key);
-    if(record){timeBests.set(key,time);save(key,time);}
+    if(record)saveBest(key,time);
     const cut=q.cuts.at(-1);
     scoreRows([
       [g.rules.name+' · '+garage[g.model].name,'Place '+g.cars[0].place+' / 6'],
@@ -473,7 +489,7 @@
   function driftResults(){
     const q=g.drift,key=Ruin.drift.key(g.route,g.model,g.level);
     const record=q.score>pointBest(key);
-    if(record){pointBests.set(key,q.score);save(key,q.score);}
+    if(record)saveBest(key,q.score);
     const pts=n=>n.toLocaleString('en-US')+' pts';
     scoreRows([
       [g.rules.name+' · '+garage[g.model].name,'Gold '+pts(q.goal)],
@@ -489,7 +505,7 @@
   function rallyResults(){
     const q=g.rally,key=Ruin.rally.key(g.route,g.model,g.level);
     const time=Math.round(100*Ruin.rally.total(q)),record=time<timeBest(key);
-    if(record){timeBests.set(key,time);save(key,time);}
+    if(record)saveBest(key,time);
     scoreRows([
       [g.rules.name+' · '+garage[g.model].name,'Gold  '+format(q.target)],
       ['Split 1',format(q.splits[0])],['Split 2',format(q.splits[1])],
@@ -502,7 +518,7 @@
   function relayResults(){
     const q=g.relay,key=Ruin.relay.key(g.route,g.model,g.level);
     const won=q.phase==='won',record=won && q.score>pointBest(key);
-    if(record){pointBests.set(key,q.score);save(key,q.score);}
+    if(record)saveBest(key,q.score);
     const list=scoreRows([
       [g.rules.name+' · '+garage[g.model].name,q.passes+' / '+q.count+' passed'],
       ['Clean passes',q.clean],['Longest chain',q.longest],['Contacts',q.hits],
@@ -520,7 +536,7 @@
   function courierResults(){
     const q=g.courier,key=Ruin.courier.key(g.route,g.model,g.level);
     const record=q.phase==='delivered'&&q.score>pointBest(key);
-    if(record){pointBests.set(key,q.score);save(key,q.score);}
+    if(record)saveBest(key,q.score);
     const list=scoreRows([
       [g.rules.name+' · '+garage[g.model].name,q.receipts.length+' / 3 delivered'],
       ...q.receipts.map(r=>[r.name,r.time.toFixed(2)+' s · '+Math.ceil(r.health)+'% · '+r.points+' pts']),
@@ -548,7 +564,7 @@
     if(g.pursuit)return patrolResults();
     const p=g.cars[0],key=recordKey(g.raidUsed),best=timeBest(key,true);
     const record=p.finished<best;
-    if(record){timeBests.set(key,p.finished);save(key,p.finished);}
+    if(record)saveBest(key,p.finished);
     const list=$('results');list.replaceChildren();
     const summary=document.createElement('p');
     summary.textContent=g.rules.name+' · '+(g.raidUsed?'Raid run · ':'')+(record?'Personal best · ':'')+format(p.finished)+'  ·  '+g.kills+' disabled  ·  '+g.supplies+' supplies  ·  '+g.wrecks+(g.wrecks===1?' wreck':' wrecks');

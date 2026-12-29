@@ -59,6 +59,7 @@
   function destination(q){return q.stops[q.receipts.length];}
   function retry(g){
     const next=start(g.route,g.model,g.level),q=next.courier,cp=g.courier.checkpoint;
+    if(g.handling===Ruin.DYNAMIC)next.handling=g.handling;
     if(!cp)return next;
     // Restore the previous successful handoff, including the exact traffic
     // positions. Copy the arrays so repeated retries cannot mutate the snapshot.
