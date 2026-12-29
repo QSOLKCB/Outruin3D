@@ -27,11 +27,18 @@
         return scene;
       };
       else if(key==='road')target[key]=(...args)=>{
-        const start=now(),data=fn(...args);roads.push(now()-start);return data;
+        const start=now(),data=fn(...args);roads.push(now()-start);
+        window.observeRoad?.(data,args);
+        return data;
       };
-      else if(key==='software')target[key]=(...args)=>{
-        const out=fn(...args),draw=out.draw;
-        out.draw=(data,...rest)=>{draws++;triangles+=data.length/30;return draw(data,...rest);};
+      else if(key==='software' || key==='renderer')target[key]=(...args)=>{
+        const out=fn(...args);
+        if(!out)return out;
+        if(key==='software'){
+          const draw=out.draw;
+          out.draw=(data,...rest)=>{draws++;triangles+=data.length/30;return draw(data,...rest);};
+        }
+        window.observePass?.(out);
         return out;
       };
       else target[key]=fn;
