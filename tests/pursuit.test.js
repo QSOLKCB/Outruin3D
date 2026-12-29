@@ -189,6 +189,17 @@ test('traffic spawned at a barricade already occupies the outside lane',()=>{
   expect(q.traffic[0].x).toBe(6);
 });
 
+test('the second cordon can appear around an existing offscreen civilian',()=>{
+  const g=quiet(),q=g.pursuit,[p,t]=g.cars;
+  p.s=1400;t.s=1549;
+  const c={s:t.s+412,x:-6,lane:0,v:44};
+  q.traffic=[c];
+  step(g);
+  expect(q.phase).toBe('contact');
+  expect(Math.abs(c.s-q.blocks[1].s)).toBeLessThan(1);
+  expect(c.x).toBe(6*q.blocks[1].side);
+});
+
 test('one sustained contact costs one impact and the rolling stop adds no penalties',()=>{
   const g=quiet(),q=g.pursuit,p=g.cars[0];
   q.traffic=[{s:2,x:0,v:0,van:true}];
