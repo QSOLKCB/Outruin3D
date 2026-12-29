@@ -17,6 +17,14 @@ The garage offers six-car combat and elimination races, on-foot supply raids, fi
 
 Keep the [Flag Run checks](tests/flag-run.test.js) as the control. Test a strike just before a gate, a restart during a run and a saved ghost with an older handling model. Keep existing personal bests intact and separate incompatible timing rules.
 
+### O3D-R001 · The Second Run
+
+**Implemented on the refinement branch for the proposed v1.1.0 programme, The Racing Line.** The [engineering report](docs/O3D-R001.md) covers the archived Jackal inputs, separate fixed and adaptive sweeps, [optional inspection](tools/line.html), collision corrections, the Pursuit merge check and release of obsolete WebGL road buffers. The playable handling remains at 100%. The comparison supports Flag Run only. It uses v1.0.0 edge scoring and cannot submit results.
+
+**Still open.** Repeat pair 16 with a person on keyboard and a physical stick. Count corrections and check self-centring. Calibrate sign recognition and glare with drivers. The current pixel differences measure contrast only. Test native GPU memory, mobile frame pacing, physical controls, speakers, headphones and mix interruptions. Browser evidence comes from headless Chromium with a software WebGL backend or the CPU renderer. Project paths were exercised locally. The proposed build has no public deployment or release. Existing saved ghosts contain positions and splits only. Recovering original steering from them is impossible.
+
+The fixed comparison flags any driving beyond the original tape. The adaptive pilot has no visual or audio feedback. Rewind uses captured Flag Run states only. The 48 kHz event indices do not verify audible output. The civilian bay test covers an occupied approach that clears, leaving persistent blockage and a closing-speed rival policy for R002. The existing Lemon64 reference below returned HTTP 403 during automated link checks and remains unverified.
+
 ### Next · Make traffic predictable under pressure
 
 | Situation | Proposed change | Repeatable check |
@@ -35,6 +43,24 @@ Change one mode first. Record the route, class, car, starting state and first de
 - [ ] Compare the new offline ZIP with the [470 KiB release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0). Report the size difference by component. Extract into a clean directory and repeat the [storage-denied and layout checks](tests/release_browser.py).
 
 Save the before-and-after drive, source revision, device and driver feedback with each tuning decision. Keep the physical controller and listening checks in [Next playtests](#next-playtests) open until someone runs them.
+
+### Proposed missions after R001
+
+These are future investigations in the existing game. Each needs separate evidence and a review decision.
+
+| Mission | Proposed scope |
+| --- | --- |
+| O3D-R002 · The Thinking Highway | Civilian and rival lane choice, closing speed, drafting, passing, gap acceptance, collision avoidance and congestion recovery. |
+| O3D-R003 · The Weight of Speed | Suspension, dynamic load transfer, combined tyre forces, traction control, braking, surfaces and drift recovery. |
+| O3D-R004 · The Living Highway | Mountains, forests, coastlines, settlements, bridges, continuous terrain, varied scenery and distance-based geometry. |
+| O3D-R005 · After Dark | Headlights, dynamic lights, reflections, night visibility, fog, atmosphere, contact shadows and illuminated environments. |
+| O3D-R006 · Between the Revs | Proven Demolab engine changes, continuous throttle, tyre noise, environmental acoustics and adaptive scores. |
+| O3D-R007 · The Garage | Body geometry, materials, paint, wheels, interiors, cosmetic customisation, previews and presentation. |
+| O3D-R008 · The Pursuit Refinery | Police and civilian decisions, rolling stops, radio, career progression and encounter fairness. |
+| O3D-R009 · The Art of Destruction | Collision feedback, cosmetic damage, sparks, debris, environmental reactions, combat presentation and deterministic damage states. |
+| O3D-R010 · The Driver's Seat | Cameras, cockpit, mirrors, steering, controllers, wheel support investigation and accessibility. |
+| O3D-R011 · The Agent Test Track | Versioned JSON, automated drivers, headless experiments, telemetry, replay verification, SDK documentation and Rust CLI integration if justified. |
+| O3D-R012 · The Final Qualification | Engineering and balance audit, adversarial tests, performance, offline size optimisation, hardware qualification, documentation and release preparation. |
 
 ## Implemented · Release checks and driver guide
 

@@ -416,6 +416,10 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 
 ## Development
 
+**The Second Run** is the first refinement for the proposed v1.1.0 programme. [Compare the Jackal GT on Mesa Slalom](docs/O3D-R001.md) or run `bun tools/second-run.js` for the three chassis. With a local server running as above, open [the optional racing-line inspector](tools/line.html). Select **Fixed input** to hold the driver's commands constant, then **Adaptive** to let it steer again. Select **Tightest pair** or a collision to zoom in.
+
+The experiment leaves your garage settings and personal bests alone. The inspector uses the source checkout over HTTP. The playable ZIP still opens directly from disk.
+
 For a **playable ZIP** without the development files and screenshots, run the following from the repository root. Choose a fresh output filename. Extract the whole folder and open `Outruin3D/index.html`.
 
 ```sh
