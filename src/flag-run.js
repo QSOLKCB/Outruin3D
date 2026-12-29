@@ -34,13 +34,13 @@
   }
 
   // Keys include the course revision. Time, splits and trace share one write.
-  const key=(route,model)=>'flags.v1.'+route+'.'+model;
+  const key=(route,model,handling)=>Ruin.resultKey('flags.v1.'+route+'.'+model,handling);
   const total=run=>run.raw+run.misses*missCost;
-  function decode(data,route,model){
+  function decode(data,route,model,handling){
     if(!data || data.length>250000)return null;
     let record;
     try{record=JSON.parse(data);}catch{return null;}
-    if(!record || record.key!==key(route,model))return null;
+    if(!record || record.key!==key(route,model,handling))return null;
     const {raw,misses,splits,trace}=record,{end,count}=courses[route];
     if(!Number.isFinite(raw)||raw<end/Ruin.garage[model].max||raw>1e9||
       !Number.isInteger(misses)||misses<0||misses>count||
@@ -55,17 +55,18 @@
     }
     return record;
   }
-  function records(read,save){
+  function records(read,save,handling){
     const session=new Map();
     function best(route,model){
-      const k=key(route,model),local=session.get(k);
-      const disk=decode(read(k),route,model);
+      const k=key(route,model,handling),local=session.get(k);
+      const disk=decode(read(k),route,model,handling);
       if(!local || (disk && total(disk)<=total(local)))return disk;
       return local;
     }
     function submit(g){
       const f=g.trial;
-      if(!g.done||!f?.record||f.probe)return false;
+      if(!g.done||!f?.record||f.probe||g.handling!==handling||
+        f.record.key!==key(g.route,g.model,handling))return false;
       const previous=best(g.route,g.model);
       if(previous && total(f.record)>=total(previous))return false;
       session.set(f.record.key,f.record);
@@ -75,8 +76,10 @@
     return {best,submit};
   }
 
-  function start(route=1,model=0,best=null){
+  function start(route=1,model=0,best=null,handling){
     const g=create(route,model,0),p=g.cars[0],track=layout(route);
+    if(handling===Ruin.DYNAMIC)g.handling=handling;
+    if(best && best.key!==key(route,model,g.handling))best=null;
     g.cars.length=1;g.items=[];g.gates=[];
     g.end=track.course.end;
     g.r={...g.r,km:g.end/1000};
@@ -135,7 +138,7 @@
     const p=g.cars[0],f=g.trial;
     const overlap=Math.min(extent[1]-o.x+o.half,o.x+o.half-extent[0]);
     // Keep the exact v1.0.0 comparison in historical input replays.
-    if(overlap<=(f.probe?0:1e-12))return;
+    if(overlap<=(f.probe && !g.handling?0:1e-12))return;
     const side=p.x<o.x?-1:1;
     const severity=clamp(overlap/(halfWidth*1.65));
     const loss=Math.round(12+severity*(o.kind==='wall'?38:27));
@@ -162,7 +165,7 @@
         const clearance=Math.min(extent[0]-(flag.x-flag.half),flag.x+flag.half-extent[1]);
         if(f.probe)f.probe.clearance=Math.min(f.probe.clearance,clearance);
         // Decimal course edges can round a legal touch a few ulps outside.
-        if(clearance<(f.probe?0:-1e-12))flag.missed=true;
+        if(clearance<(f.probe && !g.handling?0:-1e-12))flag.missed=true;
       }
       if(p.s>=flag.s+halfLength){
         if(flag.missed){
@@ -182,7 +185,7 @@
       p.x=mix(x,p.x,(g.end-old)/(p.s-old));
       p.s=g.end;p.finished=finish;g.clock=finish;g.done=true;
       sample(f,finish,p.s,p.x,true);
-      f.record={key:key(g.route,g.model),raw:finish,misses:g.missed,splits:f.splits,trace:f.trace};
+      f.record={key:key(g.route,g.model,g.handling),raw:finish,misses:g.missed,splits:f.splits,trace:f.trace};
       notify(g,'Finish','clear');
     }else sample(f,g.clock,p.s,p.x);
     f.ghost=playback(f.best,g.clock);

@@ -890,7 +890,10 @@ dialog .primary{height:54px;font-size:21px}
 #instructions details{border-top:1px solid #ffffff30}
 #instructions summary{cursor:pointer;padding:12px 0;font-size:14px;font-weight:800}
 #instructions summary::marker{color:var(--lime)}
-#guideMode{width:100%;height:38px;padding:0 8px;background:#202932;border:1px solid #ffffff47;border-radius:4px;color:white;font-weight:700}
+#guideMode,#handling{width:100%;height:38px;padding:0 8px;background:#202932;border:1px solid #ffffff47;border-radius:4px;color:white;font-weight:700}
+#handlingPrefs{display:grid;grid-template-columns:1fr 48%;align-items:center;margin-bottom:12px}
+#handlingPrefs label{font-size:14px;font-weight:800;color:var(--lime)}
+#handlingPrefs p{grid-column:1/-1;margin:7px 0 0}
 #guideGoal{font-weight:bold;color:var(--lime);margin:12px 0 6px}
 #guideNotes p{margin-top:6px}
 #sessionOnly{color:#ffd58a}
