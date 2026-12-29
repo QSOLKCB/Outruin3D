@@ -4,7 +4,9 @@
 
 The garage offers six-car combat and elimination races, on-foot supply raids, five weaponless Pursuit cases, a 15-stage police career, three solo time trials, nine night deliveries, three convoy relays, three night rally stages and three drift courses. Each mode works offline.
 
-## The refinement phase · Beyond v1.0.0
+## The refinement phase · The Racing Line
+
+**Release target · v2.0.0.** The [v1.0.0 release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0) remains available. Each refinement needs review and a merge before the next mission begins.
 
 **First drive. Take the Jackal GT through Mesa Slalom twice.** If the second run feels easier, find out whether the handling improved, the steering inputs changed or the next flag simply became easier to see. The proposals below use the current routes, garage and driving modes.
 
@@ -19,7 +21,7 @@ Keep the [Flag Run checks](tests/flag-run.test.js) as the control. Test a strike
 
 ### O3D-R001 · The Second Run
 
-**Implemented on the refinement branch for the proposed v1.1.0 programme, The Racing Line.** The [engineering report](docs/O3D-R001.md) covers the archived Jackal inputs, separate fixed and adaptive sweeps, [optional inspection](tools/line.html), collision corrections, the Pursuit merge check and release of obsolete WebGL road buffers. The playable handling remains at 100%. The comparison supports Flag Run only. It uses v1.0.0 edge scoring and cannot submit results.
+**Implemented on the refinement branch.** The [engineering report](docs/O3D-R001.md) covers the archived Jackal inputs, separate fixed and adaptive sweeps, [optional inspection](tools/line.html), collision corrections, the Pursuit merge check and release of obsolete WebGL road buffers. The playable handling remains at 100%. The comparison supports Flag Run only. It uses v1.0.0 edge scoring and cannot submit results.
 
 **Still open.** Repeat pair 16 with a person on keyboard and a physical stick. Count corrections and check self-centring. Calibrate sign recognition and glare with drivers. The current pixel differences measure contrast only. Test native GPU memory, mobile frame pacing, physical controls, speakers, headphones and mix interruptions. Browser evidence comes from headless Chromium with a software WebGL backend or the CPU renderer. Project paths were exercised locally. The proposed build has no public deployment or release. Existing saved ghosts contain positions and splits only. Recovering original steering from them is impossible.
 
@@ -67,6 +69,12 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 **Still open.** Check the framing, finish contrast, touch gestures and right-stick shortcut on physical phones, controllers and GPUs. The cabin is an inspection cutaway. A driving cockpit remains a proposed R010 investigation. Local HTTP project paths and extracted builds cover offline compatibility. Live Pages deployment, other browser engines and human driving feedback remain unverified.
 
+### O3D-R008 · The Pursuit Refinery
+
+**Implemented on the refinement branch.** [The comparison](docs/O3D-R008.md) tracks two drivers through the same 1,080 seeded starts. The adaptive driver incurred 1,136 traffic penalties, down from 1,835. Replaying the old commands incurred 2,266. Try a roadblock on Sunset Causeway, follow a van through the merge, then check the spare scans and exposure recovery on a career retry.
+
+**Still open.** Test the amber cue and radio with a driver in traffic, especially on a phone. Repeat the Stormfront losses and check the close-range camera, brake timing and handling on physical controls. Keep human difficulty, native GPU timing and listening results separate from the automated evidence.
+
 ### Then · Improve night driving within the offline budget
 
 - [x] Take matching frames before a fog bank in [Blackout Rally](tests/rally.test.js). Compare high and low beam at the same tick. Repeat with the co-driver muted.
@@ -79,13 +87,12 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 Save the before-and-after drive, source revision, device and driver feedback with each tuning decision. Keep the physical controller and listening checks in [Next playtests](#next-playtests) open until someone runs them.
 
-### Proposed missions after R001
+### Remaining missions for v2.0.0
 
-[R002](#o3d-r002--the-thinking-highway), [R003](#o3d-r003--the-weight-of-speed), [R004](#o3d-r004--the-living-highway), [R005](#o3d-r005--after-dark), [R006](#o3d-r006--between-the-revs) and [R007](#o3d-r007--the-garage) are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
+R001 through R008 are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
 
 | Mission | Proposed scope |
 | --- | --- |
-| O3D-R008 · The Pursuit Refinery | Police and civilian decisions, rolling stops, radio, career progression and encounter fairness. |
 | O3D-R009 · The Art of Destruction | Collision feedback, cosmetic damage, sparks, debris, environmental reactions, combat presentation and deterministic damage states. |
 | O3D-R010 · The Driver's Seat | Cameras, cockpit, mirrors, steering, controllers, wheel support investigation and accessibility. |
 | O3D-R011 · The Agent Test Track | Versioned JSON, automated drivers, headless experiments, telemetry, replay verification, SDK documentation and Rust CLI integration if justified. |

@@ -84,9 +84,9 @@ Tour asks for 12 m of sliding and gives you 5.6 seconds to link. Rival asks for 
 
 ![The casebook shows Mirage, her purple Mako and the newly issued Jackal Vector](docs/career.webp)
 
-1. **Trace.** Follow Air One’s searchlight and drive through enough cyan scanners to identify the suspect. Line up your blue marker inside the green window. Every missed scanner uses one of your remaining chances.
-2. **Shadow.** Follow the marked car. The gauge now shows distance. Keep the pointer in the green band to record evidence. Brake before you get too close. Two seconds of exposure or an overtake blows your cover. Gaining distance clears exposure and keeps the evidence you recorded during this attempt.
-3. **Arrest.** Close to 150 m to start the contact clock. Land separate rear bumps to stop the car. Weave through traffic and use the open side of each roadblock. Backup can slow the suspect while you line up a hit.
+1. **Trace.** Follow Air One’s beam. Keep your blue marker in the green window as the whole car passes through each cyan scanner. The spare count tells you how many more you can miss. At **Must scan**, you need every remaining gate.
+2. **Shadow.** The gauge now shows distance. Stay in the band to record evidence. Brake before the near edge. Two seconds of exposure or an overtake blows your cover. Backing off reduces the exposure percentage. You keep the seconds already recorded during that attempt.
+3. **Arrest.** Close to 150 m to start the contact clock. Bump the rear of the car, then let the gap grow past 9 m before another hit. Watch the sprint cue on Echo and King Tide. When backup gets alongside, their bursts of extra cruising speed stop.
 
 | Trace · Neon Harbour | Shadow · Pine Ridge |
 | --- | --- |
@@ -211,7 +211,7 @@ Press **G** or gamepad **X** during a trial to show or hide the ghost. You can a
 ![The patrol Jackal closing on Phantom Runner as the sun sets over the causeway](docs/pursuit.webp)
 
 1. **Catch the target.** Pass traffic cleanly. Each pass earns 100 points times your current multiplier, up to ×4. Hitting a civilian vehicle costs speed and armour and breaks the chain.
-2. **Close to 150 m.** The clock resets once. Line up your blue marker with the amber one and bump the marked car from behind. It breaks away after each hit. If you overshoot, ease off and let it pass.
+2. **Close to 150 m.** The clock resets once. Line up your blue marker with the amber one and bump the marked car from behind. A sideswipe earns nothing. If you overshoot, ease off and let it pass. Wait until the target is more than 9 m ahead before closing again.
 3. **Save a turbo for the final approach.** Tap Shift, gamepad X or Turbo for three seconds of extra speed. You have three bursts per case. Keeping the button held spends just one.
 4. **Bring it to a stop.** Each hit pays 500 points. A stop adds 2,000 plus 100 per remaining second, rounded up. Keep your points and recover up to 30 armour before the next case. A retry restores the score and armour you had on entry.
 
@@ -231,7 +231,7 @@ Press **G** or gamepad **X** during a trial to show or hide the ghost. You can a
 
 **Follow the cyan arrows.** Dispatch calls the open side of a roadblock 330 m ahead. The first patrol car leads you in. Civilians move to the outside of the opening, so aim for the inside lane. Thread the gap for **350 points**. A barrier strike costs eight armour, cuts speed by 42% and resets your pass chain. Watch for a second roadblock on the opposite side after the clock resets.
 
-If two vans arrive together, one can slow down and hold its lane until a gap opens. Leave room for the second van to move across.
+Look for an **amber indicator** before a civilian moves across. A van can wait for a passing patrol car or brake behind a queue. Give it room to finish the turn. The second cordon can be farther down the road if the bend would pull you away from the opening.
 
 | Sunset Causeway · Keep left | Stormfront · Keep right |
 | --- | --- |
@@ -455,7 +455,9 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 
 ## Development
 
-**The Second Run** is the first refinement for the proposed v1.1.0 programme. [Compare the Jackal GT on Mesa Slalom](docs/O3D-R001.md) or run `bun tools/second-run.js` for the three chassis. With a local server running as above, open [the optional racing-line inspector](tools/line.html). Select **Fixed input** to hold the driver's commands constant, then **Adaptive** to let it steer again. Select **Tightest pair** or a collision to zoom in.
+**The Racing Line** targets v2.0.0. The published offline release is still v1.0.0. [The Pursuit Refinery](docs/O3D-R008.md) compares 1,080 encounters with the original controls and an adaptive driver, including failed stops and unfinished recordings.
+
+**The Second Run** opened the refinement programme. [Compare the Jackal GT on Mesa Slalom](docs/O3D-R001.md) or run `bun tools/second-run.js` for the three chassis. With a local server running as above, open [the optional racing-line inspector](tools/line.html). Select **Fixed input** to hold the driver's commands constant, then **Adaptive** to let it steer again. Select **Tightest pair** or a collision to zoom in.
 
 **The Thinking Highway** changes road traffic and race rivals. [See the matched handoff, roadblock and elimination runs](docs/O3D-R002.md), including a boost strategy that lost its final duel under the new rules.
 
