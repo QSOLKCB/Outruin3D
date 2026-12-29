@@ -111,6 +111,8 @@ console.log(JSON.stringify({vehicles:garage.map((_,i)=>trial(i)),merge:merge(),
 
 // Warm one drive per workload. Wall time includes driver decisions and event
 // disposal. Use equal 4,800-step budgets unless a discipline finishes earlier.
+const dynamic=process.argv.includes('--dynamic-timing');
+if(dynamic)console.log('Timing only ·',Ruin.DYNAMIC);
 for(const [key,start,driver] of [
   ['combat',()=>create(0,0,2),()=>({gas:true,fire:true,boost:true})],
   ['pursuit',()=>Ruin.pursuit.start(0,2,4),pilot],
@@ -123,7 +125,9 @@ for(const [key,start,driver] of [
 ]){
   const times=[];
   for(let i=0;i<8;i++){
-    const g=start(),drive=driver??driftDriver(),begin=performance.now();
+    const g=start(),drive=driver??driftDriver();
+    if(dynamic)g.handling=Ruin.DYNAMIC;
+    const begin=performance.now();
     let ticks=0,u;
     while(!g.done&&ticks<4800){
       if(ticks%6===0)u=drive(g);

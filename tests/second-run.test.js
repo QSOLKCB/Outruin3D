@@ -182,3 +182,12 @@ test('each Dynamic adaptive run reproduces live motion, flags and tyre budgets',
     expect(run.gates.map(g=>g.adjusted)).toEqual(game.trial.splits);
   }
 });
+
+test('Dynamic shoulder time starts when the first tyre leaves the road',()=>{
+  const run=record(0,0,100,g=>g.cars[0].s<120?{steer:1,gas:true}:slalom(g),Ruin.DYNAMIC);
+  const first=run.rows.find(r=>r.shoulder);
+  expect(first.wheels.filter(w=>w.loose)).toHaveLength(2);
+  expect(Math.abs(run.rows[first.tick-2].x)).toBeLessThan(8.1);
+  const ticks=run.rows.filter(r=>r.wheels?.some(w=>w.loose)).length;
+  expect(run.summary.shoulderTime).toBeCloseTo(ticks*STEP,10);
+});

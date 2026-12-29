@@ -62,8 +62,8 @@ function drive({g,tape},driver,source){
       }
     }
     const {s,v,vx,x}=p,flag=f.flags[f.cursor],misses=g.missed;
-    const shoulder=Math.abs(x)>8.1;
     step(g,u);
+    const shoulder=g.handling===Ruin.DYNAMIC?p.rough>0:Math.abs(x)>8.1;
     if(!source)tape.ticks=tick;
     const driving=g.clock>=0;
     const rail=Math.abs(p.x)>=9.15;
