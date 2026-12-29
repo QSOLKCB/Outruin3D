@@ -1,0 +1,111 @@
+// Playwright-only instrumentation installed before the game's classic scripts.
+(()=>{
+  const now=()=>performance.now(),roads=[],uploads=[],buffers=new Map(),used=new Set();
+  let draws=0,triangles=0,bound,scene,game,frame,time=100;
+  window.requestAnimationFrame=f=>frame=f;
+  window.advance=ms=>frame(time+=ms);
+  for(const key of ['bindBuffer','deleteBuffer','bufferData','drawArrays']){
+    const proto=WebGLRenderingContext.prototype,fn=proto[key];
+    proto[key]=function(...args){
+      const start=now(),result=fn.apply(this,args);
+      if(key==='bindBuffer')bound=args[1];
+      if(key==='deleteBuffer')buffers.delete(args[0]);
+      if(key==='bufferData'){
+        uploads.push(now()-start);
+        buffers.set(bound,args[1].byteLength);
+      }
+      if(key==='drawArrays'){draws++;triangles+=args[2]/3;used.add(bound);}
+      return result;
+    };
+  }
+  Object.defineProperty(window,'Ruin',{configurable:true,set(api){
+    Object.defineProperty(window,'Ruin',{value:new Proxy(api,{set(target,key,fn){
+      if(key==='view')target[key]=(...args)=>{
+        scene=fn(...args);
+        const draw=scene.draw;
+        scene.draw=(g,...rest)=>{game=g;return draw(g,...rest);};
+        return scene;
+      };
+      else if(key==='road')target[key]=(...args)=>{
+        const start=now(),data=fn(...args);roads.push(now()-start);return data;
+      };
+      else if(key==='software')target[key]=(...args)=>{
+        const out=fn(...args),draw=out.draw;
+        out.draw=(data,...rest)=>{draws++;triangles+=data.length/30;return draw(data,...rest);};
+        return out;
+      };
+      else target[key]=fn;
+      return true;
+    }}),configurable:true});
+  }});
+  window.current=()=>game;
+  window.paintTrial=g=>{
+    scene.draw(g,'run',g.clock,0,false,1);
+    return scene.low;
+  };
+  window.measure=()=>{
+    const canvas=document.querySelector('#world'),gl=canvas.getContext('webgl');
+    const pixel=new Uint8Array(4);
+    const flush=()=>gl?.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+    advance(16);flush();
+    const startup=now();
+    const render=(g,mode='run')=>{
+      draws=triangles=0;used.clear();
+      const t=now();
+      scene.draw(g,mode,g.clock,0,false,1);flush();
+      return {ms:now()-t,draws,triangles,active:used.size,buffers:buffers.size,
+        bytes:[...buffers.values()].reduce((a,b)=>a+b,0),width:canvas.width,height:canvas.height};
+    };
+    const samples={},checks={};
+    for(const key of ['combat','courier','pursuit','relay','drift','rally','trial']){
+      const g=key==='combat'?Ruin.create(0,0,2):key==='pursuit'?Ruin.pursuit.start(0,2,4):
+        key==='trial'?Ruin.flagRun.start(0):Ruin[key].start(0,0,2);
+      const p=g.cars[0];g.clock=0;
+      if(key==='rally'){p.s=760;p.v=40;}
+      if(key==='drift'){p.s=215;p.v=50;}
+      if(key==='courier'){p.s=500;p.v=51;}
+      if(key==='trial'){p.s=1860;p.v=53;g.trial.cursor=g.trial.flags.findIndex(f=>f.s>p.s);}
+      if(key==='pursuit')g.pursuit.traffic.push(...g.pursuit.traffic.map(c=>({...c,s:c.s+38})));
+      const input={gas:true,fire:true,steer:key==='drift'?1:.08,handbrake:true,boost:true};
+      samples[key]=[];
+      for(let i=0;i<16;i++){
+        for(let j=0;j<6;j++)Ruin.step(g,input);
+        const result=render(g);
+        if(i>0)samples[key].push(result);
+      }
+      checks[key]=[p.s,p.x,p.v,g.missed,g.cleared,g.clock];
+    }
+    const restarts=[];
+    for(let i=0;i<8;i++){
+      const g=Ruin.flagRun.start(0);
+      for(const s of [0,960,2112]){g.cars[0].s=s;render(g);}
+      restarts.push(render(Ruin.create(),'menu'));
+    }
+    if(gl&&gl.getError())throw Error('WebGL error');
+    return {startup,samples,checks,roads,uploads,restarts,low:scene.low};
+  };
+  // Isolate the corner signs by removing only its road-book record from
+  // chunk generation. The already-built ribbon and camera are unchanged.
+  window.fogFrames=(high,fog,distance,save)=>{
+    const g=Ruin.rally.start(),p=g.cars[0],n=g.r.notes[2];
+    p.s=n.s-102-distance;p.v=40;g.clock=15;
+    Object.assign(g.rally,{fog,high,call:null});
+    const canvas=document.querySelector('#world'),gl=canvas.getContext('webgl');
+    const {width:w,height:h}=canvas;
+    function pixels(){
+      scene.draw(g,'run',15,0,false,1);
+      if(!gl)return canvas.getContext('2d').getImageData(0,0,w,h).data;
+      const a=new Uint8Array(w*h*4);
+      gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
+      return a;
+    }
+    const visible=pixels(),image=save?canvas.toDataURL():null;
+    g.r={...g.r,notes:g.r.notes.filter(note=>note!==n)};
+    const hidden=pixels();
+    let changed=0;
+    for(let i=0;i<visible.length;i+=4){
+      if(Math.max(Math.abs(hidden[i]-visible[i]),Math.abs(hidden[i+1]-visible[i+1]),Math.abs(hidden[i+2]-visible[i+2]))>=40)changed++;
+    }
+    return {changed,image};
+  };
+})();

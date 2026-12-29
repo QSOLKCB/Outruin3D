@@ -1,5 +1,11 @@
 # Outruin 3D · Engineering notes
 
+## The Second Run
+
+See the [O3D-R001 evidence and reproduction guide](O3D-R001.md). The [input tape](../tests/fixtures/mesa-v1.json) captures decisions from the original Mesa Slalom driver. [Inspection](../tools/line.html) runs detached from the game. It requires HTTP for ES modules. Run `bun tools/second-run.js --all` for both methods on all nine Flag Run selections. The experiment scales lateral capacity alone. No experimental timing enters player storage.
+
+Live changes correct decimal edge comparisons, swept combat crossings and projectile hits, separate simultaneous traffic at the Pursuit taper and immediately release discarded road chunks. Existing keys and competition rules remain in use. Tables below retain the historical release evidence. Consult the [new measurements](O3D-R001.md#balance-and-traffic) for the effect on combat.
+
 ## From lab to race
 
 This build draws on [GameTricks at 297dc59b725ed71bc5f12805278798793d66ae38](https://github.com/QSOLKCB/GameTricks/tree/297dc59b725ed71bc5f12805278798793d66ae38), including the merged Labs 22–26. The port uses selected techniques and adapts their assumptions to an arcade sprint.
@@ -319,7 +325,7 @@ Patrol armour loss and completed suspect contacts each map to four damage stages
 
 - [race.js](../src/race.js) runs at 120 Hz independently of rendering. Each race has a seeded grid, lane choices and supply layout. The browser caps catch-up at 250 ms after a stall. Severe rendering stalls can slow wall-clock play.
 - Projectiles use swept longitudinal segments and lateral separation at the crossing. An enemy round commits to a trajectory when fired. Seekers can steer laterally. The cooldowns, heat, shield and recovery timers use simulation time.
-- [road.js](../src/road.js) constructs only the neighbourhood around the camera. [render.js](../src/render.js) caches static vertex buffers, then evicts them after 90 unused frames. The renderer reduces pixel resolution if the race runs slowly.
+- [road.js](../src/road.js) constructs only the neighbourhood around the camera. [render.js](../src/render.js) releases retired road chunks on eviction and expires other static buffers after 90 unused passes. The renderer reduces pixel resolution if the race runs slowly.
 - [software.js](../src/software.js) clips triangles at the near plane and rasterises them into a reciprocal-depth buffer with fewer distant chunks. It shares the same race code and geometry. The HUD and sparks use a separate transparent canvas on both paths.
 - [Soundcheck](../src/soundcheck.js) uses the gameplay mixer for previews and exports local JSON files. Playback and export work offline.
 - [game.js](../src/game.js) handles input, pause, route selection and local records. A lost window focus pauses an active race. Gameplay uses relative source paths and classic scripts so a checkout works from disk.

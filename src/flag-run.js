@@ -65,7 +65,7 @@
     }
     function submit(g){
       const f=g.trial;
-      if(!g.done||!f?.record)return false;
+      if(!g.done||!f?.record||f.probe)return false;
       const previous=best(g.route,g.model);
       if(previous && total(f.record)>=total(previous))return false;
       session.set(f.record.key,f.record);
@@ -134,7 +134,8 @@
   function strike(g,o,extent){
     const p=g.cars[0],f=g.trial;
     const overlap=Math.min(extent[1]-o.x+o.half,o.x+o.half-extent[0]);
-    if(overlap<=0)return;
+    // Keep the exact v1.0.0 comparison in historical input replays.
+    if(overlap<=(f.probe?0:1e-12))return;
     const side=p.x<o.x?-1:1;
     const severity=clamp(overlap/(halfWidth*1.65));
     const loss=Math.round(12+severity*(o.kind==='wall'?38:27));
@@ -157,7 +158,12 @@
     const flag=f.flags[f.cursor];
     if(flag){
       const extent=sweep(old,x,p,flag.s);
-      if(extent && (extent[0]<flag.x-flag.half || extent[1]>flag.x+flag.half))flag.missed=true;
+      if(extent){
+        const clearance=Math.min(extent[0]-(flag.x-flag.half),flag.x+flag.half-extent[1]);
+        if(f.probe)f.probe.clearance=Math.min(f.probe.clearance,clearance);
+        // Decimal course edges can round a legal touch a few ulps outside.
+        if(clearance<(f.probe?0:-1e-12))flag.missed=true;
+      }
       if(p.s>=flag.s+halfLength){
         if(flag.missed){
           g.missed++;f.streak=0;
@@ -181,5 +187,5 @@
     }else sample(f,g.clock,p.s,p.x);
     f.ghost=playback(f.best,g.clock);
   }
-  Ruin.flagRun={start,step,layout,records,playback,decode,total,key,missCost,halfWidth};
+  Ruin.flagRun={start,step,layout,records,playback,decode,total,key,missCost,halfWidth,halfLength};
 })();

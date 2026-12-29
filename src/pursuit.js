@@ -210,7 +210,10 @@
           const front=q.traffic[j],space=front.s-c.s;
           if(space>33)break;
           if(merging || Math.abs(c.x-front.x)<2.55){
-            const speed=Math.max(0,front.v+(space-9)*.58);
+            // Side-by-side arrivals must open a van-length gap before
+            // their lanes converge. Leave ordinary following unchanged.
+            const gain=merging && space<9?1.1:.58;
+            const speed=Math.max(0,front.v+(space-9)*gain);
             c.v=Math.min(c.v,speed);
           }
         }

@@ -390,9 +390,13 @@
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.depthFunc(gl.LEQUAL);
     let tick=0;
+    function release(data){
+      const b=cache.get(data);
+      if(b){gl.deleteBuffer(b.buffer);cache.delete(data);}
+    }
     function begin(cam,route,time,foreground=false,flare=[0,0,0,0],vehicle=[0,0,0,0],patrol=null,rect=null) {
       tick++;
-      for(const [data,b] of cache) if(tick-b.tick>90) {gl.deleteBuffer(b.buffer);cache.delete(data);}
+      for(const [data,b] of cache)if(tick-b.tick>90)release(data);
       if(rect){
         const {x,y,w,h}=rect,bottom=canvas.height-y-h;
         gl.viewport(x,bottom,w,h);
@@ -454,7 +458,7 @@
       gl.drawArrays(gl.TRIANGLES,0,data.length/10);
       if(shaft)gl.depthMask(true);
     }
-    return {begin,draw};
+    return {begin,draw,release};
   }
   Object.assign(Ruin,{add,sub,mul,unit,cross,axes,rgb,mesh,renderer,palettes});
 })();
