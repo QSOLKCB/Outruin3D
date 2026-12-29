@@ -249,6 +249,12 @@ Use a short steering tap to adjust your line. Hold for a lane change, then relea
 | [Breaker Bay](docs/bay.webp) | 5.6 km | Use the long coastal bridge to draft the pack before the tighter bends. |
 | [Neon Divide](docs/neon.webp) | 6.4 km | Follow the pink and blue rails through the industrial skyline. Save rockets for the climbs. |
 
+**The Living Highway** gives each route landmarks you can use on your next run. Look right for the sandstone arch on Cinder Pass. At Breaker Bay, the first bridge begins at 384 m. Watch for the lighthouse and cottages on the far shore. On Neon Divide the freight tanks give way to streets lined with lanterns.
+
+| Cinder Pass | Breaker Bay | Neon Divide |
+| --- | --- | --- |
+| ![Sandstone arch above the right shoulder](docs/living-highway/webgl-pass.webp) | ![Lighthouse and cottages beyond the bridge](docs/living-highway/webgl-haven.webp) | ![The market along a right bend](docs/living-highway/webgl-market.webp) |
+
 | Car | Top speed without nitro | Armour | Driving style |
 | --- | ---: | ---: | --- |
 | Jackal GT | 238 km/h | 120 | Balanced launch and grip |
@@ -435,6 +441,8 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 **The Weight of Speed** adds [Dynamic handling and four-tyre telemetry](docs/O3D-R003.md). In the inspector, select **Dynamic** at 100% grip and compare pair 17 on Mesa Slalom with both drivers. Run `bun tools/weight.js` for all three cars and the discipline checks.
 
 The inspector leaves garage settings and personal bests alone. It uses the source checkout over HTTP. The playable ZIP still opens directly from disk.
+
+**The Living Highway** changes the scenery on both renderers. [Compare the same bends before and after](docs/O3D-R004.md). Run `bun tools/highway.js` to measure geometry across all three routes, the rally and drift courses and Pine Ridge.
 
 For a **playable ZIP** without the development files and screenshots, run the following from the repository root. Choose a fresh output filename. Extract the whole folder and open `Outruin3D/index.html`.
 
