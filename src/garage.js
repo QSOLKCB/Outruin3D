@@ -100,7 +100,11 @@
     const $=id=>document.getElementById(id);
     const dialog=$('workshop'),orbit=$('orbit'),kit=$('kit');
     const saved=garage.map((_,model)=>livery(model,read(key(model))));
-    saved.forEach((look,model)=>coach.apply(model,look));
+    function bind(next){
+      coach=next;
+      saved.forEach((look,model)=>coach.apply(model,look));
+    }
+    bind(coach);
     const state={},groups={
       colour:colours,
       finish:['Gloss','Satin','Pearl'],
@@ -207,7 +211,7 @@
         actions[(i+actions.length+(tap(12)||tap(14)?-1:1))%actions.length].focus();
       }
     }
-    return {open,state,keyboard,pad};
+    return {open,state,keyboard,pad,bind};
   }
   Object.assign(Ruin,{coachwork,livery,workshop});
 })();
