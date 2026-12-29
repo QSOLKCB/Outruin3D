@@ -240,11 +240,19 @@
       }
     }
     function scenery(pass,environment,eye,first,last){
-      pass.draw(memo('sky'+stage+'/'+environment,()=>horizon(stage,environment)),[eye[0],rally?eye[1]-9:-5,eye[2]]);
+      pass.draw(memo('sky'+stage+'/'+environment,()=>horizon(stage,environment)),[eye[0],eye[1]-9,eye[2]]);
       for(let i=last;i>=first;i--){
-        const key=stage+'/'+i+'/'+r.km;
-        if(!chunks.has(key))chunks.set(key,{stage,i,environment,profile:r,data:road(r,stage,i,renderer.low,environment)});
-        pass.draw(chunks.get(key).data);
+        let chunk=chunks.get(i);
+        if(!chunk){
+          const trim=mesh(),data=road(r,stage,i,renderer.low,environment,{detail:trim,stops:courier?.stops});
+          chunk={stage,environment,profile:r,data,trim:trim.finish()};
+          chunks.set(i,chunk);
+        }
+        pass.draw(chunk.data);
+        // Measure to the nearest end of this section in either camera.
+        // Only small props and trim disappear. Keep all gameplay cues.
+        const gap=Math.abs(eye[2]-(i*96+48))-48;
+        if(gap<(renderer.low?112:174) && chunk.trim.length)pass.draw(chunk.trim);
       }
     }
     function support(g,behind=false){
@@ -458,14 +466,16 @@
           headlights:[tangent(r,s)+.7*player.vx/Math.max(17,player.v),slope(r,s),rally?(rally.high?3:2):1]}:null;
       renderer.begin(cam,stage,time,false,pyro.light(s),[...world(x,s),player.nitro?1:player.braking?-1:0],lighting);
       const section=Math.floor(s/96);
+      const last=section+(renderer.low?2:rally?3:5);
       for(const [key,entry] of chunks){
-        if(entry.profile===r && entry.stage===stage && entry.environment===environment && Math.abs(entry.i-section)<=6)continue;
+        if(entry.profile===r && entry.stage===stage && entry.environment===environment && key>=section-2 && key<=last)continue;
         // Road chunks have unique ownership. A static garage may never
         // draw enough frames for the generic mesh cache to expire them.
         renderer.release?.(entry.data);
+        renderer.release?.(entry.trim);
         chunks.delete(key);
       }
-      scenery(renderer,environment,cam.eye,section-1,section+(renderer.low?2:rally?3:5));
+      scenery(renderer,environment,cam.eye,section-1,last);
       if(menu) car({...player,x,s},time,true);
       else {
         if(g.trial)Ruin.flagView.drawCourse(g,renderer,world,memo,reduced.matches);
