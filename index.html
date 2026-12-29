@@ -21,12 +21,14 @@
   <script defer src="src/car.js"></script>
   <script defer src="src/damage.js"></script>
   <script defer src="src/garage.js"></script>
+  <script defer src="src/controls.js"></script>
   <script defer src="src/patrol.js"></script>
   <script defer src="src/airwatch.js"></script>
   <script defer src="src/road.js"></script>
   <script defer src="src/raid.js"></script>
   <script defer src="src/raid-input.js"></script>
   <script defer src="src/armour.js"></script>
+  <script defer src="src/seat.js"></script>
   <script defer src="src/drivers.js"></script>
   <script defer src="src/arsenal.js"></script>
   <script defer src="src/depot.js"></script>
@@ -138,6 +140,8 @@
       <div id="routeBar"><div id="completed"></div></div>
       <div class="split"><span id="remain"></span><span id="score"></span></div></div>
     <button id="pauseGame" aria-label="Pause race"><svg><use href="#pause"/></svg></button>
+    <button id="lookBack" data-drive="rear">Rear</button>
+    <div id="battleMirror" role="img" aria-label="Combat rear-view mirror" hidden></div>
     <button id="stop" hidden><svg><use href="#cross"/></svg> Supply raid · Q / LB</button>
     <div id="count"></div><div id="notice" role="status"></div>
     <div id="gateGuide" hidden><div class="tiny">Gate</div><b id="gateLane"></b><span id="gateRange"></span></div>
@@ -283,6 +287,7 @@
       <button data-fps="use">Use</button><button data-fps="fire">Fire</button>
     </div>
   </section>
+  <div id="caption" role="status" hidden></div>
   <dialog id="workshop" aria-labelledby="garageName">
     <section id="bench">
       <div class="eyebrow"><i></i>The Garage</div>
@@ -402,11 +407,43 @@
         <span>Twin guns</span><b>Space / LMB</b><span>Special · tap</span><b>E / RMB</b>
         <span>Select / cycle</span><b>1–4 / wheel / R</b><span>Difficulty in garage</span><b>G</b>
         <span>Nitro</span><b>Shift</b><span>Camera / pause</span><b>C / P or Esc</b>
+        <span>Look back · hold</span><b>V / R3 / Rear</b>
+        <span>Half steering · hold</span><b>Z</b>
         <span>Sound / fullscreen</span><b>M / F</b>
       </div>
       <p>Touch uses auto-throttle. Gamepad uses left stick, RT / LT, A for guns, B to launch, RB to switch weapons or change difficulty in the garage, X for nitro, Y for camera and Start to pause.</p>
       </details>
     </div>
+    <details id="comfort">
+      <summary>Driving &amp; accessibility</summary>
+      <div class="keys">
+        <label for="cameraMode">Camera · C / Y</label>
+        <select id="cameraMode"><option value="chase">Chase</option><option value="far">Far</option><option value="close">Close</option><option value="bonnet">Bonnet</option><option value="cockpit">Cockpit</option></select>
+        <label for="mirrorMode">Rear mirror</label>
+        <select id="mirrorMode"><option value="1">Standard</option><option value="2">Economy</option><option value="0">Off</option></select>
+        <label for="still">Reduce motion</label><input id="still" type="checkbox">
+        <label for="shake">Shake <output></output></label><input id="shake" type="range" value="100" step="5">
+        <label for="flash">Flash <output></output></label><input id="flash" type="range" value="100" step="5">
+        <label for="contrast">High contrast</label><input id="contrast" type="checkbox">
+        <label for="hudScale">Instruments <output></output></label><input id="hudScale" type="range" min="85" max="115" value="100" step="5">
+        <label for="captions">Sound captions</label><input id="captions" type="checkbox">
+        <label for="dead">Stick dead zone <output></output></label><input id="dead" type="range" max="40" value="13">
+        <label for="gain">Steering gain <output></output></label><input id="gain" type="range" min="50" max="150" value="100" step="5">
+        <label for="curve">Steering curve</label><select id="curve"><option value="1">Linear</option><option value="1.5">Gentle</option><option value="2">Fine</option></select>
+        <label for="trigger">RT / LT threshold</label><select id="trigger"><option value="0">Device</option><option value="15">15%</option><option value="35">35%</option><option value="65">65%</option></select>
+      </div>
+      <details>
+        <summary>Experimental wheel mapping</summary>
+        <p>First non-standard Gamepad device only. Assign three different axes. Centre the wheel and release both pedals after connecting or resuming. Use a keyboard for other commands.</p>
+        <div class="keys">
+          <label for="rawWheel">Enable mapping</label><input id="rawWheel" type="checkbox">
+          <label for="turnAxis">Wheel</label><select id="turnAxis" data-default="0"></select>
+          <label for="gasAxis">Accelerator</label><select id="gasAxis" data-default="1"></select>
+          <label for="brakeAxis">Brake</label><select id="brakeAxis" data-default="2"></select>
+          <label for="polarity">Pedals at rest</label><select id="polarity"><option value="-1">+1</option><option value="1">−1</option></select>
+        </div>
+      </details>
+    </details>
     <div id="aimPrefs" class="keys" hidden>
       <label for="sensitivity">Look sensitivity</label><input id="sensitivity" type="range" min="25" max="250" step="5" value="100">
       <label for="invert">Invert vertical look</label><input id="invert" type="checkbox">

@@ -52,7 +52,7 @@
       ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
       ctx.globalCompositeOperation='source-over';
     }
-    function draw(r,w,h){
+    function draw(r,w,h,flash=1,still=false){
       if(stage!==r.route) {environment=Ruin.buildDepot(r,renderer.low);stage=r.route;}
       const p=r.p,t=r.t,ads=r.ads;
       const size=Math.min(h,w),basis=axes(p.yaw,p.pitch),aspect=w/h;
@@ -104,7 +104,7 @@
         }
         if((e.aim||e.flash) && depot.clear(r,p,e)) {
           const s=screen(...muzzle);
-          if(s)glow(s[0],s[1],clamp((e.flash?.78:.295)*s[2],7,67),e.flash?'#ffbf3c':'#ff3512');
+          if(s && (!e.flash||flash))glow(s[0],s[1],clamp((e.flash?.78*flash:.295)*s[2],7,67),e.flash?'#ffbf3c':'#ff3512');
           const pos=screen(e.x,height+.22,e.z);
           if(e.aim && pos)text('DODGE',pos[0],pos[1],'#ff8052',12);
         }
@@ -124,7 +124,7 @@
         if(size)renderer.draw(spall,[x-.12*Math.sin(p.yaw),y-3*age*age,z-.12*Math.cos(p.yaw)],
           basis.map(v=>Ruin.mul(v,size)));
       }
-      const muzzle=weapon(r,aspect),kick=r.recoil/.115;
+      const muzzle=weapon(r,aspect,flash,still),kick=flash*r.recoil/.115;
       const mx=muzzle[0]*w,my=muzzle[1]*h;
       if(kick>.4)glow(mx,my,size*.132*kick,css(r.weapon.colour));
       const hit=depot.sight(r);

@@ -111,10 +111,10 @@
     }
     return data;
   }
-  function drawCourse(g,renderer,world,memo,reduced){
+  function drawCourse(g,renderer,world,memo,reduced,behind=false){
     const {trial:f,r}=g,s=g.cars[0].s,low=renderer.low;
     const roadAt=z=>[[1,0,0],[0,1,0],[tangent(r,z),slope(r,z),1]];
-    for(let i=f.cursor;i<f.flags.length;i++){
+    for(let i=f.cursor;!behind && i<f.flags.length;i++){
       const gate=f.flags[i];
       if(gate.s-s>(low?189:286))break;
       const near=gate.s-s<87;
@@ -126,7 +126,7 @@
       renderer.draw(memo('line/'+gate.half,()=>ribbon(gate.half)),world(gate.x,gate.s),roadAt(gate.s));
     }
     for(const o of f.obstacles){
-      const gap=o.s-s;
+      const gap=behind?s-o.s:o.s-s;
       if(gap< -4 || gap>(low?172:230))continue;
       const t=o.hit===undefined?0:(g.clock-o.hit)*3;
       if(t>=1 || (o.hit!==undefined&&reduced))continue;

@@ -251,5 +251,5 @@ Ruin.audio = function(enabled) {
     }
     handle.ended=()=>{if(token===session)silence();};
   }
-  return {init,enable,play,volume,tick,update,silence,preview,prepare};
+  return {init,enable,play,volume,tick,update,silence,preview,prepare,motor:g=>run===g?controls:null};
 };

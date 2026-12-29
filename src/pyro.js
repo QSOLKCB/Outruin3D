@@ -73,7 +73,7 @@ Ruin.pyro=function(renderer,ctx,world,project,halo) {
   function visible(p,r){
     return p && p[0]>=-r && p[0]<=ctx.canvas.width+r && p[1]>=-r && p[1]<=ctx.canvas.height+r;
   }
-  function fire(b){
+  function fire(b,flash){
     for(const [x,y,z] of b.bits){
       const t=b.t,h=(y-10*t)*t;
       if(h<(b.panel?-.48:-.8))continue;
@@ -89,7 +89,7 @@ Ruin.pyro=function(renderer,ctx,world,project,halo) {
       if(!p || p[2]>ctx.canvas.height*.55)continue;
       const [x,y,k]=p,r=k*a.size*(.37+spread+t*.52);
       if(!visible(p,r))continue;
-      const burn=clamp(1-t*1.61);
+      const burn=flash*clamp(1-t*1.61);
       ctx.globalAlpha=clamp(1-b.t/b.life)*.76;
       const smoke=ctx.createRadialGradient(x,y,0,x,y,r);
       smoke.addColorStop(0,'#1e1820');smoke.addColorStop(.59,'#352b32de');smoke.addColorStop(1,'#64504800');
@@ -103,9 +103,9 @@ Ruin.pyro=function(renderer,ctx,world,project,halo) {
       ctx.globalCompositeOperation='source-over';
     }
     ctx.globalAlpha=1;
-    halo(project(b.pos),5.8,'#ff5219',clamp(1-b.t*3));
+    halo(project(b.pos),5.8,'#ff5219',flash*clamp(1-b.t*3));
   }
-  function arc(b){
+  function arc(b,flash){
     const t=b.t/b.life;
     if(b.beam){
       // Follow the lane with depth-tested chords. A foreground bumper
@@ -124,7 +124,7 @@ Ruin.pyro=function(renderer,ctx,world,project,halo) {
     }
     if(!b.shock && t>.34)return;
     const r=b.shock?38*(1-(1-t)**2):10*(1-Math.exp(-7*b.t));
-    ctx.globalAlpha=b.shock?1-t:clamp(1-3*t);
+    ctx.globalAlpha=flash*(b.shock?1-t:clamp(1-3*t));
     ctx.globalCompositeOperation='lighter';
     ctx.beginPath();
     let drawing=false;
@@ -141,11 +141,11 @@ Ruin.pyro=function(renderer,ctx,world,project,halo) {
     ctx.lineWidth=2;ctx.strokeStyle=b.shock?'#a5fffb':'#ffebb7';ctx.stroke();
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
   }
-  function draw(){
+  function draw(flash=1){
     for(let i=bursts.length-1;i>=0;i--){
       const b=bursts[i];
-      if(!b.panel)arc(b);
-      if(!b.beam && !b.shock)fire(b);
+      if(!b.panel)arc(b,flash);
+      if(!b.beam && !b.shock)fire(b,flash);
     }
   }
   return {draw,ignite,age,light,clear:pool.clear,count:()=>bursts.length};

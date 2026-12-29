@@ -1001,3 +1001,42 @@ dialog .primary{height:54px;font-size:21px}
   #launch h1{top:max(68px,12%)}
   #ride div{padding-block:2px}
 }
+
+/* The Driver's Seat */
+#comfort summary{cursor:pointer;padding:12px 0;color:var(--lime);font-weight:800;font-size:14px}
+#comfort .keys{grid-template-columns:minmax(0,1fr) minmax(0,38%);align-items:center;gap:10px}
+#comfort input{justify-self:end;min-width:0}
+#comfort select{min-width:0;height:32px;background:#202932;color:white;border:1px solid #ffffff47;border-radius:4px}
+#comfort output{font-size:.88em;color:var(--lime)}
+#lookBack{display:none;position:absolute;right:3.4%;top:calc(5% + 50px);touch-action:none;font-size:12px}
+.touch #lookBack{display:flex}
+.touch #gateGuide{top:calc(5% + 98px)}
+#battleMirror{position:absolute;top:3.5%;width:min(22%,55vh);aspect-ratio:4;left:50%;transform:translateX(-50%);box-shadow:0 0 0 3px #0a101b,0 0 0 4px #92a2ad,inset 0 0 14px #040715}
+.battleCam #centre{top:calc(4.5% + min(5.5vw,13.75vh))}
+.battleCam #notice{top:26%}
+.inside #hint,.mirrorsOff :is(#battleMirror,#packMirror,#rear),.lookBack :is(#battleMirror,#packMirror,#rear,#hint,#gateGuide){display:none}
+.lookBack:before,#caption{position:absolute;top:61%;left:50%;transform:translateX(-50%);font-size:clamp(11px,1.5vw,18px);color:white;font-weight:800;background:#050918e6;padding:5px 12px;border-radius:3px;pointer-events:none}
+.lookBack:before{content:'◀  REAR  ▶'}
+#caption{top:54%;white-space:nowrap}
+#weapons,#vitals,#rounds,#drive{scale:var(--instruments,1);transform-origin:bottom left}
+#rounds,#drive{transform-origin:bottom right}
+.contrast :is(#weapons,#drive,#place,#vitals,#rounds,#centre,#notice,#gateGuide,#prompt,#objective){background:#04070df5;text-shadow:none;outline:2px solid white}
+.contrast :is(#hud,#raidHud) button{border-color:white;background:#030713ed;color:white}
+.contrast .meter{outline:1px solid white}
+#gateGuide.aligned b:before{content:'✓ '}
+@media(max-aspect-ratio:1/1){
+  #battleMirror{width:44%;top:max(11%,calc(3% + 59px))}
+  .battleCam #centre{top:3%}
+}
+
+#hud.inside{background:linear-gradient(#07091791,transparent 25%)}
+.inside #dispatch{bottom:1%;padding:3px 8px}
+.touch .inside #dispatch{bottom:3%}
+.inside :is(#weapons,#drive){background:#050913b3}
+.battleCam #count{top:32%}
+@media(max-aspect-ratio:5/4){
+  .inside #dispatch,.touch .inside #dispatch{top:49%;bottom:auto}
+}
+@media(max-aspect-ratio:1/1){
+  .touch :is(.solo,.relaying) #lookBack{top:41%}
+}

@@ -94,7 +94,7 @@
       }
       renderer.end?.();
     }
-    return {apply,discard,shell,rim,preview,wheel:model=>styles[model].wheel};
+    return {apply,discard,shell,rim,preview,wheel:model=>styles[model].wheel,paint:model=>styles[model].paint};
   }
   function workshop(coach,read,save,dirty){
     const $=id=>document.getElementById(id);
