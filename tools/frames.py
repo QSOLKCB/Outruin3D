@@ -42,6 +42,12 @@ with sync_playwright() as pw:
                   'max draws, triangles, active, retained', [max(f[k] for f in group)
                   for k in ('draws', 'triangles', 'active', 'buffers')])
         print('garage buffers/bytes', [(f['buffers'], f['bytes']) for f in data['restarts']])
+        for action, group in data['shop'].items():
+            assert all(f['draws'] and f['triangles'] for f in group)
+            print('workshop', action, group[0]['width'], group[0]['height'],
+                  'ms p50 p95 p99 max', stats([f['ms'] for f in group]),
+                  'max draws, triangles, active, retained', [max(f[k] for f in group)
+                  for k in ('draws', 'triangles', 'active', 'buffers')])
         if '--check' in sys.argv[3:]:
             first, last = data['restarts'][0], data['restarts'][-1]
             assert last['bytes'] <= first['bytes'], 'Obsolete geometry retained after restart'
