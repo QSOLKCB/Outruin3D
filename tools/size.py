@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 from zipfile import ZipFile
+import zlib
 
 
 def section(path):
@@ -19,6 +20,19 @@ def section(path):
     return {'.html': 'HTML', '.css': 'CSS', '.svg': 'Icon', '.js': 'Remaining JS'}.get(path.suffix, 'Guide and notices')
 
 
+def estimates(archive):
+    totals = [0]*4
+    for entry in archive.infolist():
+        streams = [zlib.compressobj(level, wbits=-15) for level in range(6, 10)]
+        with archive.open(entry) as member:
+            while block := member.read(65536):
+                for i, stream in enumerate(streams):
+                    totals[i] += len(stream.compress(block))
+        for i, stream in enumerate(streams):
+            totals[i] += len(stream.flush())
+    return totals
+
+
 for filename in sys.argv[1:]:
     groups = {}
     with ZipFile(filename) as archive:
@@ -34,3 +48,6 @@ for filename in sys.argv[1:]:
         print(group, *pair)
     print('ZIP headers', size-compressed)
     print('Total', before, size)
+    with ZipFile(filename) as archive:
+        print('Estimated bytes keeping headers at DEFLATE levels 6 through 9',
+              [size-compressed+n for n in estimates(archive)])

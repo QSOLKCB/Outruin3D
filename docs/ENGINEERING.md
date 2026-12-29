@@ -1,5 +1,13 @@
 # Outruin 3D · Engineering notes
 
+## The Final Qualification
+
+[The audit and reproduction commands](O3D-R012.md) cover the merged R011 control and candidate 1. [The hardware checklist](HARDWARE.md) records what still needs people and devices. Use the [release manifest](../release/ASSETS.json) for the exact distribution contents.
+
+The animation loop owns the simulation. A lost WebGL context pauses play, switches the world canvas to the software renderer and keeps the original canvas available for restoration. Rebind the Garage to its existing in-memory paint choices when replacing the scene. Never rebuild a career, restore a draft from local storage or attach a second animation loop during that operation. Rebuilding the view discards short-lived effects. Test both the no-WebGL startup path and loss during a live run.
+
+Run the [pixel probes](../tools/destruction-frames.py) before accepting material or mesh changes. Check the hidden **and** exposed targets at each pose. A zero for both can mean the camera is behind another solid object. Keep the R009 depot, vehicle and obstacle controls alongside the isolated glass, reversed road submission and seam checks. Triangles alone cannot qualify visibility.
+
 ## The Agent Test Track
 
 [R011](O3D-R011.md) compares the [headless API](AGENT-API.md), SDK and Rust frontend against the same simulation in Bun and offline Chromium. Run `bun test tests/agent.test.js` after changing constructors, input sampling, events, clocks or settlement. Keep the [Mesa controls](../tests/fixtures/mesa-v1.json) as an independent historical reference.

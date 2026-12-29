@@ -38,16 +38,19 @@
     const cs=Math.round(t*100);
     return Math.floor(cs/6000)+':'+((cs%6000)/100).toFixed(2).padStart(5,'0');
   }
-  let scene;
-  try {
-    scene=view($('world'),$('effects'));
-  } catch(error) {
-    // A browser can expose WebGL but fail to compile high-precision shaders.
-    console.warn('Switching to CPU rendering',error);
+  function fallback(){
+    // A canvas that acquired WebGL cannot also acquire a 2D context.
     $('world').replaceWith($('world').cloneNode());
-    Ruin.renderer=()=>null;
-    scene=view($('world'),$('effects'));
+    return view($('world'),$('effects'),true);
   }
+  function display(){
+    try{return view($('world'),$('effects'));}
+    catch(error){
+      console.warn('Switching to CPU rendering',error);
+      return fallback();
+    }
+  }
+  let scene=display();
   const audio=Ruin.audio(read('sound')!=='off');
   for(const name of ['music','engine','effects','siren','voice','radio']){
     const slider=$(name+'Level'),stored=read(slider.id);
@@ -1236,7 +1239,23 @@
     }
     requestAnimationFrame(loop);
   }
-  $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();});
-  $('world').addEventListener('webglcontextrestored',()=>location.reload());
+  // Keep the race, workshop draft and session-only saves alive across a GPU reset.
+  function replaceView(next){
+    Object.assign(next.options,scene.options);
+    scene=next;
+    shop.bind(scene.coach);
+    dirty=true;last=0;
+  }
+  const screenCanvas=$('world');
+  screenCanvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    pause();
+    replaceView(fallback());
+  });
+  screenCanvas.addEventListener('webglcontextrestored',()=>{
+    screenCanvas.setAttribute('aria-label',$('world').getAttribute('aria-label'));
+    $('world').replaceWith(screenCanvas);
+    replaceView(display());
+  });
   select(route,model);requestAnimationFrame(loop);
 })();

@@ -1,8 +1,14 @@
 # Outruin 3D
 
+![Outruin 3D — The Racing Line](docs/racing-line.svg)
+
+[![Release target v2.0.0, candidate 1](docs/candidate.svg)](RELEASE_NOTES-v2.0.0.md) [![Main branch CI](https://github.com/QSOLKCB/Outruin3D/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/Outruin3D/actions/workflows/test.yml) [![Offline ZIP — 508.6 KiB](docs/offline.svg)](release/ASSETS.json)
+
 **[Play in your browser](https://qsolkcb.github.io/Outruin3D/)** · **[Download v1.0.0 for offline play (470 KiB)](https://github.com/QSOLKCB/Outruin3D/releases/download/v1.0.0/Outruin3D-Offline-8908338.zip)** · [Release notes](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0)
 
 Outruin 3D is a single-player arcade racer from QSOL-IMC. Fight your way past five armed rivals, raid a depot on foot or take a patrol car out on the night shift.
+
+**The Racing Line is a v2.0.0 release candidate.** [Start driving](GETTING_STARTED.md) · [Read the candidate notes](RELEASE_NOTES-v2.0.0.md) · [See the final qualification](docs/O3D-R012.md). The published download above remains v1.0.0.
 
 [![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
 
@@ -23,7 +29,7 @@ The game uses driving and lighting techniques from [GameTricks](https://github.c
 
 ## The Garage
 
-On the refinement branch, choose a car with **↑ / ↓**, then press **J** or tap the **Garage** icon. Drag across the car or use **← / →** to turn it. Try **Cabin** for a roof-off look at the instruments and seats, or **Combat kit** to see the car with its weapons fitted.
+In The Racing Line, choose a car with **↑ / ↓**, then press **J** or tap the **Garage** icon. Drag across the car or use **← / →** to turn it. Try **Cabin** for a roof-off look at the instruments and seats, or **Combat kit** to see the car with its weapons fitted.
 
 ![An Iris Jackal GT with pearl paint, ice stripes and rally wheels in the Garage](docs/garage/custom-webgl.jpg)
 
@@ -340,7 +346,7 @@ The **green** case gives your car 45 armour, even above its starting value. **Am
 
 All four weapons are available at the start of each raid. Each keeps its own magazine and reserve. Switching interrupts a reload. Empty magazines reload automatically while you have spare rounds.
 
-On the refinement branch, look for an **X** on a hit. Small outer ticks mark a headshot and longer bars mark a takedown. A red arc shows which way to turn towards incoming fire. Duck behind the numbered steel columns to break the line of fire.
+In The Racing Line, look for an **X** on a hit. Small outer ticks mark a headshot and longer bars mark a takedown. A red arc shows which way to turn towards incoming fire. Duck behind the numbered steel columns to break the line of fire.
 
 | Key | Weapon | Loaded + spare | Use |
 | --- | --- | ---: | --- |
@@ -439,7 +445,7 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 **Guns** cool when you stop firing. An overheated gun has to cool before it can fire again. **Seekers** follow a forward rival up to 220 m away. Blue brackets indicate a seeker target outside the guns’ aim. A red arrow behind the car warns you to change lanes. An opponent you disable also gets back on the road.
 
-**The Art of Destruction** is on the refinement branch. Look for bent panels, damaged glass and dark lamps on the corner that took the hit. A broken exhaust can lose its blue jet while nitro still works. Check the armour gauge for the actual cost. Repairs reduce the damage you see, and a reboot restores the body and grants three seconds of shielding. Your Garage finish stays saved.
+**The Art of Destruction** adds local damage. Look for bent panels, damaged glass and dark lamps on the corner that took the hit. A broken exhaust can lose its blue jet while nitro still works. Check the armour gauge for the actual cost. Repairs reduce the damage you see, and a reboot restores the body and grants three seconds of shielding. Your Garage finish stays saved.
 
 | Road marker | Effect |
 | --- | --- |
@@ -449,6 +455,8 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 | Orange stripes | Avoid the barrier or lose speed and armour |
 
 ## Offline
+
+In the candidate, if WebGL stops mid-drive, the game pauses and the software renderer takes over. Resume when ready. WebGL returns automatically if the browser restores the context. Your current race, depot and Garage edits survive the switch. Closing the page still ends the run.
 
 1. Download [Outruin3D-Offline-8908338.zip](https://github.com/QSOLKCB/Outruin3D/releases/download/v1.0.0/Outruin3D-Offline-8908338.zip) from the [v1.0.0 release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0).
 2. Extract the entire ZIP, keeping the folders together.

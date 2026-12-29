@@ -51,8 +51,8 @@
     }
     return finish();
   }
-  function view(canvas,fx) {
-    const renderer=Ruin.renderer(canvas) || Ruin.software(canvas);
+  function view(canvas,fx,cpu=false) {
+    const renderer=(!cpu && Ruin.renderer(canvas)) || Ruin.software(canvas);
     const options={flash:100,shake:100,mirrorMode:1,hudScale:100};
     const battle=document.getElementById('battleMirror'),hud=document.getElementById('hud');
     const rear=document.getElementById('rear'),packMirror=document.getElementById('packMirror');

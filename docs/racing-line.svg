@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 420" width="1440" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">Outruin 3D — The Racing Line</title>
+  <desc id="desc">The orange Jackal GT on a neon highway at dusk. Its four tail lamps reflect in the road below a violet skyline.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#101329"/><stop offset=".35" stop-color="#59285f"/><stop offset=".58" stop-color="#fe576d"/><stop offset=".72" stop-color="#ffab67"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff9b0"/><stop offset="1" stop-color="#ff6173"/></linearGradient>
+    <linearGradient id="fade"><stop stop-color="#060c1a"/><stop offset=".31" stop-color="#090f21"/><stop offset=".55" stop-color="#100e23" stop-opacity=".7"/><stop offset=".7" stop-color="#171029" stop-opacity="0"/></linearGradient>
+    <linearGradient id="road" x2="0" y2="1"><stop stop-color="#553455"/><stop offset=".5" stop-color="#211e41"/><stop offset="1" stop-color="#0a0f24"/></linearGradient>
+    <linearGradient id="body" x2=".1" y2="1"><stop stop-color="#ffdc76"/><stop offset=".21" stop-color="#ff6b23"/><stop offset=".54" stop-color="#fb3924"/><stop offset="1" stop-color="#701532"/></linearGradient>
+    <linearGradient id="glass" x2=".2" y2="1"><stop stop-color="#b44877"/><stop offset=".42" stop-color="#392149"/><stop offset="1" stop-color="#13162b"/></linearGradient>
+    <linearGradient id="trail" x2=".25" y2="1"><stop stop-color="#f42f44"/><stop offset="1" stop-color="#f7154c" stop-opacity="0"/></linearGradient>
+    <pattern id="windows" width="21" height="24" patternUnits="userSpaceOnUse">
+      <path fill="#8c53a2" d="M2 0h11v3H2zM2 12h4v3H2z"/><path fill="#ff9873" d="M9 12h5v3H9z"/>
+    </pattern>
+    <path id="city" d="M684 288v-56h43v-44h20v19h19v-63h34v91h19v-59h44v47h18v-79h19v-40h43v66h18v59h27v-49h25v-44h40v60h20v-83h33V90h37v77h23V63h56v69h22V40h46v128h31V80h44v98h21V37h54v251z"/>
+    <g id="lamp">
+      <ellipse rx="31" ry="29" fill="#0c0f20"/><ellipse rx="24" ry="23" fill="#9b1633"/>
+      <ellipse rx="19" ry="18" stroke="#ff4932" stroke-width="8" fill="#661229"/>
+      <ellipse rx="19" ry="18" stroke="#ffbc73" stroke-width="3" fill="none"/>
+      <ellipse rx="11" ry="10" fill="#ff3926"/><ellipse rx="7" ry="6" fill="#fff3bd"/>
+    </g>
+    <g id="rim">
+      <ellipse rx="23" ry="45" fill="#090b17"/>
+      <ellipse rx="16" ry="35" fill="#1a1a33" stroke="#ff6028" stroke-width="2"/>
+      <ellipse rx="12" ry="29" fill="#0a0e1e" stroke="#555176" stroke-width="3" stroke-dasharray="11 6"/>
+      <ellipse rx="6" ry="17" fill="#424159"/>
+    </g>
+    <path id="slash" d="M0 0h11L0 25h-11z"/>
+    <path id="word" fill-rule="evenodd" d="M0 15 15 0H77L88 11V89L73 104H11L0 93ZM26 23V81H62V23Z
+      M99 0H125V81H159V0H185V90L171 104H110L99 93Z
+      M194 0H278V23H249V104H223V23H194Z
+      M288 0H363L375 12V50L361 64L378 104H349L334 68H314V104H288ZM314 22V46H349V22Z
+      M387 0H413V81H447V0H473V90L459 104H398L387 93Z
+      M486 0H512V104H486Z
+      M525 0H552L587 59V0H612V104H585L550 45V104H525Z"/>
+    <path id="three" fill-rule="evenodd" d="M0 0H69L82 13V41L71 51L82 62V91L69 104H0V81H56V63H17V41H56V23H0Z
+      M94 0H163L183 20V84L163 104H94ZM120 23V81H151L157 75V29L151 23Z"/>
+  </defs>
+  <!-- Skyline and stepped sunset -->
+  <path fill="url(#sky)" d="M0 0h1440v420H0z"/>
+  <circle cx="965" cy="170" r="121" fill="#ff715c" opacity=".16"/>
+  <circle cx="965" cy="170" r="98" fill="url(#sun)"/>
+  <path stroke="#cc4466" stroke-width="3" d="M864 167h202m-202 13h202m-202 16h202m-202 18h202m-202 20h202"/>
+  <path fill="#922954" d="m546 209 107-37 48 27 61-23 44 48 78-39 65 46 123-62 47 27 91-26 230 81v44H546z"/>
+  <use xlink:href="#city" fill="#251936"/><use xlink:href="#city" fill="url(#windows)"/>
+  <path fill="#16162e" d="M590 288v-80h193v25h37v-66h17v64h57v23h88v-47h29v20h62v-70h68v55h114V92h71v44h54V0h60v288z"/>
+  <path fill="none" stroke="#37cef4" stroke-width="3" d="M912 167v-58h31m234 20V74h30m50 95v-73h53m73 36V22h57"/>
+  <path stroke="#fc558a" stroke-width="6" d="M1074 162h64m190-10h49m4-98h59"/>
+  <path stroke="#fff3c1" opacity=".7" d="M1013 22h3m-218 60h3m280-35h4m-275-16h2m475 11h3m-430 78h3m169-92h2"/>
+  <!-- Road, rail and lane markings -->
+  <path fill="url(#road)" d="M0 265H1440V420H0z"/>
+  <path fill="#110f24" d="M828 274 0 409V274zm31 0 581-33v54z"/>
+  <path fill="#4ce4ff" d="m866 271 574-47v9zM848 271 209 223v-8z"/>
+  <path fill="#ff3a77" d="m854 278 586 2v6zM816 277 0 357v-12z"/>
+  <path fill="#f3b7b8" d="m837 279-265 141h-65zm25 0 553 141h-78zm-23 4-9 18h6l7-18zm-18 34-30 59h18l17-59z"/>
+  <path fill="#ff5727" d="M855 281C790 306 767 370 547 420H305c388-38 401-104 550-139"/>
+  <path fill="#3dbded" d="m886 300 290 120h-65zm-88-12L44 420H0v-25z"/>
+  <path fill="url(#fade)" d="M0 0h1440v420H0z"/>
+  <!-- Jackal GT, rear three-quarter view -->
+  <path fill="#070917" d="M887 340l348-28 195 45-341 34-150-16z"/>
+  <path fill="url(#trail)" d="M1047 346h128l174 74h-156zm190-18h105l98 47v45z"/>
+  <g transform="translate(885 124) rotate(-3 222 140)">
+    <use xlink:href="#rim" x="63" y="174"/>
+    <path fill="#070916" d="m142 184 81-3 15 60-71 1zm266 0 64-4-7 49h-52z"/>
+    <path fill="url(#body)" d="M15 166 28 122 50 105 102 95 166 40 317 32 364 45 417 102 462 122 478 149 472 206 450 220 197 227 130 209 105 198 90 153 73 135 53 139 39 159 36 178z"/>
+    <path fill="#351328" d="m22 154 13-29 99-12 47 31-16 78-46-13-28-53-25-18z"/>
+    <path fill="#ff7624" d="m24 137 67-27 84 5 26 41-13 50-17 5-24-57-74-29-52 24z"/>
+    <path fill="#ffba50" d="m34 119 80-24 94 21-145-1z"/>
+    <path fill="url(#glass)" stroke="#20172e" stroke-width="6" d="m121 95 50-47 40 1-13 54zm103-47 91-5 44 10 46 50-184 1z"/>
+    <path fill="#11142a" d="m134 87 45-26-9 37zm100-33 92 44H215zm115 0 43 43-44-2z"/>
+    <path fill="#ff8b59" d="m217 43 91-8 41 9-31-3-95 8-26 52z"/>
+    <path stroke="#ff6b4b" stroke-width="3" d="m251 71 89 1m-78 9 95 2m-80 8 96 3"/>
+    <path fill="#111324" d="m222 111 76-4 8 32-65 1zM309 107l13-1 10 32-15 1z"/>
+    <path fill="#191127" d="m20 158-3 10 18 19 9-39zm158-32 33-7-19 70-10 8z"/>
+    <path fill="#0c0c1b" d="m111 221 0-38q3-63 40-57 44 5 54 79l5 28-28 8-34-3z"/>
+    <use xlink:href="#rim" x="145" y="192"/>
+    <path fill="#0c1023" d="m192 139 267-7 13 10-6 49-253 7-14-13z"/>
+    <path fill="#f83c26" d="m194 139 8-7 256-5 10 8-253 7z"/>
+    <use xlink:href="#lamp" x="236" y="167"/><use xlink:href="#lamp" x="292" y="166"/>
+    <use xlink:href="#lamp" x="381" y="163"/><use xlink:href="#lamp" x="437" y="161"/>
+    <path stroke="#ffb433" stroke-width="4" d="m204 195 262-6"/>
+    <path fill="#0b0e1d" d="m201 206 264-7-18 29-223 6z"/>
+    <path fill="#555672" d="m216 211 57-1-12 13-33 1zm175-5 59-1-14 12-49 2z"/>
+    <path stroke="#15dcff" stroke-width="4" d="m224 215 37-1m138-3 38-1"/>
+    <path fill="#100f23" d="M212 123V85h17l11 38zm188-6-2-37h16l16 36zM168 73l281-5 23 15-279 8z"/>
+    <path fill="#f55932" d="m169 72 278-6 13 5-271 6z"/>
+    <path stroke="#f83650" stroke-width="4" d="m307 84 57-1"/>
+    <path fill="#ffb651" d="m100 88-24-3-4 14 28 2z"/>
+  </g>
+  <!-- Custom display lettering -->
+  <g transform="translate(70 84) skewX(-12)" fill="#ff642d">
+    <use xlink:href="#slash" x="11"/><use xlink:href="#slash" x="28"/><use xlink:href="#slash" x="45"/>
+  </g>
+  <text x="143" y="105" fill="#def2ff" font-family="Arial, sans-serif" font-size="22" font-weight="bold" letter-spacing="6">QSOL-IMC</text>
+  <g transform="translate(80 144) skewX(-12)">
+    <use xlink:href="#word" fill="#f6faff"/>
+    <use xlink:href="#three" x="640" fill="#ff682c"/>
+  </g>
+  <path fill="#49e8ff" d="M53 280h6l-8 38h-6z"/>
+  <text x="77" y="312" font-family="Arial, sans-serif" font-size="38" font-weight="900" font-style="italic" letter-spacing="9" fill="#80edff">THE RACING LINE</text>
+</svg>
