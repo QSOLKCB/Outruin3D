@@ -190,6 +190,20 @@ globalThis.Ruin = (() => {
     // One common launcher lockout, including after changing slots.
     c.specialDelay=weapons[slot].delay;
   }
+  // Clip relative projectile motion against the target rectangle. The first
+  // shared instant matters even if the shot misses the longitudinal centre.
+  function entry(s,x,ds,dx,reach){
+    let lo=0,hi=1;
+    if(ds){
+      const a=(-2.3-s)/ds,b=(2.3-s)/ds;
+      lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+    }else if(Math.abs(s)>2.3)return Infinity;
+    if(dx){
+      const a=(-reach-x)/dx,b=(reach-x)/dx;
+      lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+    }else if(Math.abs(x)>reach)return Infinity;
+    return lo<=hi?lo:Infinity;
+  }
   function ordnance(g,dt) {
     for(const b of g.shots) {
       b.life-=dt;
@@ -207,18 +221,20 @@ globalThis.Ruin = (() => {
       if(b.kind==='rocket') b.x+=clamp(g.cars[b.target].x-b.x,-34*dt,34*dt);
       else b.x+=b.vx*dt;
       // Sweep each segment, including the target's motion, to avoid tunnelling.
+      let first=Infinity,victim=null;
       for(const c of g.cars) {
         if(c.id===b.owner || c.place || c.down || c.shield) continue;
-        const before=old-(c.s-c.v*dt),after=b.s-c.s;
+        const before=old-c.oldS,after=b.s-c.s;
         if(Math.min(before,after)>2.3 || Math.max(before,after)<-2.3) continue;
-        const u=clamp(before/(before-after || 1));
-        const reach=b.kind==='rocket'?2:1.36;
-        if(Math.abs(mix(prev,b.x,u)-c.x)>reach) continue;
+        const x=prev-c.oldX;
+        const u=entry(before,x,after-before,b.x-c.x-x,b.kind==='rocket'?2:1.36);
+        if(u<first || (u===first && victim && c.id<victim.id)){first=u;victim=c;}
+      }
+      if(victim){
         const rocket=b.kind==='rocket';
-        hit(g,c,rocket?86:b.kind==='bolt'?(c.id?5:g.rules.damage):(g.level?6:8),b.owner,rocket?.24:.014);
-        if(rocket) event(g,'blast',c);
+        hit(g,victim,rocket?86:b.kind==='bolt'?(victim.id?5:g.rules.damage):(g.level?6:8),b.owner,rocket?.24:.014);
+        if(rocket) event(g,'blast',victim);
         b.life=0;
-        break;
       }
     }
     g.shots=g.shots.filter(b=>b.life>0 && Math.abs(b.x)<20);
@@ -246,6 +262,7 @@ globalThis.Ruin = (() => {
   // A touring-car steering rack adapted to the ribbon road. Keep the first
   // few degrees of stick travel usable even when speed limits the wheel angle.
   function turn(c,command,throttle,dt) {
+    command=Number.isFinite(command)?clamp(command,-1,1):0;
     const v2=c.v*c.v;
     const aero=clamp((v2-36*36)/(45*45-36*36));
     const acceleration=13.5+(2+2.5*throttle)*aero;
@@ -355,6 +372,7 @@ globalThis.Ruin = (() => {
     // Faster tyre recovery when the wheel is released or countersteered.
     const damping=drift?mix(1.65,3.45,drift.rear):ai?2.32:c.vx*c.steer<0?5.5:mix(3.8,1.28,Math.abs(c.steer));
     c.vx+=(ay*scale-corner-c.vx*damping-clamp(Math.abs(c.x)-(g.r.returnAt??7),0,2)*Math.sign(c.x)*3.4)*dt;
+    const oldX=c.x,oldS=c.s;
     c.x+=c.vx*dt;
     if(Math.abs(c.x)>rail) {
       c.x=clamp(c.x,-rail,rail);
@@ -371,7 +389,8 @@ globalThis.Ruin = (() => {
     const gate=nextGate(g,c);
     c.s+=dt*c.v;
     if(gate && c.s>=gate.s){
-      if(Math.abs(c.x-gate.x)<=gate.half-1.1){
+      const crossingX=mix(oldX,c.x,(gate.s-oldS)/(c.s-oldS));
+      if(Math.abs(crossingX-gate.x)<=gate.half-1.1+1e-12){
         if(!ai){
           g.cleared++;c.boost=clamp(c.boost+.17);
           say(g,'Clean gate  +17% nitro');event(g,'supply',c);
@@ -401,7 +420,13 @@ globalThis.Ruin = (() => {
     if(g.courier)return Ruin.courier.step(g,input,dt);
     if(g.trial)return Ruin.flagRun.step(g,input,dt);
     if(g.pursuit)return Ruin.pursuit.step(g,input,dt);
-    for(const c of g.cars) if(!c.place) drive(g,c,input,dt);
+    for(const c of g.cars) if(!c.place){
+      c.oldS=c.s;c.oldX=c.x;
+      drive(g,c,input,dt);
+      // A bumper hit or roadside barrier later this tick can change speed.
+      // Time the swept segment before resolving those impulses.
+      if(c.s>=g.end)c.finished=g.clock-dt*clamp((c.s-g.end)/(c.s-c.oldS||1));
+    }
     for(const c of g.cars) {
       if(c.place || c.down) continue;
       for(const o of g.cars) {
@@ -426,9 +451,8 @@ globalThis.Ruin = (() => {
       }
     }
     const crossing=g.cars.filter(c=>!c.place && c.s>=g.end);
-    const time=c=>g.clock-(c.s-g.end)/Math.max(.01,c.v);
-    for(const c of crossing.sort((a,b)=>time(a)-time(b))) {
-      c.finished=Math.max(0,time(c)); c.place=g.results.push(c.id);
+    for(const c of crossing.sort((a,b)=>a.finished-b.finished || a.id-b.id)) {
+      c.finished=Math.max(0,c.finished); c.place=g.results.push(c.id);
       if(!c.id) g.done=true;
     }
     ordnance(g,dt);

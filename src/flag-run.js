@@ -134,7 +134,8 @@
   function strike(g,o,extent){
     const p=g.cars[0],f=g.trial;
     const overlap=Math.min(extent[1]-o.x+o.half,o.x+o.half-extent[0]);
-    if(overlap<=0)return;
+    // Keep the exact v1.0.0 comparison in historical input replays.
+    if(overlap<=(f.probe?0:1e-12))return;
     const side=p.x<o.x?-1:1;
     const severity=clamp(overlap/(halfWidth*1.65));
     const loss=Math.round(12+severity*(o.kind==='wall'?38:27));
@@ -160,7 +161,8 @@
       if(extent){
         const clearance=Math.min(extent[0]-(flag.x-flag.half),flag.x+flag.half-extent[1]);
         if(f.probe)f.probe.clearance=Math.min(f.probe.clearance,clearance);
-        if(clearance<0)flag.missed=true;
+        // Decimal course edges can round a legal touch a few ulps outside.
+        if(clearance<(f.probe?0:-1e-12))flag.missed=true;
       }
       if(p.s>=flag.s+halfLength){
         if(flag.missed){
