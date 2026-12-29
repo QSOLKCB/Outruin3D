@@ -39,6 +39,10 @@
     }}),configurable:true});
   }});
   window.current=()=>game;
+  window.paintTrial=g=>{
+    scene.draw(g,'run',g.clock,0,false,1);
+    return scene.low;
+  };
   window.measure=()=>{
     const canvas=document.querySelector('#world'),gl=canvas.getContext('webgl');
     const pixel=new Uint8Array(4);

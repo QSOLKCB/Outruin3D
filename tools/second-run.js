@@ -44,17 +44,26 @@ function validate(source,expected){
 // the tail separately, including a snapshot at the end of recorded coverage.
 function drive({g,tape},driver,source){
   const p=g.cars[0],f=g.trial,probe=f.probe,rows=[],gates=[],events=[];
+  // Coverage belongs to the input, even if the receiving car finishes
+  // early or coasts past the last recorded sample.
+  if(source){
+    tape.commands=source.commands.map(c=>command(c,c.tick));
+    tape.ticks=source.ticks;
+  }
   let u,shoulderTime=0,rails=0,covered=null;
   for(let tick=1;tick<=limit&&!g.done;tick++){
     if((tick-1)%6===0){
       const i=(tick-1)/6;
-      u=command(source?source.commands[i]??source.commands.at(-1):driver(g),tick);
-      tape.commands.push(u);
+      if(source)u=tape.commands[i]??tape.commands.at(-1);
+      else{
+        u=command(driver(g),tick);
+        tape.commands.push(u);
+      }
     }
     const {s,v,vx,x}=p,flag=f.flags[f.cursor],misses=g.missed;
     const shoulder=Math.abs(x)>8.1;
     step(g,u);
-    tape.ticks=tick;
+    if(!source)tape.ticks=tick;
     const driving=g.clock>=0;
     const rail=Math.abs(p.x)>=9.15;
     if(rail&&!rows.at(-1)?.rail)rails++;
@@ -80,8 +89,8 @@ function drive({g,tape},driver,source){
   }
   const raw=g.done?g.clock:null,penalty=g.missed*flagRun.missCost;
   const summary={raw,penalty,adjusted:g.done?raw+penalty:null,pairs:f.cursor,misses:g.missed,
-    hits:f.hits,rails,shoulderTime,distance:p.s,ticks:tape.ticks,
-    heldTicks:source?Math.max(0,tape.ticks-source.ticks):0,distanceAtTapeEnd:covered??p.s};
+    hits:f.hits,rails,shoulderTime,distance:p.s,ticks:rows.length,
+    heldTicks:Math.max(0,rows.length-tape.ticks),distanceAtTapeEnd:covered??p.s};
   return {summary,tape,rows,gates,events};
 }
 

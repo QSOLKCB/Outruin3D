@@ -24,7 +24,9 @@ test('Mesa from countdown, exact control ticks and fixed playback without the dr
 
 test('same controls, one lateral multiplier, and an independent second driver',()=>{
   const fixed=replay(a.tape,60),adaptive=record(0,0,60);
-  expect(fixed.tape.commands.slice(0,a.tape.commands.length)).toEqual(a.tape.commands);
+  expect(fixed.tape.commands).toEqual(a.tape.commands);
+  expect(replay(json(fixed.tape))).toEqual(fixed);
+  expect(replay(a.tape,140).tape.commands).toEqual(a.tape.commands);
   expect(fixed.summary.heldTicks).toBe(16);
   expect(fixed.summary.distanceAtTapeEnd).toBeLessThan(2400);
   expect(fixed.gates[15].clearance).toBeCloseTo(.649813,5);
@@ -112,3 +114,41 @@ test('1,000 seeded six-tick control blocks survive JSON and independent presenta
     expect(g.clock).toBe(run.summary.raw);
   }
 });
+
+test('archived pre-change controls match computed rear-plane times and swept clearances',async()=>{
+  const tape=await Bun.file(new URL('./fixtures/mesa-v1.json',import.meta.url)).json();
+  const run=replay(tape);
+  expect(run.summary.raw).toBeCloseTo(48.356060026413594,9);
+  // Independent centre-space reference. Collect interpolated endpoints plus
+  // all sample centres inside the interval. No use of flagRun.sweep.
+  function audit(gate){
+    const {s,x,half}=tape.initial.trial.flags[gate.pair-1];
+    function interpolate(target,key){
+      const b=atDistance(run,target),a=run.rows[b.tick-2];
+      return (a[key]*(b.s-target)+b[key]*(target-a.s))/(b.s-a.s);
+    }
+    const centres=run.rows.filter(r=>Math.abs(r.s-s)<2.4).map(r=>r.x);
+    centres.push(interpolate(s-2.4,'x'),interpolate(s+2.4,'x'));
+    const gap=half-1.15-Math.max(...centres.map(v=>Math.abs(v-x)));
+    return Math.abs(interpolate(s+2.4,'time')-gate.raw)<1e-10&&
+      Math.abs(gap-gate.clearance)<1e-10&&gate.missed===(gap<0);
+  }
+  expect(run.gates.every(audit)).toBe(true);
+  const gate=run.gates[15];
+  expect(audit({...gate,raw:gate.raw+STEP})).toBe(false);
+  expect(audit({...gate,clearance:gate.clearance+.01})).toBe(false);
+  expect(audit({...gate,missed:true})).toBe(false);
+});
+
+test('a million idle ticks retain a finite bounded ghost and still allow a timed run',()=>{
+  const g=flagRun.start(0);
+  for(let i=0;i<1_000_000;i++)step(g);
+  expect(g.trial.trace.length).toBeLessThanOrEqual(4096*3);
+  expect(g.cars[0].s).toBe(0);
+  for(let n=0;n<2000&&!g.done;n++){
+    const u=slalom(g);
+    for(let j=0;j<6;j++)step(g,u);
+  }
+  expect(g.done).toBe(true);
+  expect(flagRun.decode(JSON.stringify(g.trial.record),0,0)).toEqual(g.trial.record);
+},30000);
