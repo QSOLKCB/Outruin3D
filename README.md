@@ -326,6 +326,8 @@ The **green** case gives your car 45 armour, even above its starting value. **Am
 
 All four weapons are available at the start of each raid. Each keeps its own magazine and reserve. Switching interrupts a reload. Empty magazines reload automatically while you have spare rounds.
 
+On the refinement branch, look for an **X** on a hit. Small outer ticks mark a headshot and longer bars mark a takedown. A red arc shows which way to turn towards incoming fire. Duck behind the numbered steel columns to break the line of fire.
+
 | Key | Weapon | Loaded + spare | Use |
 | --- | --- | ---: | --- |
 | 1 | Vektor AR | 18 + 90 | Fire controlled bursts through the open reflex sight. |
@@ -421,6 +423,8 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 **Guns** cool when you stop firing. An overheated gun has to cool before it can fire again. **Seekers** follow a forward rival up to 220 m away. Blue brackets indicate a seeker target outside the guns’ aim. A red arrow behind the car warns you to change lanes. An opponent you disable also gets back on the road.
 
+**The Art of Destruction** is on the refinement branch. Look for bent panels, damaged glass and dark lamps on the corner that took the hit. A broken exhaust can lose its blue jet while nitro still works. Check the armour gauge for the actual cost. Repairs reduce the damage you see, and a reboot restores the body and grants three seconds of shielding. Your Garage finish stays saved.
+
 | Road marker | Effect |
 | --- | --- |
 | Green cross | Restore up to 55 armour |
@@ -456,6 +460,8 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 ## Development
 
 **The Racing Line** targets v2.0.0. The published offline release is still v1.0.0. [The Pursuit Refinery](docs/O3D-R008.md) compares 1,080 encounters with the original controls and an adaptive driver, including failed stops and unfinished recordings.
+
+[The Art of Destruction](docs/O3D-R009.md) compares 1,080 collision scenarios and 1,080 supply raids. See the paired WebGL and software frames, the steel cover checks and the cost of three simultaneous wrecks.
 
 **The Second Run** opened the refinement programme. [Compare the Jackal GT on Mesa Slalom](docs/O3D-R001.md) or run `bun tools/second-run.js` for the three chassis. With a local server running as above, open [the optional racing-line inspector](tools/line.html). Select **Fixed input** to hold the driver's commands constant, then **Adaptive** to let it steer again. Select **Tightest pair** or a collision to zoom in.
 

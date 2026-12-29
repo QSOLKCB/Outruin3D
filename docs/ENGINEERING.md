@@ -1,5 +1,11 @@
 # Outruin 3D · Engineering notes
 
+## The Art of Destruction
+
+[R009](O3D-R009.md) compares crossing, damage and combat outcomes on the merged control and the refinement branch. Run [the seeded harness](../tools/destruction.js) from the root of each trusted checkout. [The browser probes](../tools/destruction-frames.py) use the real world and weapon passes. They check both approaches to each bay, deliberately place a driver and live trace behind steel, and measure the exposed controls. Keep [the original depth tests](../tests/depth.test.js) alongside [the new regressions](../tests/destruction.test.js).
+
+The simulation owns the four corner levels. The view owns at most one damaged shell per car and releases it on replacement or reset. Pass the current game to `scene.effect(event, game)` after stepping. Sample `scene.trail(game)` once per road step. Life is measured against the race clock so a pause or supply stop freezes the effects.
+
 ## The Pursuit Refinery
 
 [R008](O3D-R008.md) compares full encounters under identical input tapes and adaptive driving. Run [the harness](../tools/refinery.js) against a trusted, separate Git archive. The [new regressions](../tests/refinery.test.js) cover missed bumper contacts, queue release, exact exposure and evidence ticks, late roadblocks, backup, radio priority and storage interruptions.

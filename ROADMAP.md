@@ -75,6 +75,12 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 **Still open.** Test the amber cue and radio with a driver in traffic, especially on a phone. Repeat the Stormfront losses and check the close-range camera, brake timing and handling on physical controls. Keep human difficulty, native GPU timing and listening results separate from the automated evidence.
 
+### O3D-R009 · The Art of Destruction
+
+**Implemented on the refinement branch.** [Collision tests and matched frames](docs/O3D-R009.md) cover damage on all three chassis, a pileup that collected a repair after a wreck, high-speed crossings and shots visible through cover. Try breaking a striped barrier on Neon Divide. Check the lamps on the road, then watch the body recover after a repair. All three depots have new firing and reload animations.
+
+**Still open.** Check night combat and simultaneous wrecks on a physical GPU and phone. Ask drivers to identify the shot direction, headshot and takedown cues under fire. Listen for the reload latch and inspect the sight line at different aspect ratios.
+
 ### Then · Improve night driving within the offline budget
 
 - [x] Take matching frames before a fog bank in [Blackout Rally](tests/rally.test.js). Compare high and low beam at the same tick. Repeat with the co-driver muted.
@@ -89,11 +95,10 @@ Save the before-and-after drive, source revision, device and driver feedback wit
 
 ### Remaining missions for v2.0.0
 
-R001 through R008 are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
+R001 through R009 are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
 
 | Mission | Proposed scope |
 | --- | --- |
-| O3D-R009 · The Art of Destruction | Collision feedback, cosmetic damage, sparks, debris, environmental reactions, combat presentation and deterministic damage states. |
 | O3D-R010 · The Driver's Seat | Cameras, cockpit, mirrors, steering, controllers, wheel support investigation and accessibility. |
 | O3D-R011 · The Agent Test Track | Versioned JSON, automated drivers, headless experiments, telemetry, replay verification, SDK documentation and Rust CLI integration if justified. |
 | O3D-R012 · The Final Qualification | Engineering and balance audit, adversarial tests, performance, offline size optimisation, hardware qualification, documentation and release preparation. |
