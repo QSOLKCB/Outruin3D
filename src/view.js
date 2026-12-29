@@ -255,7 +255,12 @@
         const key=['traffic',type,c.paint,lod,wear].join('/');
         const geo=memo(key,()=>Ruin.patrol.crumple(Ruin.patrol.trafficBody(c.paint,c.van,type,lod),wear));
         footprint(pass,c,x,basis);
-        pass.draw(geo,world(x,c.s,.025),basis);
+        const at=world(x,c.s,.025);
+        pass.draw(geo,at,basis);
+        if(!behind && !courier && !wear && gap<110 && (c.signal || c.braking)){
+          const key=['warning',c.van,c.signal,c.braking].join('/');
+          pass.draw(memo(key,()=>Ruin.patrol.warning(c.van,c.signal,c.braking)),at,basis);
+        }
       }
     }
     function scenery(pass,environment,eye,first,last){

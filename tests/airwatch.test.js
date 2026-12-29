@@ -150,7 +150,7 @@ test('radio and siren playback coexist, seek on resume and stop on mute',async()
       return {duration:n/rate,getChannelData:()=>new Float32Array(n)};
     }
     createBufferSource(){
-      return {...node(),start(_,offset){starts.push({loop:this.loop,offset});},stop(){stops.push(this.loop);}};
+      return {...node(),start(when,offset){starts.push({loop:this.loop,offset,when});},stop(){stops.push(this.loop);}};
     }
   }
   try{
@@ -178,6 +178,14 @@ test('radio and siren playback coexist, seek on resume and stop on mute',async()
     expect(starts.at(-1).offset).toBeCloseTo(.1);
     audio.volume('radio',0);audio.update(stage);
     expect(stops.length).toBe(starts.length);
+    audio.silence();
+    // The fake clock stays at zero. A replacement must wait for the
+    // previous 60 ms fade even when both calls have ready buffers.
+    await audio.prepare('radio/left');
+    audio.volume('radio',1);audio.update(g);
+    g.pursuit.call={key:'left',start:g.clock};
+    audio.update(g);
+    expect(starts.filter(s=>!s.loop).at(-1).when).toBeCloseTo(.06);
     audio.silence();
   }finally{
     if(savedWindow===undefined)delete globalThis.window;else globalThis.window=savedWindow;

@@ -416,13 +416,14 @@
       [c.stage===0?'Scanner hits':c.stage===1?'Recorded':'Contacts',
         c.stage===0?c.scans+' / '+career.goal(c.id):c.stage===1?c.tracked.toFixed(1)+' s':q.hits+' / '+q.file.hits],
       ['Clean passes',q.passed+'  ·  '+q.crashes+' crashes'],
-      [award?.improved?'Stage best':'Stage score',q.score.toLocaleString('en-US')+' pts'],
+      [!award?'Attempt · unsaved':award.improved?'Stage best':'Stage score',q.score.toLocaleString('en-US')+' pts'],
       [file.rank,file.arrests+' / 5 arrests']
     ];
     if(award?.promoted)rows.push(['Unit unlocked',career.units[file.arrests].name]);
     const list=scoreRows(rows),tip=document.createElement('p');
     tip.textContent=award?(c.stage===2?who.close:who.intel[c.stage+1]+' '+career.instructions(c.slot+1,g.level)):
-      career.instructions(c.slot,g.level)+' Your previous evidence is safe.';
+      (q.reason==='Cover blown'?'Brake before the near edge. ':q.reason==='Signal lost'?
+        'Watch the spare scans. ':'')+career.instructions(c.slot,g.level)+' Filed evidence is safe.';
     list.append(tip);panel('end');
   }
   function patrolResults(){
@@ -811,7 +812,8 @@
     $('tracker').classList.toggle('working',trace||!!c?.lock);
     $('tracker').classList.toggle('exposed',tail && delta<c.near);
     txt('points',q.score.toLocaleString('en-US')+' pts');
-    txt('chain',q.boxed?'Boxed in':q.chain?'Pass ×'+q.chain:'Patrol');
+    const margin=trace?c.scans+c.gates.length-c.cursor-career.goal(c.id):0;
+    txt('chain',trace?(margin>0?margin+' spare':'Must scan'):q.boxed?'Boxed in':q.chain?'Pass ×'+q.chain:'Patrol');
     txt('unitHp',p.hp);meter('unitBar',p.hp/(p.capacity||100));
     txt('speed',Math.round(p.v*3.6));
     txt('boostName','Turbo ×'+(q.turbos-q.spent));
@@ -841,14 +843,16 @@
         const closing=Math.max(0,p.v-t.v);
         const brake=closing>3 && delta-c.near<closing*closing/30+closing*.6;
         const status=delta<c.near?'Brake!  '+Math.ceil(c.exposure*50)+'% exposed':
-          brake?'Brake now':c.lock?'Recording':'Close gap';
+          brake?'Brake now':c.exposure>0?'Recovering · '+Math.ceil(c.exposure*50)+'% exposed':
+          c.lock?'Recording':'Close gap';
         txt('dispatch',status+' · Hold '+c.near+'–'+c.far+' m');
       }
       return;
     }
-    $('dispatch').hidden=!(g.clock<5 || delta<0 || q.phase==='contact' && q.hits===0);
-    txt('dispatch',delta<0?'Target behind · Ease off':
-      approaching?q.file.road+' · Close the gap · Avoid traffic':'Match the amber marker · Bump from behind');
+    const cue=delta<0?'Target behind · Ease off':q.recover || q.latched?'Leave a gap · Wait for 9 m':
+      t.surge?'Target sprint · Close the gap':q.hits===0?'Match the amber marker · Bump from behind':'';
+    $('dispatch').hidden=approaching?g.clock>=5:q.phase!=='contact'||!cue;
+    txt('dispatch',approaching?q.file.road+' · Close the gap · Avoid traffic':cue);
   }
   const hazards=document.querySelectorAll('#flagRoad .hazard');
   function trialHud(){
