@@ -93,14 +93,19 @@
   };
   // Isolate the corner signs by removing only its road-book record from
   // chunk generation. The already-built ribbon and camera are unchanged.
-  window.fogFrames=(high,fog,distance,save)=>{
+  window.fogFrames=(high,fog,distance,save,post=false)=>{
     const g=Ruin.rally.start(),p=g.cars[0],n=g.r.notes[2];
     p.s=n.s-102-distance;p.v=40;g.clock=15;
     Object.assign(g.rally,{fog,high,call:null});
     const canvas=document.querySelector('#world'),gl=canvas.getContext('webgl');
     const {width:w,height:h}=canvas;
     function pixels(){
-      scene.draw(g,'run',15,0,false,1);
+      // Force a uniform bank for this contrast sweep, including distant
+      // samples. The live-loop test separately retains the authored profile.
+      const densities=Ruin.rallyView.densities;
+      if(densities)Ruin.rallyView.densities=()=>[fog,fog,fog,fog];
+      try{scene.draw(g,'run',15,0,false,1);}
+      finally{if(densities)Ruin.rallyView.densities=densities;}
       if(!gl)return canvas.getContext('2d').getImageData(0,0,w,h).data;
       const a=new Uint8Array(w*h*4);
       gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
@@ -119,6 +124,18 @@
     const road=Ruin.rallyView.road;
     let arrows;
     try{
+      if(post){
+        // Isolate the real right-hand rail delineator 6 m before the sign.
+        let removed=0;
+        Ruin.rallyView.road=(r,route,s,low,parts)=>road(r,route,s,low,{...parts,pole(x,z,...args){
+          if(x===7.32 && z===n.s-108){removed++;return;}
+          parts.pole(x,z,...args);
+        }});
+        g.r={...g.r};
+        const hidden=pixels();
+        if(removed!==3)throw Error('Unexpected delineator geometry');
+        return contrast(hidden);
+      }
       Ruin.rallyView.road=(r,route,s,low,parts)=>road(r,route,s,low,{...parts,quad(a,b,c,d,colour,mat){
         if(mat>=19 && Math.abs(a[2]-(n.s-102-.132))<1e-6)return;
         parts.quad(a,b,c,d,colour,mat);
