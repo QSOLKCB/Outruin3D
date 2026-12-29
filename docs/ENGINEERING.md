@@ -1,5 +1,11 @@
 # Outruin 3D · Engineering notes
 
+## The Agent Test Track
+
+[R011](O3D-R011.md) compares the [headless API](AGENT-API.md), SDK and Rust frontend against the same simulation in Bun and offline Chromium. Run `bun test tests/agent.test.js` after changing constructors, input sampling, events, clocks or settlement. Keep the [Mesa controls](../tests/fixtures/mesa-v1.json) as an independent historical reference.
+
+Use a fresh session per scenario. Store the revision, executed inputs and result. Verify before comparing. Keep a fixed recording for a controlled change and repeat with a driver that reacts to observations. The two experiments answer different questions. Keep the tools outside the runtime import graph and package.
+
 ## The Driver’s Seat
 
 [R010](O3D-R010.md) compares camera poses, instrument layouts and mirror costs. The road renders first. [The cabin](../src/seat.js) uses the independent near pass, then the mirror draws inside its own rectangle. Looking back skips both forward passes. Keep the driver’s left on the left in both rear views. Engine controls update on fixed ticks even while muted. Drawing must leave the race, records and control history unchanged.
