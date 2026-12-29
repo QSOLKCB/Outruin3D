@@ -101,7 +101,7 @@
       r.draw(patrol.patrolKit(model));r.draw(equipment(index));
       for(const d of [-1,1])r.draw(patrol.beacon(d),[d*.524,patrol.roof(model)+.167,-.11]);
     }
-    const wheel=Ruin.wheel(false);
+    const wheel=Ruin.wheel(false,model);
     for(const d of [-1,1])for(const end of [-1,1])r.draw(wheel,[d*1.014,.428,end*1.46],axes(d<0?Math.PI:0));
     r.end();
     canvas.dataset.render=key;
