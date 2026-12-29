@@ -9,8 +9,8 @@
     catch{sessionOnly=true;return null;}
   };
   function save(key,v){
-    try{localStorage.setItem('outruin3d.'+key,String(v));}
-    catch{sessionOnly=true;}
+    try{localStorage.setItem('outruin3d.'+key,String(v));return true;}
+    catch{sessionOnly=true;return false;}
   }
   const {career,DYNAMIC,resultKey}=Ruin;
   // Keep independent session caches even if the browser denies storage.
@@ -64,12 +64,14 @@
   const recordKey=raid=>'road4.'+level+'.'+(raid?'raid.':'time.')+route;
   let ordnance=0,launchTap=false,mouse=0,turboTap=false;
   let mode='menu',g=create(route,model,level),dirty=true,quality=1;
+  const shop=Ruin.workshop(scene.coach,read,save,()=>{dirty=true;});
+  $('customise').onclick=()=>shop.open(model);
   let last=0,accum=0,time=0,frames=0,sample=0;
   let keys=new Set(),touches=new Map(),buttons=[];
   let touch=matchMedia('(pointer:coarse)').matches;
   document.body.classList.toggle('touch',touch);
   const onTouch=()=>{touch=true;document.body.classList.add('touch');};
-  let gamepad=false;
+  let gamepad=false,garageReady=false;
   // A held accelerator must not become a live trigger on entry.
   const blocked=new Set();
   const foot=Ruin.raidInput({current:()=>mode==='run' && g.raid,pause,read,save,onTouch});
@@ -635,6 +637,7 @@
   addEventListener('keydown',e=>{
     const k=e.code;
     if(e.metaKey||e.altKey)return;
+    if($('workshop').open)return shop.keyboard(e);
     if(e.ctrlKey){
       if(mode!=='run'||!g.raid)return;
       if(k!=='ControlLeft' && !(keys.has('ControlLeft')&&aimChords.has(k)))return;
@@ -656,6 +659,7 @@
       if(e.repeat)return;
       if(k==='Enter' && e.target.tagName!=='BUTTON') start();
       if(k==='KeyG')difficulty();
+      if(k==='KeyJ')shop.open(model);
       if(k==='KeyT')startTrial();
       if(k==='KeyN')startCourier();
       if(k==='KeyR')startRelay();
@@ -734,6 +738,12 @@
     buttons=pad?pad.buttons.map(b=>b.pressed):[];
     for(const i of blocked)if(!buttons[i])blocked.delete(i);
     const tap=i=>buttons[i]&&!previous[i]&&!blocked.has(i);
+    // A stick already tilted on connection or return from a drive can't open the garage.
+    const stickX=pad?.axes[2]??0;
+    const enterGarage=garageReady && stickX>.8;
+    if(!pad || Math.abs(stickX)>.8)garageReady=false;
+    else if(Math.abs(stickX)<.3)garageReady=true;
+    if($('workshop').open){shop.pad(tap);return {};}
     if($('casebook').open){
       bureau.pad(tap);
     }else if($('panel').open){
@@ -759,6 +769,7 @@
       else if(tap(7)){startDrift();blocked.delete(7);}
       else if(tap(14)||tap(15))choose(tap(14)?-1:1,0);
       else if(tap(12)||tap(13))choose(0,tap(12)?-1:1);
+      else if(enterGarage)shop.open(model);
     } else {
       if(tap(9)) pause();
       else if(g.rally && tap(2))Ruin.rally.lights(g);
@@ -1149,6 +1160,8 @@
       }
       sample+=dt;
       dirty=false;
+    }else if(mode==='menu' && $('workshop').open){
+      if(dirty){scene.preview(shop.state);dirty=false;}
     }else if(mode==='menu' && (dirty || (!reduced.matches && !scene.low && !$('panel').open && !$('casebook').open && now-(loop.drawn||0)>45))){
       if(!reduced.matches) time+=Math.min(.10,(now-(loop.drawn||now))/1000);
       scene.draw(g,mode,time,0,false,1);

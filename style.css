@@ -920,3 +920,84 @@ dialog .primary{height:54px;font-size:21px}
   #panelBody .keys b{max-width:47vw}
   #panel #secondary button:only-child,#panel #secondary:has(#retry[hidden]) #quit{grid-column:1/-1}
 }
+
+/* Workshop. The live renderer occupies the transparent side of the dialog. */
+#customise{padding:0 15px;font-size:14px}
+#customise svg{color:var(--lime)}
+#customise:hover svg{color:inherit}
+.inGarage{--bench:clamp(330px,31vw,460px);--pad:clamp(24px,2.6vw,44px)}
+.inGarage #home{visibility:hidden}
+.inGarage :is(#world,#effects){left:var(--bench);width:calc(100% - var(--bench))}
+#workshop{width:100%;height:100%;max-width:none;max-height:none;padding:0;background:transparent;border:none;border-radius:0;overflow:hidden}
+#workshop[open]{display:grid;grid-template-columns:var(--bench) 1fr}
+#workshop::backdrop{background:transparent;backdrop-filter:none}
+#bench{min-height:0;padding:var(--pad);overflow-y:auto;align-content:safe center;background:linear-gradient(125deg,#19212d,#0c111a 64%);border-right:1px solid #526073}
+#garageName{margin:14px 0 5px;font-size:clamp(36px,3.6vw,52px)}
+#garageSpec,#bench .tiny,#viewBar .tiny{color:#b7c4d8;font-size:11px;letter-spacing:.1em}
+#garageSpec{letter-spacing:.05em}
+#parts{margin-top:clamp(18px,4vh,44px);border-top:1px solid #344050;padding-top:4px}
+#parts fieldset{margin:clamp(16px,3vh,32px) 0 0;border:0;padding:0;min-width:0}
+#parts legend{padding:0 0 10px;width:100%}
+#parts output{float:right;color:var(--lime)}
+#parts fieldset div,#garageActions,#views{display:flex;gap:7px}
+#workshop button{font-size:14px;transition:none}
+#workshop button:hover{transform:none}
+#workshop button[aria-pressed=true]{background:#263222;color:var(--lime);border-color:var(--lime)}
+#parts button,#views button{flex:1;min-width:0;background-color:#101723}
+#workshop #parts-colour button{font-size:0;gap:0;min-height:34px;background:linear-gradient(156deg,#fff5,transparent 45%,#0004),var(--paint);border:1px solid #ffffff45;border-radius:3px}
+#workshop #parts-colour button[aria-pressed=true]{border-color:white;box-shadow:0 0 0 2px #0f1320,0 0 0 4px var(--lime)}
+#parts-colour button[aria-pressed=true]:after{content:'✓';font-size:17px;color:white;text-shadow:0 1px 4px #000}
+#workshop #parts-colour button:hover{border-color:white}
+#parts-colour button:focus-visible{outline-offset:6px}
+#garageActions{margin-top:clamp(22px,4.8vh,56px)}
+#garageActions button{height:50px}
+#factory{width:34%}
+#workshop #applyPaint{font-size:21px;flex:1}
+#garageNote{font-size:12px;color:#afbdd1;margin-top:14px;line-height:1.4}
+#turntable{position:relative;min-width:0;overflow:hidden;background:linear-gradient(#060b18ca,transparent 26%,transparent 65%,#050a13e8)}
+#turntable>button{position:absolute;top:var(--pad)}
+#kit{left:var(--pad);padding:0 16px}
+#cancelPaint{right:var(--pad)}
+#orbit{position:absolute;inset:0;touch-action:none;cursor:grab}
+#orbit:active{cursor:grabbing}
+#orbit:focus-visible{outline:2px solid var(--lime);outline-offset:-4px}
+#viewBar{position:absolute;bottom:var(--pad);width:min(90%,440px);left:50%;transform:translateX(-50%);text-align:center}
+#viewBar .tiny{margin-bottom:14px;text-shadow:1px 2px 4px black}
+#views button:hover,#parts fieldset:not(:first-child) button:hover{color:black;background:white}
+@media(max-width:860px),(max-height:570px){
+  #customise span{display:none}#customise{padding:0}
+  .inGarage{--bench:clamp(245px,38vw,320px);--pad:16px}
+}
+@media(max-width:370px){
+  .tools button{min-width:36px}
+}
+@media(max-height:660px),(max-width:860px){
+  #garageName{margin:6px 0 4px;font-size:29px}
+  #garageSpec,#bench .tiny,#viewBar .tiny{font-size:10px}
+  #parts{margin-top:12px;padding-top:0}
+  #parts legend{padding-bottom:7px}
+  #parts fieldset,#garageActions{margin-top:14px}
+  #workshop button{height:38px;font-size:12px;min-width:36px}
+  #parts button{min-width:0}
+  #garageNote{margin-top:8px;font-size:11px}
+  #viewBar .tiny{margin-bottom:8px}
+}
+@media(max-height:420px){
+  #viewBar .tiny{display:none}
+  #workshop button{height:32px}
+}
+@media(max-aspect-ratio:93/100){
+  #launch h1{width:min(88%,57vh);top:14.5%}
+  #launch .eyebrow{top:11%}
+  .inGarage{--stage:clamp(220px,39dvh,86vw);--pad:clamp(14px,4vw,30px)}
+  .inGarage :is(#world,#effects){left:0;width:100%;height:var(--stage)}
+  #workshop[open]{grid-template-columns:100%;grid-template-rows:var(--stage) 1fr}
+  #turntable{grid-row:1}
+  #bench{border:0;border-top:1px solid #526073;padding-inline:max(var(--pad),calc(50% - 260px))}
+  #viewBar .tiny{display:none}
+}
+@media(max-aspect-ratio:93/100) and (max-height:740px){
+  #launch .eyebrow{display:none}
+  #launch h1{top:max(68px,12%)}
+  #ride div{padding-block:2px}
+}
