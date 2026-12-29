@@ -23,17 +23,19 @@ Keep the [Flag Run checks](tests/flag-run.test.js) as the control. Test a strike
 
 **Still open.** Repeat pair 16 with a person on keyboard and a physical stick. Count corrections and check self-centring. Calibrate sign recognition and glare with drivers. The current pixel differences measure contrast only. Test native GPU memory, mobile frame pacing, physical controls, speakers, headphones and mix interruptions. Browser evidence comes from headless Chromium with a software WebGL backend or the CPU renderer. Project paths were exercised locally. The proposed build has no public deployment or release. Existing saved ghosts contain positions and splits only. Recovering original steering from them is impossible.
 
-The fixed comparison flags any driving beyond the original tape. The adaptive pilot has no visual or audio feedback. Rewind uses captured Flag Run states only. The 48 kHz event indices do not verify audible output. The civilian bay test covers an occupied approach that clears, leaving persistent blockage and a closing-speed rival policy for R002. The existing Lemon64 reference below returned HTTP 403 during automated link checks and remains unverified.
+The fixed comparison flags any driving beyond the original tape. The adaptive pilot has no visual or audio feedback. Rewind uses captured Flag Run states only. The 48 kHz event indices do not verify audible output. The original civilian bay test covered an occupied approach that cleared. R002 extends that check and tests a closing-speed rival policy. The existing Lemon64 reference below returned HTTP 403 during automated link checks and remains unverified.
 
-### Next · Make traffic predictable under pressure
+### O3D-R002 · The Thinking Highway
 
-| Situation | Proposed change | Repeatable check |
+**Implemented on the refinement branch.** [Measurements and reproduction](docs/O3D-R002.md) compare the merged Second Run rules against the three changes below. The isolated four-van test found overlaps in 427 of 1,000 arrivals before and none after. The slowest group took 28 more ticks to clear. In 81 Last Car Running starts the automated player had fewer contacts overall, but lost the Rival Jackal duel with a 365 m boost trigger. The fixed input for that start ends before the final cut.
+
+| Situation | Change | Repeatable check |
 | --- | --- | --- |
 | [Midnight Courier](tests/courier-driver.js) | Give a civilian approaching a handoff an earlier, visible lane choice. | Repeat a clean approach, a late brake and a retry from the previous delivery. Record minimum gap, freight damage and whether another vehicle blocks the bay. |
 | [Pursuit](tests/pursuit.test.js) | Compare the current outside-lane merge with a rule that waits for a gap. | Force two vehicles to reach the merge together. Check overlap, repeated contact penalties and time to clear a lane. Keep the suspect reachable. |
 | [Last Car Running](tests/last-car.test.js) | Let rivals consider closing speed before pulling out of a draft. | Replay all five cuts and a near tie. Compare pass attempts, collisions and closing margins. Confirm that each cut eliminates one driver. |
 
-Change one mode first. Record the route, class, car, starting state and first decision that differs. A traffic improvement should leave a readable escape route without making the outcome automatic.
+**Still open.** Have drivers check the amber signal on a phone and in a busy approach. Try the shorter gap on the West Quarry retry, the slower queue release and both boost strategies. A stopped civilian can restart. A permanently disabled vehicle or a forced lane closure is outside these fixtures. The gap checks are local decisions and cannot guarantee a clear path in arbitrary traffic. Keep physical hardware and human difficulty checks open. No release or deployment is part of this change.
 
 ### Then · Improve night driving within the offline budget
 
@@ -46,11 +48,10 @@ Save the before-and-after drive, source revision, device and driver feedback wit
 
 ### Proposed missions after R001
 
-These are future investigations in the existing game. Each needs separate evidence and a review decision.
+R002 is covered [above](#o3d-r002--the-thinking-highway). The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
 
 | Mission | Proposed scope |
 | --- | --- |
-| O3D-R002 · The Thinking Highway | Civilian and rival lane choice, closing speed, drafting, passing, gap acceptance, collision avoidance and congestion recovery. |
 | O3D-R003 · The Weight of Speed | Suspension, dynamic load transfer, combined tyre forces, traction control, braking, surfaces and drift recovery. |
 | O3D-R004 · The Living Highway | Mountains, forests, coastlines, settlements, bridges, continuous terrain, varied scenery and distance-based geometry. |
 | O3D-R005 · After Dark | Headlights, dynamic lights, reflections, night visibility, fog, atmosphere, contact shadows and illuminated environments. |

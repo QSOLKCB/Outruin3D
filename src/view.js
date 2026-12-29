@@ -490,7 +490,7 @@
         if(drift)Ruin.driftView.draw(g,renderer,world,memo,project,halo,ctx,reduced.matches);
         if(rally)Ruin.rallyView.beams(g,renderer,world,memo);
         if(g.relay)Ruin.relayView.draw(g,renderer,world,memo,(v,...args)=>halo(project(v),...args),reduced.matches);
-        if(courier)Ruin.courierView.draw(g,renderer,world,memo,(v,...args)=>halo(project(v),...args));
+        if(courier)Ruin.courierView.draw(g,renderer,world,memo,(v,...args)=>halo(project(v),...args),reduced.matches);
         if(g.trial)Ruin.flagView.drawGhost(g,renderer,world,memo);
         for(const b of g.shots){
           // A rear attack is outside the chase camera until just before impact.

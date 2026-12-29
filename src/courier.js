@@ -19,14 +19,30 @@
         seconds:Math.ceil(distance/50)+(i===0?10:8)+rules[level].extra};
     });
   }
-  function traffic(route,level){
+  // Signal for 34 m before leaving the through lane. Hold the centre
+  // through both stripes, then signal again before returning home.
+  function laneTarget(c,stops){
+    const home=(c.lane-1)*5;
+    c.signal=0;
+    if(!home)return 0;
+    for(const b of stops){
+      const approach=b.s-c.s,exit=c.s-b.end;
+      if(approach>264 || exit>135)continue;
+      if(approach>80)c.signal=-Math.sign(home);
+      if(exit>=0)c.signal=Math.sign(home);
+      const k=clamp(Math.min((230-approach)/150,(135-exit)/105));
+      return home*(1-k*k*(3-2*k));
+    }
+    return home;
+  }
+  function traffic(route,level,stops){
     const roll=random(7816+route*97),fleet=[];
-    // A shared travel speed preserves the spacing at merges. At every depot
-    // the through traffic moves to the middle, leaving both shoulders free.
     for(let s=116;s<manifests[route].at[2];s+=188-30*level+roll()*41){
       const lane=Math.floor(roll()*3);
-      fleet.push({s,lane,x:(lane-1)*5,v:22,van:roll()<.23,
-        paint:[0x8e94ab,0xe0b48a,0x478fc0,0xad4267,0x2aa89a][Math.floor(roll()*5)]});
+      const c={s,lane,v:22,van:roll()<.23,
+        paint:[0x8e94ab,0xe0b48a,0x478fc0,0xad4267,0x2aa89a][Math.floor(roll()*5)]};
+      c.x=laneTarget(c,stops);
+      fleet.push(c);
     }
     return fleet;
   }
@@ -35,7 +51,7 @@
     g.cars.length=1;g.gates=[];g.items=[];
     p.solo=true;p.x=0;
     g.end=stops[2].end;
-    g.courier={load:manifests[route].load,stops,traffic:traffic(route,level),receipts:[],
+    g.courier={load:manifests[route].load,stops,traffic:traffic(route,level,stops),receipts:[],
       health:100,stress:0,score:0,crashes:0,handoff:0,remaining:stops[0].seconds,
       phase:'driving',reason:'',legStart:0,rail:false,checkpoint:null};
     return g;
@@ -75,16 +91,26 @@
   }
   function flow(g,old,x,dt){
     const q=g.courier,p=g.cars[0];
-    for(const c of q.traffic){
+    // The fleet starts in increasing distance order. Keep it that way
+    // when a queue forms behind the driver, then accelerate out in order.
+    for(let i=q.traffic.length-1;i>=0;i--){
+      const c=q.traffic[i],front=q.traffic[i+1];
       const before=c.s-old,side=c.x-x;
-      // A car catching a slower player from behind yields until its lane clears.
       const yieldGap=c.van?6.4:5.9;
-      const advance=before<0 && Math.abs(side)<2.55?Math.max(0,p.s-c.s-yieldGap):Infinity;
-      c.s+=Math.min(dt*c.v,advance);
-      const stop=q.stops.find(b=>b.s-c.s<185 && c.s<b.end+120);
-      const k=stop?clamp(Math.min((185-stop.s+c.s)/135,(stop.end+120-c.s)/105)):0;
-      c.x=(c.lane-1)*5*(1-k*k*(3-2*k));
+      let advance=Math.min(22,c.v+4*dt)*dt;
+      if(front)advance=Math.min(advance,front.s-c.s-6.4);
+      if(before<0 && Math.abs(side)<2.55)advance=Math.min(advance,p.s-c.s-yieldGap);
+      c.s+=Math.max(0,advance);
+      c.v=Math.max(0,advance)/dt;
+      const target=laneTarget(c,q.stops),shift=clamp(target-c.x,-1.65*dt,1.65*dt);
       const gap=c.s-p.s,contact=c.van?5.05:4.48;
+      // Leave an overtaker two seconds of room, using current speeds only.
+      // Don't steer into a car alongside. Delayed lane changes catch up
+      // at a bounded rate, including a van held on the delivery stripe.
+      const offset=c.x-p.x;
+      const free=gap<=-yieldGap || gap>=yieldGap+2*Math.max(0,p.v-c.v);
+      if(free || Math.abs(offset+shift)>=5 || offset*shift>=0)c.x+=shift;
+      if(Math.abs(target-c.x)>.001)c.signal=Math.sign(target-c.x);
       if(c.hit || before<0 || gap>contact)continue;
       const at=before<=contact?0:clamp((before-contact)/(before-gap));
       const near=mix(side,c.x-p.x,at),far=c.x-p.x;

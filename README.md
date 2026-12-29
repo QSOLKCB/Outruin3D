@@ -33,6 +33,8 @@ The game uses driving and lighting techniques from [GameTricks](https://github.c
 
 **Save some nitro.** Start with half a tank. Accelerate in a rival’s wake to recharge faster, then pull clear and use **Shift**, **pad X** or **Boost**. Each of the first four crossings gives you another 35% on Tour, 28% on Rival or 25% on Redline, up to a full tank. Bumper contact can ruin a pass. There are no weapons, supply stops or armour repairs.
 
+**Watch the closing speed.** A rival in your mirror can sit in the draft while the gap opens. When it starts gaining, watch for a move to either side. A blocked passing lane can make it back off or try the other side.
+
 | Route | Distance between lines | Final duel ends at |
 | --- | ---: | ---: |
 | Cinder Pass | 960 m | 4.8 km |
@@ -158,6 +160,8 @@ Pick your route, car and difficulty. Press **N**, select **Midnight Courier** or
 
 **Protect the remaining cases.** Give slower traffic room and turn in smoothly. Impacts, fast driving on the loose shoulder and sustained hard cornering cost cargo condition. The thin gauge shows lateral load. Ease off when it turns amber. The cases share one condition meter for the whole shift. No weapons, pickups, nitro or raids are available.
 
+**Watch the amber tail light.** It marks the side a civilian intends to move towards. Traffic signals before moving to the centre near a delivery and again before returning to its lane. A driver may wait for you to pass. Check the gap before committing to the bay.
+
 **Beat your score.** Each drop earns points for cargo condition and time left. Tour gives you extra time, lighter traffic and tougher packaging. Redline tightens all three. If you miss a bay, lose the load or run out of time, choose **Retry drop** to return to the previous handoff with the same damage and points. Only completed shifts set records. The garage keeps a separate best for each route, car and difficulty in browser storage, with a session fallback.
 
 ## Flag Run
@@ -210,6 +214,8 @@ Press **G** or gamepad **X** during a trial to show or hide the ghost. You can a
 ### Airwatch
 
 **Follow the cyan arrows.** Dispatch calls the open side of a roadblock 330 m ahead. The first patrol car leads you in. Civilians move to the outside of the opening, so aim for the inside lane. Thread the gap for **350 points**. A barrier strike costs eight armour, cuts speed by 42% and resets your pass chain. Watch for a second roadblock on the opposite side after the clock resets.
+
+If two vans arrive together, one can slow down and hold its lane until a gap opens. Leave room for the second van to move across.
 
 | Sunset Causeway · Keep left | Stormfront · Keep right |
 | --- | --- |
@@ -417,6 +423,8 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 ## Development
 
 **The Second Run** is the first refinement for the proposed v1.1.0 programme. [Compare the Jackal GT on Mesa Slalom](docs/O3D-R001.md) or run `bun tools/second-run.js` for the three chassis. With a local server running as above, open [the optional racing-line inspector](tools/line.html). Select **Fixed input** to hold the driver's commands constant, then **Adaptive** to let it steer again. Select **Tightest pair** or a collision to zoom in.
+
+**The Thinking Highway** changes road traffic and race rivals. [See the matched handoff, roadblock and elimination runs](docs/O3D-R002.md), including a boost strategy that lost its final duel under the new rules.
 
 The experiment leaves your garage settings and personal bests alone. The inspector uses the source checkout over HTTP. The playable ZIP still opens directly from disk.
 

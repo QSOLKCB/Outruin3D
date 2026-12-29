@@ -7,6 +7,7 @@ import '../src/car.js';
 import '../src/patrol.js';
 import '../src/road.js';
 import {pilot} from './patrol-driver.js';
+import {arrival,stressMerges} from './merge-driver.js';
 
 const {pursuit,step,STEP,depot}=Ruin;
 function quiet(){
@@ -149,3 +150,64 @@ test('all three chassis and classes can complete the five cases on normal gamepa
     expect(g).toBeNull();
   }
 },60000);
+
+test('a simultaneous merge waits for space on both sides in either spawn order',()=>{
+  for(const index of [0,1]){
+    function replay(lanes){
+      const g=arrival(index,lanes,[148,148]),q=g.pursuit;
+      const frames=[];
+      for(let i=0;i<600;i++){
+        step(g);
+        const [front,back]=q.traffic;
+        if(front.s-back.s<6.4){
+          for(const c of q.traffic)expect(c.x).toBe(c.lane*4-6);
+        }
+        frames.push(q.traffic.map(c=>[c.x,c.s,c.v]));
+      }
+      expect(q.crashes).toBe(0);
+      expect(q.traffic.every(c=>c.s>q.blocks[0].s)).toBe(true);
+      return frames;
+    }
+    expect(replay([0,3])).toEqual(replay([3,0]));
+  }
+});
+
+test('four converging vans leave the inner lane clear in 1,000 seeded arrivals',()=>{
+  const result=stressMerges();
+  expect(result).toMatchObject({overlaps:0,blocked:0,timeout:0});
+  expect(result.latest).toBeLessThan(1200);
+},30000);
+
+test('traffic spawned at a barricade already occupies the outside lane',()=>{
+  const g=quiet(),q=g.pursuit;
+  q.blocks[0].s=420;q.spawn=0;q.roll=()=>0;
+  step(g);
+  expect(q.traffic[0].x).toBe(-6);
+  expect(q.traffic[0].lane).toBe(0);
+  q.traffic=[];q.spawn=0;q.blocks[0].side=1;
+  step(g);
+  expect(q.traffic[0].x).toBe(6);
+});
+
+test('the second cordon can appear around an existing offscreen civilian',()=>{
+  const g=quiet(),q=g.pursuit,[p,t]=g.cars;
+  p.s=1400;t.s=1549;
+  const c={s:t.s+412,x:-6,lane:0,v:44};
+  q.traffic=[c];
+  step(g);
+  expect(q.phase).toBe('contact');
+  expect(Math.abs(c.s-q.blocks[1].s)).toBeLessThan(1);
+  expect(c.x).toBe(6*q.blocks[1].side);
+});
+
+test('one sustained contact costs one impact and the rolling stop adds no penalties',()=>{
+  const g=quiet(),q=g.pursuit,p=g.cars[0];
+  q.traffic=[{s:2,x:0,v:0,van:true}];
+  run(g,150);
+  expect([q.crashes,p.hp]).toEqual([1,88]);
+  q.phase='stopping';q.stop=0;
+  const score=q.score;
+  q.traffic=[{s:p.s,x:p.x,v:0,lane:2}];
+  run(g,300);
+  expect([g.done,q.score,p.hp,q.crashes]).toEqual([true,score,88,1]);
+});

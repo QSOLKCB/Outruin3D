@@ -40,28 +40,58 @@
     g.events.push({type,id:0,x:p.x,s:p.s});
     if(text){g.notice=text;g.noticeTime=1.55;}
   }
+  // Reject a line if a neighbour is alongside or will cross the
+  // passing corridor within a second at its current relative speed.
+  function room(cars,c,front,x){
+    if(Math.abs(x-front.x)<2.7)return false;
+    for(const o of cars){
+      if(o===front || o===c || o.x<Math.min(c.x,x)-2.7 || o.x>Math.max(c.x,x)+2.7)continue;
+      const gap=o.s-c.s,end=gap+o.v-c.v;
+      if(Math.min(gap,end)<6 && Math.max(gap,end)>-6)return false;
+    }
+    return true;
+  }
   function rival(g,c,lead){
     const q=g.lastCar,plan=c.plan[Math.min(c.passed,4)];
     const curve=bend(g.r,c.s),remaining=(g.r.lines[c.passed]??Infinity)-c.s;
     const drift=1.7*Math.sin(c.s/(60+c.id*10)+c.phase);
     let aim=plan.lane+drift-clamp(bend(g.r,c.s+36)*290,-2,2);
-    let nearest=36;
+    let nearest=36,front;
     for(const other of g.cars){
       const gap=other.s-c.s;
       if(other===c || gap< -5 || gap>nearest || Math.abs(other.x-c.x)>3.3)continue;
-      nearest=gap;
-      const side=gap>5 && Math.abs(other.x)>4?-Math.sign(other.x):Math.sign(c.x-other.x)||1;
-      aim=other.x+side*3.9;
+      nearest=gap;front=other;
+    }
+    const attack=c.usedBurst!==c.passed && remaining<=plan.attack && nearest>14;
+    let limit=Infinity;
+    if(front){
+      const side=Math.sign(c.x-front.x)||1;
+      const closing=Math.max(0,c.v-front.v);
+      if(nearest<=5)aim=front.x+side*3.9;
+      else if(Math.abs(front.x-c.x)<2.55 && nearest>12+2*closing && !c.burst && !attack){
+        // Hold the wake while there is time to pull out later.
+        aim=c.x;
+      }else{
+        const prefer=Math.abs(front.x)>4 && nearest>6+closing?-Math.sign(front.x):side;
+        const left=clamp(front.x-3.9,-6.4,6.4),right=clamp(front.x+3.9,-6.4,6.4);
+        const first=prefer<0?left:right,second=prefer<0?right:left;
+        if(room(g.cars,c,front,first))aim=first;
+        else if(nearest>6+closing && room(g.cars,c,front,second))aim=second;
+        else{
+          aim=c.x;
+          limit=Math.max(1,front.v+(nearest-8)*.7);
+        }
+      }
     }
     const steer=clamp((clamp(aim,-6.4,6.4)-c.x)*.51-c.vx*.18,-1,1);
-    if(c.usedBurst!==c.passed && remaining<=plan.attack && nearest>14){
+    if(attack && limit===Infinity){
       c.burst=plan.burst*q.rule.burst;c.usedBurst=c.passed;
     }
-    const nitro=c.burst>0;
+    const nitro=c.burst>0 && limit===Infinity;
     const chase=clamp((lead-c.s-18)*.056,0,4.2);
     const speed=g.cars[0].spec.max+q.rule.pace+plan.pace+(c.id-3)*.53+
       chase-Math.abs(curve)*219;
-    return {steer,speed,nitro};
+    return {steer,speed:Math.min(limit,speed),nitro};
   }
   function player(g,input,dt){
     const p=g.cars[0];

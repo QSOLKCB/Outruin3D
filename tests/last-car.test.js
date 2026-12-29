@@ -224,3 +224,36 @@ for(let route=0;route<3;route++)test('all cars and classes can survive route '+r
   }
   expect(keys.size).toBe(9);
 });
+
+// The player leads on the centre line. The following car has no burst
+// due. Read its actual rack and speed after one ordinary simulation step.
+function tow(leadSpeed,blockers=[],input={}){
+  const g=lastCar.start(),[p,r]=g.cars;
+  g.clock=1;
+  Object.assign(p,{s:120,x:0,v:leadSpeed});
+  Object.assign(r,{s:100,x:0,v:55});
+  g.cars.length=2+blockers.length;
+  blockers.forEach(({x,s=100,v=55},i)=>Object.assign(g.cars[i+2],{x,s,v}));
+  step(g,input);
+  return r;
+}
+
+test('a rival holds an opening wake and pulls out when closing on the same line',()=>{
+  expect(tow(60).steer).toBe(0);
+  expect(tow(53).steer).toBe(0);
+  expect(tow(45).steer).toBeGreaterThan(0);
+  // A change of player controls cannot affect a decision already taken.
+  expect(tow(53,[],{brake:true,steer:1}).steer).toBe(0);
+});
+
+test('a rival checks the alternate line and lifts when both exits are occupied',()=>{
+  const right={x:3.9},left={x:-3.9};
+  expect(tow(45,[right]).steer).toBeLessThan(0);
+  expect(tow(40,[right]).steer).toBe(0); // Too late to cross behind the leader.
+  expect(tow(45,[{x:4,s:90,v:65}]).steer).toBeLessThan(0);
+  expect(tow(45,[{x:4,s:90,v:50}]).steer).toBeGreaterThan(0);
+  const boxed=tow(45,[left,right]);
+  expect(boxed.steer).toBe(0);
+  expect(boxed.v).toBeLessThan(55);
+  expect(boxed.nitro).toBe(false);
+});

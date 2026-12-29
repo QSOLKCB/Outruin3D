@@ -1,5 +1,9 @@
 # Outruin 3D · Engineering notes
 
+## The Thinking Highway
+
+See the [O3D-R002 comparison](O3D-R002.md) for the first changed decisions, fixed-input playback, adaptive runs, congestion tests and measured costs. [The comparison script](../tools/traffic.js) loads an archived checkout and this branch in order. It calls the normal 120 Hz step and has no access to browser records. The three traffic changes preserve scoring, unlocks, vehicle handling and storage keys. Rival positions and outcomes can differ on old controls.
+
 ## The Second Run
 
 See the [O3D-R001 evidence and reproduction guide](O3D-R001.md). The [input tape](../tests/fixtures/mesa-v1.json) captures decisions from the original Mesa Slalom driver. [Inspection](../tools/line.html) runs detached from the game. It requires HTTP for ES modules. Run `bun tools/second-run.js --all` for both methods on all nine Flag Run selections. The experiment scales lateral capacity alone. No experimental timing enters player storage.
@@ -118,6 +122,8 @@ A pass requires 4.95 m of longitudinal clearance. The final simulation step is c
 
 [The courier simulation](../src/courier.js) uses the same 120 Hz steering, braking, grip and road coordinates as combat racing. Each route has three fixed delivery bays. Traffic starts from a route seed, cruises at 22 m/s and merges away from the drop lanes. The selected difficulty changes spacing, damage and deadlines. All timing pauses with the simulation.
 
+The lane target also sets the indicator direction. A signal begins 264 m before entry, with the nominal lane change from 230 to 80 m before entry. A civilian checks closing speed before cutting across an overtaker. The simulation updates the queue from front to back, preserving order and limiting lateral recovery to 1.65 m/s. Both renderers draw the indicator from the same state. Reduced motion holds its brightness steady.
+
 ### Fragile cargo and delivery rules
 
 - Labs 16 and 20 supply lateral acceleration after combined tyre demand is limited. A 0.38 s exponential filter on its absolute value rejects brief steering corrections. Condition falls by 8 points per second for each g above 0.82 g. Driving past 8.1 m from the centre at over 18 m/s adds 4 points per second.
@@ -169,6 +175,8 @@ Before qualification, a last-place player sees the deficit to the next driver. A
 ### Racing and rendering
 
 Rival speeds are based on the selected chassis’s top speed. Each rival draws a seeded lane, pace offset and boost plan for each sector before the start. Rivals steer around nearby traffic and lose pace in bends. More than 18 m behind the leader, a rival can gain up to 4.2 m/s of extra target speed. The correction never edits distance. Tour, Rival and Redline change pace and burst length. A retry uses the same plans.
+
+Within a wake a rival compares the gap with a 12 m reserve plus two seconds of positive closing speed. It checks both passing corridors against current positions and one second of relative longitudinal travel. If boxed in, it limits its target speed and withholds nitro. Only the player earns the draft refill described below.
 
 A driver accelerating 5 to 40 m behind another car with less than 2.55 m of lateral offset earns 17% of a tank per second. Otherwise passive recovery is 1.3% per second. Starting a burst requires 10% and consumes 42% per second. Braking releases it. The first four successful crossings add 35%, 28% or 25% according to class.
 
@@ -282,6 +290,8 @@ One point of armour is lost per accumulated second above 25 m/s on the loose sho
 The first roadblock sits 925 m into case one and moves 43 m farther out per case. Entering contact places the next one on the other side, 412 m ahead of the suspect and at least 560 m beyond the first. A 330 m warning survives radio interruptions on the HUD. The simulation interpolates lateral position when the nose crosses the barrier plane. The centre must be 1.2 m into the opening. One result per block awards 350 points or removes eight armour, multiplies speed by 0.58 and resets the pass chain. The model leaves a visible hole on impact.
 
 Civilian cars merge into the outside lane. Processing the leaders first limits following speed as the lanes converge. The suspect takes the inside lane. Backup units follow the shoulders and do not collide or score hits. The first brakes beyond the roadblock. The relief unit arrives from behind, then limits the suspect’s normal lateral movement and takes 4 m/s off its cruising pace when within 32 m longitudinally during a forward chase. The existing breakaway still re-arms each contact.
+
+On equal chainage, the car closer to the open side takes priority. After advancing all civilians, hold lateral movement in the taper if either neighbour is closer than 6.4 m longitudinally. Civilian movement continues through the rolling stop with scoring and damage disabled. [The seeded arrivals](../tests/merge-driver.js) check van separation, the patrol opening and time to clear on both sides.
 
 The helicopter follows the local terrain and road tangent. Its gimbal blends between a sweep, the approaching opening and the suspect. WebGL depth-tests six translucent shells without writing depth and projects a soft cone onto the scene. The CPU rasteriser uses three shells and concentric patches aligned to the road grade. Walls can hide the shaft from the camera but do not cast shadows from the lamp. Reduced motion holds the rotors and beacon intensity steady and removes the idle sweep.
 
