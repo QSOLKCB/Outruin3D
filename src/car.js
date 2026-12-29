@@ -390,9 +390,10 @@
   }
   // A pair of reflection lobes. Approximate the shader's falloff with
   // nested patches on the flat-shaded CPU path.
-  function rearPool(cool,brake,van,signal,low){
+  function rearPool(cool,brake,van,signal,low,broken=0){
     const {tri,quad,finish}=mesh();
     for(const d of [-1,1]){
+      if(broken&(d<0?2:8))continue;
       const hue=d===signal?[1,.48,.03]:cool?[.01,.66,1]:[1,.046,.014];
       if(!low){
         quad([0,0,-1],[2*d,0,-1],[2*d,0,-6],[0,0,-6],Ruin.mul(hue,brake?.92:.59),21);

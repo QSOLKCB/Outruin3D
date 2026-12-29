@@ -22,6 +22,7 @@
     Object.defineProperty(window,'Ruin',{value:new Proxy(api,{set(target,key,fn){
       if(key==='view')target[key]=(...args)=>{
         scene=fn(...args);
+        window.observeScene?.(scene);
         const draw=scene.draw;
         scene.draw=(g,...rest)=>{game=g;return draw(g,...rest);};
         return scene;
@@ -46,23 +47,26 @@
     }}),configurable:true});
   }});
   window.current=()=>game;
+  const pixel=new Uint8Array(4);
+  const flush=gl=>gl?.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+  window.sampleDraw=draw=>{
+    const canvas=document.querySelector('#world'),gl=canvas.getContext('webgl');
+    draws=triangles=0;used.clear();
+    const start=now();
+    draw();
+    flush(gl);
+    return {ms:now()-start,draws,triangles,active:used.size,buffers:buffers.size,
+      bytes:[...buffers.values()].reduce((a,b)=>a+b,0),width:canvas.width,height:canvas.height};
+  };
   window.paintTrial=g=>{
     scene.draw(g,'run',g.clock,0,false,1);
     return scene.low;
   };
   window.measure=()=>{
     const canvas=document.querySelector('#world'),gl=canvas.getContext('webgl');
-    const pixel=new Uint8Array(4);
-    const flush=()=>gl?.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
-    advance(16);flush();
+    advance(16);flush(gl);
     const startup=now();
-    const timeDraw=draw=>{
-      draws=triangles=0;used.clear();
-      const t=now();
-      draw();flush();
-      return {ms:now()-t,draws,triangles,active:used.size,buffers:buffers.size,
-        bytes:[...buffers.values()].reduce((a,b)=>a+b,0),width:canvas.width,height:canvas.height};
-    };
+    const timeDraw=window.sampleDraw;
     const render=(g,mode='run')=>timeDraw(()=>scene.draw(g,mode,g.clock,0,false,1));
     const samples={},checks={};
     for(const key of ['combat','courier','pursuit','relay','drift','rally','trial']){
@@ -92,7 +96,7 @@
     // Keep the smaller turntable viewport out of the 640 × 360 driving data.
     const shop={},launcher=document.querySelector('#customise'),roadUploads=uploads.slice();
     if(launcher){
-      launcher.click();advance(16);flush();
+      launcher.click();advance(16);flush(gl);
       const paint=document.querySelector('#parts-colour').children;
       for(const action of ['rotate','repaint']){
         shop[action]=Array.from({length:24},(_,i)=>timeDraw(()=>{

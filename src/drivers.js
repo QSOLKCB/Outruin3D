@@ -166,7 +166,8 @@
       const breath=Math.sin(time*3.56+e.x)*.009;
       const load=e.aim?clamp(1-e.aim.left/depot.roles[e.role].wind):0;
       const pelvis=[.025*walk*Math.sin(step),.921+breath-.038*walk*Math.cos(step)**2-.04*load-.712*fall,-.25*fall];
-      const chest=axes(.079*walk*Math.sin(step),-.075+.19*hit+1.57*fall-.06*load,.06*walk*Math.sin(step)+.14*hit);
+      const twist=(e.turn||0)*hit;
+      const chest=axes(.079*walk*Math.sin(step)+.34*twist,-.075+.19*hit+1.57*fall-.06*load,.06*walk*Math.sin(step)+.14*twist);
       const at=(x,y,z)=>point(pelvis,chest,x,y,z);
       local.draw(m.torso,pelvis,chest);
       local.draw(m.helmet,at(0,.797,.059),compose(chest,axes(-.06*walk*Math.sin(step),.059-.124*hit,.073*hit)));

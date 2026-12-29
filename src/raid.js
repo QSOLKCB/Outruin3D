@@ -134,6 +134,7 @@
     const w=r.weapon,p=r.p;
     r.ammo.loaded--;r.wait=w.delay;r.recoil=.115;r.events.push(w.sound);
     const pellets=r.slot===1?9:1,rail=r.slot===3;
+    r.marker=0;r.confirm=0;
     for(let i=0;i<pellets;i++){
       // One central pellet plus a repeatable cone. Sights tighten the spread.
       const a=i*Math.PI/4,b=i?(.058-.021*r.ads)*(i%2?.75:1):0;
@@ -141,6 +142,8 @@
       let d=ray.range;
       for(const {e,head,d:distance} of ray.hits){
         e.hp=Math.max(0,e.hp-w.damage*(head?2:1));e.hit=.115;r.marker=.13;
+        e.turn=Math.sign((e.x-p.x)*ray.dz-(e.z-p.z)*ray.dx);
+        r.confirm=Math.max(r.confirm,!e.hp?3:head?2:1);
         if(!e.hp){
           r.kills++;e.aim=null;e.fall=.9;e.flash=0;
           r.events.push('impact','down'+e.role);
@@ -167,6 +170,7 @@
         const a=e.aim,dx=p.x-e.x,dz=p.z-e.z;
         if(Math.abs(dx*a.dz-dz*a.dx)<.54 && dx*a.dx+dz*a.dz>0 && clear(r,e,p)) {
           p.hp=Math.max(0,p.hp-Math.round(role.damage*r.rules.raidDamage));r.damage=.34;r.events.push('impact');
+          r.incoming=Math.atan2(-dx,-dz);
           if(!p.hp)r.result='down';
         }
         e.flash=.14;r.events.push('bolt');e.ready=r.t+role.delay*r.rules.raidDelay;e.aim=null;
@@ -244,7 +248,7 @@
     const r=g.raid,p=g.cars[0];
     if(!r?.result)return;
     if(r.result==='extracted') {
-      if(r.cases[0].taken)p.hp+=45;
+      if(r.cases[0].taken){p.hp+=45;Ruin.patch(p);}
       if(r.cases[1].taken)p.rockets=Math.min(9,p.rockets+4);
       if(r.cases[2].taken)p.spare=true;
       g.supplies+=r.haul;

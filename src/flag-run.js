@@ -143,6 +143,7 @@
     const severity=clamp(overlap/(halfWidth*1.65));
     const loss=Math.round(12+severity*(o.kind==='wall'?38:27));
     o.hit=g.clock;o.side=side;f.hits++;
+    Ruin.dent(p,-side,1,severity>.5?2:1);
     p.v*=1-loss/100;p.vx=side*(1.7+severity*3.7);p.hit=.19;p.pitchRate=-.38;
     g.damage=.14+.15*severity;
     notify(g,(o.kind==='wall'?'Wall':'Tyres')+'  −'+loss+'% speed','impact');

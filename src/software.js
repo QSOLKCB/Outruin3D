@@ -152,8 +152,7 @@ Ruin.software = canvas => {
           pixels[j]=pack((q&255)*v-200*alpha,((q>>8)&255)*v-232*alpha,((q>>16)&255)*v-255*alpha);
           continue;
         }
-        z[j]=depth;
-        if(alpha===1)pixels[j]=color;
+        if(alpha===1){z[j]=depth;pixels[j]=color;}
         else {
           const q=pixels[j];
           pixels[j]=pack((q&255)*alpha,((q>>8)&255)*alpha,((q>>16)&255)*alpha);
