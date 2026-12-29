@@ -2,7 +2,7 @@
 // Road chunks and the moving beam volumes share the driving ribbon.
 (() => {
   'use strict';
-  const {random,axes,tangent,slope,mesh,mul,centre}=Ruin;
+  const {random,mesh,mul,centre}=Ruin;
   const amber=0xffbb34,white=0xe6f6ff,red=0xff4728,black=0x0b1018,steel=0x475261;
   function road(r,route,start,low,parts){
     const {quad,finish,pt,pole,strip,terrain,pine,mesa,cactus,bank,detail}=parts;
@@ -107,13 +107,24 @@
     }
     return finish();
   }
-  function beams(g,renderer,world,memo){
-    const p=g.cars[0],q=g.rally,r=g.r;
-    const yaw=Math.atan(tangent(r,p.s))+.7*Math.atan2(p.vx,Math.max(17,p.v));
-    const pitch=Math.atan(slope(r,p.s)*Math.cos(yaw));
-    const frame=axes(yaw,pitch);
-    const volume=memo('dipped',Ruin.courierView.beams);
-    renderer.draw(volume,world(p.x,p.s),frame.map((v,i)=>mul(v,i===2?(q.high?1.68:1):i===0?1.36:1)));
+  // Mean optical density from the car to 40, 80 and 160 m. Sample the
+  // authored bank, including its approach, without advancing the stage.
+  function densities(g){
+    const levels=[g.rally.fog];
+    let last=levels[0],sum=0;
+    for(let i=1;i<=8;i++){
+      const next=Ruin.rally.mist(g.rally,g.cars[0].s+i*20,g.level);
+      sum+=(last+next)*.5;
+      if(i===2 || i===4 || i===8)levels.push(sum/i);
+      last=next;
+    }
+    return levels;
   }
-  Ruin.rallyView={road,pod,beams};
+  function beams(g,renderer,world,memo,pose=Ruin.lampPose(g)){
+    const p=g.cars[0],high=g.rally.high;
+    const volume=memo('beam/'+high,()=>Ruin.courierView.beams(high));
+    const [x,y,z]=pose.frame;
+    renderer.draw(volume,world(p.x,p.s),[x,y,high?mul(z,1.68):z]);
+  }
+  Ruin.rallyView={road,pod,beams,densities};
 })();

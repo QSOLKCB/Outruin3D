@@ -15,6 +15,16 @@
     const a=Math.cos(roll),b=Math.sin(roll);
     return [add(mul(x,a),mul(y,b)),add(mul(y,a),mul(x,-b)),f];
   }
+  // The shell, projected beam and mist volume turn through the same angle.
+  // Suspension pitch and roll stay on the body to keep the cutoff steady.
+  function carYaw(r,p){
+    return Math.atan(Ruin.tangent(r,p.s))+.7*Math.atan2(p.vx,Math.max(17,p.v));
+  }
+  function lampPose(g){
+    const p=g.cars[0],yaw=carYaw(g.r,p),grade=Ruin.slope(g.r,p.s)*Math.cos(yaw);
+    const mode=g.rally?(g.rally.high?3:2):1;
+    return {frame:axes(yaw,Math.atan(grade)),headlights:[Math.sin(yaw),Math.cos(yaw),mode,grade]};
+  }
   function mesh() {
     const data=[];
     function tri(a,b,c,col,m=0) {
@@ -22,6 +32,14 @@
       for(const p of [a,b,c]) data.push(...p,...n,...v,m);
     }
     function quad(a,b,c,d,col,m) {tri(a,b,c,col,m);tri(a,c,d,col,m);}
+    // Asphalt is level across its width. Its three normal slots can carry
+    // lateral position and the two chord slopes instead. Both renderers
+    // then know the actual ribbon, even on a non-sinusoidal drift course.
+    function asphalt(a,b,left,right,col){
+      const c=[b[0]+right-left,b[1],b[2]],d=[a[0]+right-left,a[1],a[2]];
+      const dz=b[2]-a[2],dx=(b[0]-a[0])/dz,dy=(b[1]-a[1])/dz,v=rgb(col);
+      for(const p of [a,b,c,a,c,d])data.push(...p,p===a||p===b?left:right,dx,dy,...v,4);
+    }
     function box(x,y,z,w,h,l,col,m=0) {
       const a=x-w/2,b=x+w/2,c=y-h/2,d=y+h/2,e=z-l/2,f=z+l/2;
       quad([a,c,e],[a,d,e],[b,d,e],[b,c,e],col,m);
@@ -42,7 +60,7 @@
         p=q;
       }
     }
-    return {tri,quad,box,tube,finish:()=>new Float32Array(data)};
+    return {tri,quad,asphalt,box,tube,finish:()=>new Float32Array(data)};
   }
   const vert=`
   attribute vec3 a,n,c;
@@ -57,12 +75,18 @@
     vec3 p=(world-eye)*view;
     gl_Position=vec4(p.xy*scale,p.z*1.0002-.22,p.z);
     normal=model*n; colour=c; mat=m; local=a;
+    if(m==4.){local=n;normal=vec3(0.,1.,-n.z);}
   }`;
   const common=`
   precision highp float;
   uniform vec3 eye,sun,fog,sky,tint;
-  uniform vec3 headlights; // lateral slope, road grade and mode (off, courier, low, high)
-  uniform float night,time,mist;
+  uniform vec4 headlights; // horizontal forward, mode (off, courier, low, high), grade
+  uniform float night,time;
+  uniform vec4 bank;
+  float density(float z){
+    return mix(mix(mix(bank.x,bank.y,clamp(z/40.,0.,1.)),bank.z,clamp(z/40.-1.,0.,1.)),
+               bank.w,clamp(z/80.-1.,0.,1.));
+  }
   uniform sampler2D grain;
   float noise(vec2 p){return texture2D(grain,p).r;}
   vec3 atmosphere(vec3 d){
@@ -98,7 +122,7 @@
       col+=vec3(.71,.86,1.)*star*step(.955,seed)*smoothstep(.04,.22,d.y);
       float moon=length(d-sun);
       col+=vec3(.64,.83,1.)*(.75*(1.-smoothstep(.029,.032,moon))+.22*exp(-moon*11.));
-      if(headlights.z>1.5)col=mix(col,fog,.67*mist*(1.-smoothstep(.0,.48,d.y)));
+      if(headlights.z>1.5)col=mix(col,fog,.83*max(bank.x,bank.w)*(1.-smoothstep(.0,.48,d.y)));
     }
     gl_FragColor=vec4(col,1.);
   }`;
@@ -108,20 +132,35 @@
   uniform float flash;
   uniform vec4 flare,vehicle,spot,escort;
   uniform vec3 lampOrigin;
-  uniform vec2 course,beacons;
+  uniform vec3 course;
+  uniform vec2 beacons;
+  uniform vec3 dock;
   void main(){
+    vec3 delta=world-vehicle.xyz;
+    float ahead=dot(delta.xz,headlights.xy);
+    vec2 off=vec2(delta.x*headlights.y-delta.z*headlights.x,delta.y-ahead*headlights.w);
+    float mist=density(delta.z);
+    if(mat>20.5){
+      // Tail light projected in the moving vehicle's frame. Ground grain
+      // stays fixed to the road. Use a sharper core inside a longer streak.
+      float grain=noise(world.xz*vec2(.48,.12));
+      vec2 q=vec2(abs(local.x)-.72,-local.z-2.54);
+      float u=q.x+.18*(grain-.5);
+      float gain=.55*exp(-4.*u*u-1.33*q.y*q.y)
+                +.65*exp(-19.*u*u-.49*q.y*q.y);
+      gl_FragColor=vec4(colour*gain*(.45+grain),1.);
+      return;
+    }
     if(mat>18.5){
       // Retroreflective sheeting. Return peaks near the beam axis and falls
       // away in the fog. Keep a faint marker outside direct illumination.
-      vec3 diff=world-vehicle.xyz;
-      float z=max(.0,diff.z),high=step(2.5,headlights.z);
-      vec2 off=diff.xy-z*headlights.xy;
+      float z=max(.0,ahead),high=step(2.5,headlights.z);
       float side=off.x/(6.2+z*.19);
       float aim=exp(-side*side)*(.4+.6*(1.-smoothstep(2.,6.,abs(off.y))));
       // Extend only the arrow's dipped-beam return in fog.
       float guide=step(19.5,mat)*(1.-high)*mist;
-      float lit=aim*(1.-smoothstep(38.+high*24.+guide*16.,96.+high*62.+guide*25.,z));
-      float haze=1.-exp(-length(eye-world)*(.006+mist*(.012+.009*high)));
+      float lit=smoothstep(0.,2.,z)*aim*(1.-smoothstep(46.+high*24.+guide*20.,106.+high*62.+guide*32.,z));
+      float haze=1.-exp(-length(eye-world)*(.005+mist*(.009+.010*high)));
       gl_FragColor=vec4(mix(colour*(.18+3.2*lit),fog,haze),1.);
       return;
     }
@@ -178,26 +217,39 @@
       col*=1.-.32*night;
       // Wet track. Project the 24 m grid of lights onto a noisy reflection ray.
       float z=world.z;
-      float lane=world.x-course.x*(51.*sin(z/151.)+22.*sin(z/87.+course.y)+8.*sin(z/55.));
+      float lane=local.x;
       float edge=abs(lane);
       if(headlights.z<1.5)col*=.78+.22*smoothstep(0.,2.,10.7-edge);
       if(headlights.z>1.5){
         col+=vec3(.07,.10,.15)*rim*(.8+fine);
+      }else if(beacons.y>.5){
+        // Stormfront has no street lamps. Pick up the cold sky and rails.
+        col+=(sky*.54+vec3(.34,.48,.68)*exp(-abs(edge-9.2)*.62))*(.35+grooves)*rim;
       }else if(night>.9){
-        vec2 bounce=vec2(lane,z)+ref.xz*7.95/max(.1,ref.y);
-        float pool=exp(-length(vec2(edge-8.,mod(z+12.,24.)-12.)*.21));
-        float ribbon=exp(-abs(abs(bounce.x)-9.+.45*(fine-.5))*.32);
-        float streak=exp(-abs(mod(bounce.y+12.,24.)-12.)*.16);
-        float reflection=.39*pool+.73*ribbon*streak+.41*exp(-abs(edge-9.2)*.72);
+        // Shear the reflected ray into road space before meeting the lamps.
+        float arm=course.z,lower=1.-step(9.,arm);
+        vec2 ray=vec2(ref.x-local.y*ref.z,ref.z);
+        vec2 bounce=vec2(lane,z)+ray*(7.95-1.28*lower)/max(.11,ref.y-local.z*ref.z);
+        float pool=exp(-length(vec2(edge-arm,mod(z+12.,24.)-12.))*.26);
+        float ribbon=abs(abs(bounce.x)-arm+.65*(fine-.5)+1.2*(grooves-.5));
+        float streak=abs(mod(bounce.y+12.,24.)-12.);
+        float sheen=exp(-ribbon*.63-streak*.15);
+        float reflection=.47*pool+.78*sheen+.48*exp(-abs(edge-9.2)*.72);
         vec3 rail=mix(vec3(1.,.05,.35),vec3(.0,.72,1.),smoothstep(-2.,2.,lane));
-        if(headlights.z>.5)rail=mix(vec3(.99,.37,.075),vec3(.05,.53,1.),smoothstep(-2.,2.,lane));
-        if(beacons.y>.5)rail=vec3(.46,.69,.92);
-        col+=(rail*reflection+sky*.55)*(.3+grooves*.94+fine*.36)*rim;
+        if(lower>.5)rail=mix(vec3(.99,.37,.075),vec3(.05,.53,1.),smoothstep(-2.,2.,lane));
+        col+=(rail*reflection+sky*.38+vec3(.54,.47,.65)*sheen*sheen)*(.3+grooves*.94+fine*.36)*rim;
+        col+=rail*pool*.18;
+        if(dock.z>0.){
+          float edgeGlow=exp(-abs(lane-dock.x)*.39);
+          col+=edgeGlow*(vec3(.08,.93,.76)*exp(-abs(z-dock.y)*.16)
+                     +vec3(1.,.47,.14)*exp(-abs(z-dock.z)*.16))*(.38+.28*fine);
+        }
       }
-      vec2 car=world.xz-vehicle.xz;
-      vec2 rear=vec2(abs(car.x)-.71,car.y+2.52);
-      col+=mix(vec3(.99,.076,.02),vec3(.01,.61,1.),max(0.,vehicle.w))*
-        exp(-dot(rear,rear*vec2(2.1,.49)))*(.23+.41*night+.42*abs(vehicle.w))*(fine+.53);
+      if(night<.65){
+        vec2 rear=vec2(abs(delta.x)-.71,delta.z+2.52);
+        col+=mix(vec3(.99,.076,.02),vec3(.01,.61,1.),max(0.,vehicle.w))*
+          exp(-dot(rear,rear*vec2(2.1,.49)))*(.23+.41*night+.42*abs(vehicle.w))*(fine+.53);
+      }
     }else if(mat>4.5 && mat<5.5){
       float f=noise(world.xz*.002+world.y*.0009);
       float grain=noise(world.xz*.023+world.y*.016);
@@ -261,37 +313,31 @@
         col*=.5+.5*smoothstep(0.,.46,world.y);
       }
     }
-    if(headlights.z>1.5){
-      // Project two lights along vehicle heading. High beam has a longer,
-      // narrower throw. Light scattered back from a bank reduces contrast.
+    // Near street lamps skim the sides and roofs of passing vehicles.
+    if(night>.9 && headlights.z<1.5 && beacons.y<.5 && mat>.5 && mat<2.5){
+      float z=world.z;
+      float pulse=1.-smoothstep(0.,12.,abs(mod(z+12.,24.)-12.));
+      vec3 strip=mix(vec3(1.,.14,.26),vec3(.04,.69,1.),.5+.5*ref.x);
+      col+=strip*(.08+.42*rim)*pulse+vec3(.18,.19,.22)*up*pulse;
+    }
+    if(headlights.z>.5){
+      // Fan the dipped pair out towards the shoulders. Long range comes
+      // with a higher cutoff and more backscatter in the driver's sight line.
+      float rally=step(1.5,headlights.z);
       float high=step(2.5,headlights.z);
-      vec3 delta=world-vehicle.xyz;
-      float z=delta.z;
-      if(mat<.5 || (mat>4.5 && mat<8.5))col*=vec3(.46,.53,.72);
-      if(z>1.5 && z<142.){
-        vec2 off=delta.xy-z*headlights.xy;
-        float spread=1.42+z*mix(.188,.139,high);
-        float side=(abs(off.x)-.96-z*.047)/spread;
-        float cone=exp(-side*side)*(1.-smoothstep(.95+high,2.65+high*2.,off.y));
-        float throwLight=smoothstep(1.5,5.,z)*(1.-smoothstep(24.+high*32.,76.+high*66.,z));
-        vec3 lamps=mix(vec3(1.,.86,.63),vec3(.7,.91,1.),high);
-        col+=lamps*cone*throwLight*(.98*colour+vec3(.17,.19,.21));
-        col+=lamps*mist*(.025+.16*high)*throwLight*exp(-.48*side*side);
+      float z=ahead;
+      float range=84.-8.*rally+66.*high;
+      if(mat<.5 || (mat>4.5 && mat<8.5))col*=mix(vec3(.59,.63,.86),vec3(.46,.53,.72),rally);
+      if(z>2. && z<range && abs(mat-3.)>.5 && abs(mat-6.)>.5){
+        float spread=.82+z*(.151+.057*rally-.076*high);
+        float side=(abs(off.x)-.74-z*(.064-.037*high))/spread;
+        float cone=exp(-side*side)*(1.-smoothstep(.91+high,2.25+high*2.,off.y));
+        float reach=smoothstep(2.,5.,z)*(1.-smoothstep(20.+high*36.,range,z));
+        vec3 lamps=mix(vec3(.72,.89,1.),vec3(1.,.81,.51),rally-high);
+        float gain=cone*reach;
+        if(mat>3.5 && mat<4.5)col+=lamps*gain*(.29+.62*col);
+        else col+=lamps*gain*(.61*colour+vec3(.12,.15,.18));
       }
-    }else if(headlights.z>.5){
-      // Project twin dipped headlights onto the same wet road, posts and
-      // traffic. Light falls off vertically above the cut-off of the beams.
-      vec3 delta=world-vehicle.xyz;
-      float z=delta.z;
-      if(z>1.5 && z<84.){
-        vec2 offset=delta.xy-headlights.xy*z;
-        float spread=.65+z*.115;
-        float side=(abs(offset.x)-.91-z*.043)/spread;
-        float cone=exp(-side*side)*(1.-smoothstep(.85,2.1,offset.y));
-        float falloff=smoothstep(1.5,5.,z)*(1.-smoothstep(18.,84.,z));
-        col+=cone*falloff*(.93*colour+vec3(.16,.23,.29));
-      }
-      if(mat<.5 || (mat>4.5 && mat<8.5))col*=vec3(.59,.63,.86);
     }
     if(beacons.x>=0.){
       // Light-bar spill. Project the coloured pools along the road tangent,
@@ -330,10 +376,14 @@
     float haze=1.-exp(-dist*(night==.25?.014:(.00255+.0011*night)));
     if(headlights.z>1.5){
       float high=step(2.5,headlights.z);
-      float lowLayer=.79+.21*noise(world.xz*.006+time*.006);
-      haze=1.-exp(-max(0.,dist-8.)*(.007+mist*(.021+.014*high)*lowLayer));
+      float lowLayer=.76+.34*noise(world.xz*.012);
+      haze=1.-exp(-max(0.,dist-8.)*(.007+mist*(.018+.012*high)*lowLayer));
+      float cone=1.-smoothstep(.0,1.,length(off*vec2(1.,2.))/(2.+.31*max(0.,ahead)));
+      float veil=mist*cone*smoothstep(3.,28.,ahead)*(.07+.34*high);
+      col=mix(col,fog+vec3(.37,.46,.54)*veil,haze);
+    }else{
+      col=mix(col,fog,haze);
     }
-    col=mix(col,fog,haze);
     gl_FragColor=vec4(col,alpha);
   }`;
   const palettes=[
@@ -373,7 +423,7 @@
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
       const u={prog};
-      for(const key of 'origin model view eye scale time sky sun fog night tint flash flare vehicle course beacons spot escort lampOrigin headlights mist'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
+      for(const key of 'origin model view eye scale time sky sun fog night tint flash flare vehicle course beacons spot escort lampOrigin headlights bank dock'.split(' ')) u[key]=gl.getUniformLocation(prog,key);
       return u;
     }
     const p=program(vert,frag), sky=program(skyVertex,skyFrag);
@@ -413,8 +463,8 @@
         gl.uniformMatrix3fv(u.view,false,cam.basis.flat());
         gl.uniform2f(u.scale,cam.f/cam.aspect,cam.f);
         for(const [key,val] of Object.entries({eye:cam.eye,sky:rgb(top),fog:rgb(fog),tint:rgb(tint),sun:unit(sun)})) gl.uniform3fv(u[key],val);
-        gl.uniform3fv(u.headlights,patrol?.headlights||[0,0,0]);
-        gl.uniform1f(u.mist,patrol?.fog||0);
+        gl.uniform4fv(u.headlights,patrol?.headlights||[0,0,0,0]);
+        gl.uniform4fv(u.bank,patrol?.bank||[0,0,0,0]);
         gl.uniform1f(u.night,night);gl.uniform1f(u.time,time);
         if(u===sky) {
           gl.disable(gl.DEPTH_TEST);
@@ -426,11 +476,13 @@
       gl.uniform2f(p.beacons,patrol?.red??-1,patrol?.index===4?1:0);
       gl.uniform4fv(p.flare,flare);
       gl.uniform4fv(p.vehicle,vehicle);
+      const bay=patrol?.dock;
+      gl.uniform3f(p.dock,bay?.x||0,bay?.s||0,bay?.end||0);
       gl.uniform4fv(p.spot,patrol?.spot||[0,0,0,0]);
       gl.uniform3fv(p.lampOrigin,patrol?.origin||[0,0,0]);
       gl.uniform4fv(p.escort,patrol?.escort||[0,0,0,0]);
       const profile=Ruin.routes[route];
-      gl.uniform2f(p.course,profile?.bend||0,profile?.seed||0);
+      gl.uniform3f(p.course,profile?.bend||0,profile?.seed||0,route===2?9.38:8.46);
       gl.enable(gl.DEPTH_TEST);
       for(const i of attributes) gl.enableVertexAttribArray(i);
     }
@@ -455,12 +507,15 @@
         gl.drawArrays(gl.TRIANGLES,0,data.length/10);
         gl.colorMask(true,true,true,true);
       }
-      const shaft=data[9]===16 || data[9]===18;
-      if(shaft)gl.depthMask(false);
+      const pool=data[9]===21;
+      const translucent=data[9]===16 || data[9]===18 || pool || data[9]===6;
+      if(pool)gl.blendFunc(gl.ONE,gl.ONE);
+      if(translucent)gl.depthMask(false);
       gl.drawArrays(gl.TRIANGLES,0,data.length/10);
-      if(shaft)gl.depthMask(true);
+      if(translucent)gl.depthMask(true);
+      if(pool)gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     }
     return {begin,draw,release};
   }
-  Object.assign(Ruin,{add,sub,mul,unit,cross,axes,rgb,mesh,renderer,palettes});
+  Object.assign(Ruin,{add,sub,mul,unit,cross,axes,rgb,mesh,renderer,palettes,carYaw,lampPose});
 })();

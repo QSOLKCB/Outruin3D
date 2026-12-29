@@ -105,6 +105,10 @@
       }
     }
     function strip(a,b,x1,x2,h,col,material=8,h2=h) {
+      if(material===4){
+        main.asphalt(pt(x1,a,h),pt(x1,b,h),x1,x2,col);
+        return;
+      }
       quad(pt(x1,a,h),pt(x1,b,h),pt(x2,b,h2),pt(x2,a,h2),col,material);
     }
     function pole(x,s,y,w,h,l,col,mat=0) {

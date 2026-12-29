@@ -2,7 +2,7 @@
 // of the same analytical road ribbon as the cargo simulation.
 (() => {
   'use strict';
-  const {mesh,axes,centre,height,clamp}=Ruin;
+  const {mesh,axes,centre,height}=Ruin;
   const navy=0x101728,metal=0x3b536b,mint=0x39ffcb,amber=0xffa937,white=0xdafcff;
   function rack(model,count,warning){
     const {box,finish}=mesh(),h=Ruin.patrol.roof(model);
@@ -78,17 +78,17 @@
     strip(b.end-.39,b.end,-3.5,3.5,amber);
     return finish();
   }
-  function beams(){
+  function beams(high=false){
     // Thin overlapping volumes soften the cutoff above the dipped lights.
     const {quad,finish}=mesh();
     for(const d of [-1,1])for(let ring=1;ring<=3;ring++){
-      const p=(i,t)=>[d*(.81+t*1.5)+Math.cos(i*Math.PI/5)*(.09+t*ring*1.08),
-        .68-.73*t+Math.sin(i*Math.PI/5)*(.09+t*ring*.39),2.37+t*28];
+      const p=(i,t)=>[d*(.74+t*(high?1.33:1.79))+Math.cos(i*Math.PI/5)*(.09+t*ring*1.13),
+        .68-(high?.24:.73)*t+Math.sin(i*Math.PI/5)*(.09+t*ring*.39),2.37/(high?1.68:1)+t*28];
       for(let j=0;j<10;j++)quad(p(j,0),p(j+1,0),p(j+1,1),p(j,1),[.019,0,0],16);
     }
     return finish();
   }
-  function draw(g,renderer,world,memo,glow,reduced=false){
+  function draw(g,renderer,world,memo,glow,reduced=false,pose=Ruin.lampPose(g)){
     const {courier:q,r}=g,p=g.cars[0],bay=Ruin.courier.destination(q);
     const side=bay?Math.sign(bay.x):1;
     if(bay && bay.s-p.s<245){
@@ -125,17 +125,7 @@
           turning?'#ffb51b':'#ff2909',turning?pulse:.72);
       }
     }
-    const yaw=Math.atan(Ruin.tangent(r,p.s))+Math.atan2(p.vx,Math.max(p.v,17))*.7;
-    const tilt=Math.atan(Ruin.slope(r,p.s)*Math.cos(yaw));
-    if(renderer.low){
-      const pool=memo('pool',Ruin.airwatch.pool);
-      for(const z of [9,22,36]){
-        const s=p.s+z,frame=axes(yaw,Math.atan(Ruin.slope(r,s)*Math.cos(yaw)));
-        const at=world(clamp(p.x+z*p.vx*.7/Math.max(17,p.v),-8,8),s,.112);
-        renderer.draw(pool,at,frame.map((v,i)=>Ruin.mul(v,i===2?10:2+z*.12)));
-      }
-    }
-    renderer.draw(memo('dipped',beams),world(p.x,p.s),axes(yaw,tilt));
+    renderer.draw(memo('beam/false',beams),world(p.x,p.s),pose.frame);
   }
   Ruin.courierView={rack,gantry,terminal,floor,beams,draw};
 })();
