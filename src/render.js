@@ -500,11 +500,16 @@
     }
     function draw(data,pos=[0,0,0],basis=null,flash=0) {
       if(!data?.length) return;
+      const count=data.length/10;
       if(!cache.has(data)){
         const buffer=gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
         gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
-        cache.set(data,{buffer});
+        // Depot columns and Flag Run obstacles start with floor shadows.
+        // Cache the end of that prefix in vertices, sharing one GPU buffer.
+        let shadow=0;
+        while(shadow<count && data[shadow*10+9]===6)shadow+=3;
+        cache.set(data,{buffer,shadow});
       }
       const b=cache.get(data);
       b.tick=tick;
@@ -512,18 +517,26 @@
       attributes.forEach((id,i)=>gl.vertexAttribPointer(id,i===3?1:3,gl.FLOAT,false,40,i*12));
       gl.uniform3fv(p.origin,pos);gl.uniformMatrix3fv(p.model,false,basis?basis.flat():identity);
       gl.uniform1f(p.flash,flash);
+      const first=b.shadow;
+      if(first){
+        gl.depthMask(false);
+        gl.drawArrays(gl.TRIANGLES,0,first);
+        gl.depthMask(true);
+        if(first===count)return;
+      }
+      const material=data[first*10+9];
       // One depth prepass keeps the translucent replay from showing its
       // interior and building up opacity across dozens of overlapping parts.
-      if(data[9]===17){
+      if(material===17){
         gl.colorMask(false,false,false,false);
-        gl.drawArrays(gl.TRIANGLES,0,data.length/10);
+        gl.drawArrays(gl.TRIANGLES,first,count-first);
         gl.colorMask(true,true,true,true);
       }
-      const pool=data[9]===21;
-      const translucent=data[9]===16 || data[9]===18 || pool || data[9]===6;
+      const pool=material===21;
+      const translucent=material===16 || material===18 || pool;
       if(pool)gl.blendFunc(gl.ONE,gl.ONE);
       if(translucent)gl.depthMask(false);
-      gl.drawArrays(gl.TRIANGLES,0,data.length/10);
+      gl.drawArrays(gl.TRIANGLES,first,count-first);
       if(translucent)gl.depthMask(true);
       if(pool)gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     }
