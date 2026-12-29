@@ -140,3 +140,12 @@ test('bridge warning glyphs clear the tower base on every signed approach',()=>{
   }
   expect(signs).toBe(11);
 });
+
+test('bridge shadows only blend over the deck in their own section',()=>{
+  for(const low of [false,true])for(let i=4;i<9;i++){
+    const {core}=build(1,i,low);
+    const shadows=vertices(core,6);
+    expect(shadows.length).toBeGreaterThan(0);
+    expect(shadows.every(([,,s])=>s>=96*i && s<=96*(i+1))).toBe(true);
+  }
+});

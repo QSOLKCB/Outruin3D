@@ -287,8 +287,9 @@
               quad(a,side(a),side(foot),foot,ivory);
             }
           }
+          // Blend onto this deck. The previous section draws later.
           const v=(x,z)=>pt(x,start+t+z,.035);
-          if(d>0)quad(v(-10,0),v(10,-3),v(10,-2.85),v(-10,.15),[.17,0,0],6);
+          if(d>0)quad(v(-10,3),v(10,0),v(10,.15),v(-10,3.15),[.17,0,0],6);
         }
       }
       for(const y of [83,88])strip(start+y,start+y+1.4,-10,10,.034,[.27,0,0],6);
