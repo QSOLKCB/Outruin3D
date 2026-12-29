@@ -1,5 +1,11 @@
 # Outruin 3D · Engineering notes
 
+## After Dark
+
+The [O3D-R005 report](O3D-R005.md) includes matched WebGL and CPU views, beam geometry, fog samples, contrast probes, costs and commands. Run `bun test tests/after-dark.test.js` for the geometry and CPU checks. [The live browser test](../tests/night_browser.py) checks switching beams, muted runs, reflections and returning to daylight.
+
+[Asphalt](../src/render.js) is material 4. Its three normal fields store lateral position, lateral slope and grade. This works because the cross-section is level. The shader reconstructs the normal from grade. [The CPU rasteriser](../src/software.js) reconstructs positions from reciprocal depth, shades the ends of spans up to eight pixels wide and interpolates the colour while testing depth per pixel. Other surfaces retain flat shading. Material 21 adds light to the visible surface without writing depth. Its GL pass restores standard alpha blending.
+
 ## The Living Highway
 
 See [O3D-R004](O3D-R004.md) for paired views, terrain interpolation, buffer counts, timings and reproduction commands. [The road builder](../src/road.js) samples both ends of each 96 m section in route coordinates. [Rally](../src/rally-view.js) shares the terrain sampler with a 4 m step in place of 6 m. Keep gameplay markers in the main mesh. Pass a separate `detail` builder for optional trim and supply the active courier stops to keep the delivery side clear of nearby buildings.
@@ -102,7 +108,7 @@ The car centre meets loose ground at 4.45 m from the centre line and the rail at
 
 **Visibility.** [The stage renderer](../src/rally-view.js) streams 96 m chunks with distant tree silhouettes (Labs 01 and 09). There are no street lamps. The [shader](../src/render.js) projects twin cones onto the road and scenery, using grade and lateral velocity to aim. Dipped beams fade by 76 m, high beams by 142 m. Reflective material 19 returns a stronger signal near the beam axis. The lamp geometry and analytic attenuation adapt Labs 13 and 17. They approximate scattering without marching rays or tracking occluders.
 
-Fog begins 182 m before a marked apex, eases in over 96 m and clears by 118 m beyond it. Local density increases distance haze and brightens the beam, especially on high. The software fallback samples at triangle centres. Both renderers read the same density and leave physics and call timing unchanged.
+Fog begins 182 m before a marked apex, eases in over 96 m and clears by 118 m beyond it. Both renderers sample the same bank ahead, interpolating between local density and the mean densities to 40, 80 and 160 m. This increases distance haze and brightens the beam, especially on high. The dashboard, calls and music continue to use simulation state.
 
 **Repeatability.** [The tests](../tests/rally.test.js) drive each combination twice with [20 Hz inputs](../tests/rally-driver.js) and compare splits. The driver uses road curvature and pace notes, brakes for the apex and dips the lights in fog. All 27 combinations can earn Gold. Holding the throttle without steering misses Gold in all 27. This checks feasibility with precise inputs. Human difficulty still needs playtesting.
 
@@ -148,7 +154,7 @@ The lane target also sets the indicator direction. A signal begins 264 m before 
 
 [The courier view](../src/courier-view.js) places the entry gantry and exit stripe at the same distances the simulation tests. A short ribbon follows the grade. The rack loses a case at each delivery. Traffic uses the existing near and far meshes, contact footprints and projected tail light glows. Lab 01 keeps the active scenery local to the camera.
 
-[WebGL](../src/render.js) projects two tapered beams along the car’s grade and heading with an 84 m fade. Nested translucent shells suggest scattering near the headlights (Lab 17). The wet road uses the 24 m lamp pattern, procedural grain and warm and cool reflections. Analytic body reflections and lit window interiors reuse Labs 05, 08 and 13. Light is additive and does not cast dynamic shadows. [Software rendering](../src/software.js) uses three pools on the road, translucent shells and a darker palette. Both paths share the same delivery rules.
+Both renderers project two tapered beams along the car’s grade and heading with an 84 m fade. Nested translucent shells suggest scattering near the headlights (Lab 17). The wet road uses the 24 m lamp pattern, coloured reflections and light at the active delivery gates. WebGL adds procedural grain and a projected reflection ray. Analytic body reflections and lit window interiors reuse Labs 05, 08 and 13. The software renderer uses simpler pools and samples traffic lighting at triangle centres. Both paths share the same delivery rules.
 
 [The courier tests](../tests/courier.test.js) run [a 20 Hz input driver](../tests/courier-driver.js) twice for every route, vehicle and difficulty. They compare receipts and check deadline ties, interrupted unloading, auto-throttle, damage, checkpoint isolation and renderer placement. The driver can read exact distances and velocities. The 27 combinations establish reachability with scripted inputs. Human difficulty still needs playtesting.
 
