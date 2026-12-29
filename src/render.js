@@ -205,6 +205,18 @@
       col+=sunlit*(2.3*pow(glint,108.)+.21*pow(glint,12.));
       col+=mix(tint,neon,night)*(.09+.49*night)*band;
       col+=rim*(.13+night*.26)*mix(sky,neon,night);
+      if(mat>1.06 && mat<1.45){
+        // Cool and warm strips in the reflected hemisphere. Broaden the
+        // highlight on satin and shift the edge colour on pearl.
+        vec3 panel=mix(vec3(1.,.76,.48),vec3(.56,.84,1.),smoothstep(-.2,.2,ref.x));
+        float edge=abs(ref.y-.54);
+        if(mat>1.19 && mat<1.31){
+          col=mix(col,colour*(light*.92+.15),.84)+panel*(.07+.12*rim)*exp(-edge*5.);
+        }else{
+          col+=panel*(.14+.26*rim)*exp(-edge*32.)*(1.-night*.55);
+          if(mat>1.31)col+=mix(vec3(.62,.23,.9),vec3(.04,.94,1.),up)*(.055+.71*rim+.16*line);
+        }
+      }
     }else if(mat>2.5 && mat<3.5){
       col=colour;
     }else if(mat>3.5 && mat<4.5){

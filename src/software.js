@@ -220,7 +220,15 @@ Ruin.software = canvas => {
       const lit=mat===21?1:mat>=19?.2+3.6*beam:shade*dim+beam*1.05;
       if(mat===21)haze=0;
       const a=255*lit*(1-haze)*(1-flash),b=255*haze;
-      const col=pack(data[i+6]*a+fog[0]*b+flash*255,data[i+7]*a+fog[1]*b+flash*80,data[i+8]*a+fog[2]*b);
+      let red=data[i+6]*a+fog[0]*b+flash*255,green=data[i+7]*a+fog[1]*b+flash*80,blue=data[i+8]*a+fog[2]*b;
+      if(mat>1 && mat<1.5){
+        const facing=Math.abs(front[0]*x+front[1]*y+front[2]*k);
+        const edge=1-Math.min(1,facing);
+        const sheen=(mat===1.25?8*edge:33*edge*edge+35*diff**8)*(1-night*.62)*(1-flash);
+        red+=sheen;green+=sheen;blue+=sheen;
+        if(mat===1.375){green+=52*edge;blue+=82*edge;}
+      }
+      const col=pack(red,green,blue);
       const alpha=mat===21?3:mat===17?2:mat===16?-data[i+6]:mat===6?1-data[i+6]:1;
       if(Math.min(p[2],p[5],p[8])<.15)clip(p,col,alpha);
       else raster(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],col,alpha);

@@ -56,13 +56,14 @@
     const flush=()=>gl?.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
     advance(16);flush();
     const startup=now();
-    const render=(g,mode='run')=>{
+    const timeDraw=draw=>{
       draws=triangles=0;used.clear();
       const t=now();
-      scene.draw(g,mode,g.clock,0,false,1);flush();
+      draw();flush();
       return {ms:now()-t,draws,triangles,active:used.size,buffers:buffers.size,
         bytes:[...buffers.values()].reduce((a,b)=>a+b,0),width:canvas.width,height:canvas.height};
     };
+    const render=(g,mode='run')=>timeDraw(()=>scene.draw(g,mode,g.clock,0,false,1));
     const samples={},checks={};
     for(const key of ['combat','courier','pursuit','relay','drift','rally','trial']){
       const g=key==='combat'?Ruin.create(0,0,2):key==='pursuit'?Ruin.pursuit.start(0,2,4):
@@ -88,8 +89,23 @@
       for(const s of [0,960,2112]){g.cars[0].s=s;render(g);}
       restarts.push(render(Ruin.create(),'menu'));
     }
+    // Keep the smaller turntable viewport out of the 640 × 360 driving data.
+    const shop={},launcher=document.querySelector('#customise'),roadUploads=uploads.slice();
+    if(launcher){
+      launcher.click();advance(16);flush();
+      const paint=document.querySelector('#parts-colour').children;
+      for(const action of ['rotate','repaint']){
+        shop[action]=Array.from({length:24},(_,i)=>timeDraw(()=>{
+          if(action==='rotate')window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight'}));
+          else paint[(i+1)%8].click();
+          advance(16);
+        }));
+      }
+      if(timeDraw(()=>advance(16)).draws)throw Error('Idle workshop redrew');
+      document.querySelector('#cancelPaint').click();
+    }
     if(gl&&gl.getError())throw Error('WebGL error');
-    return {startup,samples,checks,roads,uploads,restarts,low:scene.low};
+    return {startup,samples,checks,roads,uploads:roadUploads,restarts,shop,low:scene.low};
   };
   // Isolate the corner signs by removing only its road-book record from
   // chunk generation. The already-built ribbon and camera are unchanged.

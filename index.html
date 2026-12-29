@@ -19,6 +19,7 @@
   <script defer src="src/render.js"></script>
   <script defer src="src/software.js"></script>
   <script defer src="src/car.js"></script>
+  <script defer src="src/garage.js"></script>
   <script defer src="src/patrol.js"></script>
   <script defer src="src/airwatch.js"></script>
   <script defer src="src/road.js"></script>
@@ -80,6 +81,7 @@
     <header>
       <div class="brand"><img alt="" src="icon.svg">QSOL-IMC</div>
       <div class="tools">
+        <button id="customise" title="The Garage (J)" aria-label="The Garage" aria-keyshortcuts="J" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M2 20V8l10-5 10 5v12M6 20V10h12v10M6 14h12M6 18h12"/></svg><span>Garage</span></button>
         <button id="level" title="Change difficulty (G)"><span>Difficulty</span><b id="levelName"></b><svg><use href="#next"/></svg></button>
         <button id="help" title="Controls (H)" aria-label="Controls"><svg><use href="#keys"/></svg><span>Controls</span></button>
         <button id="sound" title="Toggle sound (M)" aria-label="Sound"><svg><use href="#volume"/></svg></button>
@@ -280,6 +282,33 @@
       <button data-fps="use">Use</button><button data-fps="fire">Fire</button>
     </div>
   </section>
+  <dialog id="workshop" aria-labelledby="garageName">
+    <section id="bench">
+      <div class="eyebrow"><i></i>The Garage</div>
+      <h2 id="garageName"></h2>
+      <div id="garageSpec" class="tiny"></div>
+      <div id="parts">
+        <fieldset><legend class="tiny">Paint <output id="paintName"></output></legend><div id="parts-colour"></div></fieldset>
+        <fieldset><legend class="tiny">Finish</legend><div id="parts-finish"></div></fieldset>
+        <fieldset><legend class="tiny">Stripes</legend><div id="parts-stripe"></div></fieldset>
+        <fieldset><legend class="tiny">Wheels</legend><div id="parts-wheel"></div></fieldset>
+      </div>
+      <div id="garageActions">
+        <button id="factory">Reset</button>
+        <button id="applyPaint" class="primary">Apply <svg><use href="#next"/></svg></button>
+      </div>
+      <div id="garageNote" role="status"></div>
+    </section>
+    <section id="turntable" aria-label="Vehicle preview">
+      <div id="orbit" tabindex="0" role="group" aria-label="Drag or use left and right arrows to rotate"></div>
+      <button id="kit" aria-pressed="false">Combat kit</button>
+      <button id="cancelPaint" title="Cancel (Esc)" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
+      <div id="viewBar">
+        <div class="tiny">Drag or use ← → to rotate</div>
+        <div id="views" role="group" aria-label="View"></div>
+      </div>
+    </section>
+  </dialog>
   <dialog id="casebook" aria-labelledby="bureauName">
     <div class="bureauBar">
       <svg aria-hidden="true"><use href="#badge"/></svg>

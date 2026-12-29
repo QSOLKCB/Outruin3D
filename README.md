@@ -21,6 +21,16 @@ The game uses driving and lighting techniques from [GameTricks](https://github.c
 
 **New driver?** Open **Controls** with **H** and choose a mode in the guide. On larger screens, hover over a race or focus its button to see the objective in the garage. Pause with **P** or **Esc** for the current mode’s guide, camera and mixer. On a standard gamepad, use **Start** to pause, **D-pad left/right** to move between actions and **A** to confirm.
 
+## The Garage
+
+On the refinement branch, choose a car with **↑ / ↓**, then press **J** or tap the **Garage** icon. Drag across the car or use **← / →** to turn it. Try **Cabin** for a roof-off look at the instruments and seats, or **Combat kit** to see the car with its weapons fitted.
+
+![An Iris Jackal GT with pearl paint, ice stripes and rally wheels in the Garage](docs/garage/custom-webgl.jpg)
+
+Choose a paint colour, finish, stripe and wheel design. **Apply** keeps the look for that car. **Reset** previews the factory setup. **Esc** or the close button discards unapplied edits. If storage is blocked, applied choices last for the session. Handling, weapons, records, ghosts and police liveries stay independent. [See all three cars and the software renderer](docs/O3D-R007.md).
+
+On a standard gamepad, tilt the **right stick right** from centre to open the Garage. Use the **D-pad** to move between controls, **A** to select, **LB / RB** to turn the car and **B** to close.
+
 ## Last Car Running
 
 **Press L** in the garage, select **Last Car Running** or press **View / Back** on a gamepad. Pick any route, car and class. You start sixth in a rolling field. All six cars are unarmed. You have five checkpoints to get down to one survivor.
@@ -378,6 +388,7 @@ Press **M** for master mute. Open **Controls** in the garage or pause with **P**
 | Action | Keyboard and mouse | Standard gamepad |
 | --- | --- | --- |
 | Pick route / car | Left and right / up and down | D-pad |
+| Open The Garage | J | Tilt right stick right |
 | Change difficulty in garage | G | RB |
 | Start a race | Enter | A |
 | Start Last Car Running | L | View / Back |

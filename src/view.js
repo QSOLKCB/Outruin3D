@@ -56,6 +56,7 @@
     let chase=null;
     const store=new Map(),chunks=new Map(), particles=[];
     const memo=(key,fn)=>{if(!store.has(key)) store.set(key,fn());return store.get(key);};
+    const coach=Ruin.coachwork(renderer,memo);
     let cam,w,h,r,stage,player,menu,focus,inSight,red,patrol,courier,rally,drift,night;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const world=(x,s,y=0)=>[centre(r,s)+x,height(r,s)+y,s];
@@ -146,7 +147,8 @@
       const lod=!near || (renderer.low && c.id!==0);
       const trim=c.patrol?'patrol':c.suspect?'suspect':c.solo?'solo':'race';
       const wear=patrol?Ruin.patrol.damageStage(c,patrol):0;
-      let geo=shell(c,lod,trim,wear);
+      const personal=c.id===0 && !lod && !patrol && !c.patrol && !c.suspect;
+      let geo=personal?coach.shell(model,trim):shell(c,lod,trim,wear);
       if(c.disabledByPlayer&&c.down>1&&!reduced.matches){
         // A rival reboots. Break up and re-form its distant shell under the blast.
         const frame=[1,3,5,8,5,3,1][Math.floor((1.9-c.down)*7/.9)];
@@ -186,7 +188,7 @@
       for(const side of [-1,1]) {
         if(near || !renderer.low) for(const end of [-1,1]) {
           const pos=add(at,add(mul(axles[0],side*1.014),add(mul(axles[1],.428),mul(axles[2],end*1.46))));
-          renderer.draw(memo('wheel'+lod,()=>wheel(lod)),pos,
+          renderer.draw(lod?memo('wheeltrue',()=>wheel(true)):coach.rim(personal?coach.wheel(model):model),pos,
             axes(yaw+(side<0?Math.PI:0)+(end===1?.26*c.steer-(drift?clamp(drift.angle*.008,-.36,.36):0):0),-side*s/.424));
         }
         if(near) {
@@ -419,15 +421,22 @@
       }
       ctx.stroke();ctx.restore();
     }
-    function draw(g,mode,time,dt,far=false,quality=1) {
+    function resize(quality,menu) {
       w=canvas.clientWidth;h=canvas.clientHeight;
-      if(!w || !h) return;
-      menu=mode==='menu';
+      if(!w || !h)return false;
       const ratio=Math.min(1.65,devicePixelRatio,Math.sqrt((renderer.low?(menu?900000:384000):2450000)/(w*h)))*quality;
       const width=Math.max(1,Math.round(w*ratio)),heightPx=Math.max(1,Math.round(h*ratio));
       if(canvas.width!==width || canvas.height!==heightPx){canvas.width=width;canvas.height=heightPx;}
       if(fx.width!==w || fx.height!==h){fx.width=w;fx.height=h;}
       ctx.clearRect(0,0,w,h);
+      return true;
+    }
+    function preview(state){
+      if(resize(1,true))coach.preview(w/h,state);
+    }
+    function draw(g,mode,time,dt,far=false,quality=1) {
+      menu=mode==='menu';
+      if(!resize(quality,menu))return;
       if(g.raid){depot(g.raid,w,h);return;}
       const aspect=w/h,vertical=aspect<.93;
       stage=g.route;r=g.r;player=g.cars[0];
@@ -446,8 +455,16 @@
         const angle=yaw+.845+.037*Math.sin(time*.31);
         const dist=vertical?8.45:7.65;
         const eye=add(world(x,s,vertical?2.02:2.055),[-dist*Math.sin(angle),0,-dist*Math.cos(angle)]);
-        const f=vertical?aspect*2.66:Math.max(1.18,Math.min(2.11,aspect*1.106));
-        cam={eye,basis:axes(angle-(vertical?0:Math.atan(.36*aspect/f)),vertical?-.152:-.097),f,aspect};
+        let f=Math.max(1.18,Math.min(2.11,aspect*1.106)),pitch=-.097;
+        if(vertical){
+          // Fit the silhouette in the clear strip between logo and selector.
+          // On short phones the selector's pixel minimum dominates its vh rule.
+          const top=document.querySelector('#launch h1').getBoundingClientRect().bottom/h;
+          const bottom=document.getElementById('ride').getBoundingClientRect().top/h;
+          f=Math.min(aspect*2.66,Math.max(.9,5.75*(bottom-top)));
+          pitch=-.152-Math.atan((1-top-bottom)/f);
+        }
+        cam={eye,basis:axes(angle-(vertical?0:Math.atan(.36*aspect/f)),pitch),f,aspect};
       } else {
         // Blend chassis travel, road ahead and the changing gap to the pack.
         const reset=!chase || chase.car!==player || !dt || Math.abs(chase.s-s)>20;
@@ -573,7 +590,7 @@
       renderer.end?.();
       if(!menu && (q && rear || g.lastCar && packMirror))rearView(g,time,section,lighting);
     }
-    return {draw,effect,clear:()=>{particles.length=0;pyro.clear();},low:!!renderer.low};
+    return {draw,effect,preview,coach,clear:()=>{particles.length=0;pyro.clear();},low:!!renderer.low};
   }
   Ruin.view=view;
 })();

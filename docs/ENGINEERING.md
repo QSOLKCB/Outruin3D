@@ -1,5 +1,11 @@
 # Outruin 3D · Engineering notes
 
+## The Garage
+
+[O3D-R007](O3D-R007.md) covers the model changes, paint codes, matched captures, rendering costs and offline size. [The workshop](../src/garage.js) owns per-chassis preferences and a temporary draft. [The view](../src/view.js) selects personal geometry only for the player's own road car. Keep the simulation's `paint`, `spec` and replay records independent. The canvas is shared. A modal preview redraws on input or resize and releases its temporary meshes when replaced or closed.
+
+Run `bun test tests/garage.test.js` for decode, mesh and lifetime checks. [The browser test](../tests/garage_browser.py) compares pixels, navigates by several input paths and checks both renderers with and without storage. [The frame probe](../tools/frames.py) reports rotation and repainting separately from the full-size menu and driving scenes.
+
 ## After Dark
 
 The [O3D-R005 report](O3D-R005.md) includes matched WebGL and CPU views, beam geometry, fog samples, contrast probes, costs and commands. Run `bun test tests/after-dark.test.js` for the geometry and CPU checks. [The live browser test](../tests/night_browser.py) checks switching beams, muted runs, reflections and returning to daylight.
@@ -391,6 +397,7 @@ uv run --no-project --with playwright==1.62.0 python tests/browser.py
 uv run --no-project --with playwright==1.62.0 python tests/browser.py http://127.0.0.1:8000/Outruin3D/
 uv run --no-project --with playwright==1.62.0 python tests/audio_browser.py
 uv run --no-project --with playwright==1.62.0 python tests/release_browser.py
+uv run --no-project --with playwright==1.62.0 python tests/garage_browser.py
 ```
 
 On 26 December 2026, headless Chromium 151.0.7922.34 passed both paths. The checks use a controlled animation clock, Chromium’s software WebGL implementation for the keyboard pass and disabled WebGL for the touch and full-race pass. Both paths exercised route and vehicle selection, controls, pause, camera switching, restart and return to menu. Both also exercised a pre-race forfeit and a successful extraction through the player controls, including simultaneous left Ctrl aiming, movement and fire, switching through all four weapons, reloading and transfer of armour to the grid. The WebGL pass checked that a real mouse capture click leaves the magazine full, tested wheel selection, and launched a seeker during a held mouse burst. Both paths checked class selection and all four vehicle weapon slots. The software pass also exercised simultaneous touch inputs, the Swap button, the mid-race stop and return, simulated gamepad buttons, a complete Cinder Pass race, next route and separate best times after changing difficulty and reloading.
