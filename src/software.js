@@ -110,17 +110,18 @@ Ruin.software = canvas => {
         haze=1-Math.exp(-Math.max(0,distance-8)*(.007+mist*(high?.034:.02)));
         if(basis===identity && pos[2]===0){
           const ahead=(data[i+2]+data[i+12]+data[i+22])/3-car[2];
-          if(ahead>1 && ahead<(high?142:76)){
+          const reach=high?142:76+(mat===20?mist*32:0);
+          if(ahead>1 && ahead<reach){
             const side=(data[i]+data[i+10]+data[i+20])/3-car[0]-ahead*lamps[0];
             const up=(data[i+1]+data[i+11]+data[i+21])/3-car[1]-ahead*lamps[1];
-            const spread=mat===19?6.2+ahead*.19:2.6+ahead*(high?.18:.24);
+            const spread=mat>=19?6.2+ahead*.19:2.6+ahead*(high?.18:.24);
             beam=Math.exp(-((side/spread)**2))*clamp(5-up)*
-              clamp(((high?142:76)-ahead)/(high?78:52));
+              clamp((reach-ahead)/(high?78:52));
           }
         }
       }
       const dim=midnight && (mat===0||mat===5||mat===7||mat===11)?.56:1;
-      const lit=mat===19?.2+3.6*beam:shade*dim+beam*(1.38+(high?.65*mist:0));
+      const lit=mat>=19?.2+3.6*beam:shade*dim+beam*(1.38+(high?.65*mist:0));
       const a=255*lit*(1-haze)*(1-flash),b=255*haze;
       const col=pack(data[i+6]*a+fog[0]*b+flash*255,data[i+7]*a+fog[1]*b+flash*80,data[i+8]*a+fog[2]*b);
       const alpha=mat===17?2:mat===16?-data[i+6]:mat===6?1-data[i+6]:1;

@@ -1,4 +1,4 @@
-// Unlit roads. Reflective paint (material 19) returns light to the driver.
+// Unlit roads. Reflective paint (19) and the inset chevron film (20).
 // Road chunks and the moving beam volumes share the driving ribbon.
 (() => {
   'use strict';
@@ -69,7 +69,7 @@
       // An extra bar for each grade, plus the direction chevron.
       const v=(a,b)=>pt(x+n.side*a,s-.132,y+b);
       for(const k of [-1,1])for(const a of large?[-1.05,.08]:[-.63]){
-        quad(v(a,.31*h*k),v(a+.46,.31*h*k),v(a+1.06,0),v(a+.6,0),colour,19);
+        quad(v(a,.31*h*k),v(a+.46,.31*h*k),v(a+1.06,0),v(a+.6,0),colour,20);
       }
       if(large)for(let i=0;i<n.severity;i++){
         pole(x+(i-(n.severity-1)*.5)*.6,s-.1,y+h*.5+.2,.43,.19,.166,white,19);

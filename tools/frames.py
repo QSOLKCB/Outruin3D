@@ -51,13 +51,15 @@ with sync_playwright() as pw:
             (out/f'{backend}.json').write_text(json.dumps(data))
             for high in [False, True]:
                 for fog in [0, .87]:
-                    pixels = {}
+                    pixels, arrows = {}, {}
                     for distance in range(140, 19, -10):
                         name = f'{backend}-{"high" if high else "low"}-{fog}-{distance}'
-                        result = page.evaluate('args=>fogFrames(...args)', [high, fog, distance, distance in (90, 40)])
+                        result = page.evaluate('args=>fogFrames(...args)', [high, fog, distance, distance in (90, 70, 40)])
                         if result['image']:
                             (out/f'{name}.png').write_bytes(base64.b64decode(result['image'].split(',')[1]))
                         pixels[distance] = result['changed']
+                        arrows[distance] = result['arrows']
                     print('high', high, 'fog', fog, 'changed pixels', pixels, flush=True)
+                    print('arrow pixels', arrows, flush=True)
         assert not errors, errors
         browser.close()

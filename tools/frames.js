@@ -100,12 +100,26 @@
       return a;
     }
     const visible=pixels(),image=save?canvas.toDataURL():null;
-    g.r={...g.r,notes:g.r.notes.filter(note=>note!==n)};
-    const hidden=pixels();
-    let changed=0;
-    for(let i=0;i<visible.length;i+=4){
-      if(Math.max(Math.abs(hidden[i]-visible[i]),Math.abs(hidden[i+1]-visible[i+1]),Math.abs(hidden[i+2]-visible[i+2]))>=40)changed++;
+    function contrast(hidden){
+      let changed=0;
+      for(let i=0;i<visible.length;i+=4){
+        if(Math.max(Math.abs(hidden[i]-visible[i]),Math.abs(hidden[i+1]-visible[i+1]),Math.abs(hidden[i+2]-visible[i+2]))>=40)changed++;
+      }
+      return changed;
     }
-    return {changed,image};
+    // Remove just the two arrow glyphs on the advance board. Match by
+    // depth so the same measurement works on the original material too.
+    const road=Ruin.rallyView.road;
+    let arrows;
+    try{
+      Ruin.rallyView.road=(r,route,s,low,parts)=>road(r,route,s,low,{...parts,quad(a,b,c,d,colour,mat){
+        if(mat>=19 && Math.abs(a[2]-(n.s-102-.132))<1e-6)return;
+        parts.quad(a,b,c,d,colour,mat);
+      }});
+      g.r={...g.r};
+      arrows=contrast(pixels());
+    }finally{Ruin.rallyView.road=road;}
+    g.r={...g.r,notes:g.r.notes.filter(note=>note!==n)};
+    return {changed:contrast(pixels()),arrows,image};
   };
 })();

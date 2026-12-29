@@ -117,14 +117,16 @@ test('reflective warning boards stand outside the bend and high beam reaches far
     for(const low of [false,true]){
       const geo=Ruin.road(r,route,Math.floor(s/96),low,route+8);
       expect(geo.every(Number.isFinite)).toBe(true);
-      let board=false;
+      let board=false,arrow=0;
       for(let i=0;i<geo.length;i+=10){
+        if(geo[i+9]===20 && Math.abs(geo[i+2]-s)<.2)arrow++;
         if(geo[i+9]===19 && Math.abs(geo[i+2]-s)<.2 && geo[i+1]>Ruin.height(r,s)+2){
           expect(Math.sign(geo[i]-Ruin.centre(r,s))).toBe(-n.side);
           board=true;
         }
       }
       expect(board).toBe(true);
+      expect(arrow).toBe(24); // Two chevrons, four quads
       expect(rallyView.pod(route,low).every(Number.isFinite)).toBe(true);
     }
     const lengths=[];
