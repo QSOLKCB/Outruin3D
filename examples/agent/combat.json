@@ -1,0 +1,11 @@
+{
+  "format": "outruin3d.scenario/1",
+  "mode": "combat", "seed": 42, "route": 2, "model": 1, "level": 2,
+  "handling": "dynamic", "ticks": 3600,
+  "initial": {"countdown": false, "armour": 12, "speed": 48},
+  "commands": [
+    {"tick": 1, "input": {"gas": true, "steer": 1, "fire": true}},
+    {"tick": 300, "input": {"gas": true, "rocket": true}},
+    {"tick": 425, "input": {"gas": true, "steer": -0.15}}
+  ]
+}

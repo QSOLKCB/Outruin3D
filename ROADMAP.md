@@ -87,6 +87,12 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 **Still open.** Check driver comfort at speed, distance judgement through the pillars, controller travel and touchscreen reach. Try the experimental three-axis mapping with a real wheel and pedals. Repeat frame and latency measurements on physical GPUs and phones.
 
+### O3D-R011 · The Agent Test Track
+
+**Implemented on the refinement branch.** [Replay checks](docs/O3D-R011.md) cover 1,100 seeded scenarios across 11 mode paths and the original Mesa recording. Run a [headless experiment](agent/README.md), change one input after a seek and compare the results. The optional [Rust CLI](cli/README.md) checks and batches local files. Bun runs the game.
+
+**Still open.** Repeat across other browser engines and machines. Compare agent observations with what a human can see before drawing conclusions about difficulty.
+
 ### Then · Improve night driving within the offline budget
 
 - [x] Take matching frames before a fog bank in [Blackout Rally](tests/rally.test.js). Compare high and low beam at the same tick. Repeat with the co-driver muted.
@@ -101,11 +107,10 @@ Save the before-and-after drive, source revision, device and driver feedback wit
 
 ### Remaining missions for v2.0.0
 
-R001 through R010 are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
+R001 through R011 are covered above. The final audit needs separate evidence and a release decision.
 
 | Mission | Proposed scope |
 | --- | --- |
-| O3D-R011 · The Agent Test Track | Versioned JSON, automated drivers, headless experiments, telemetry, replay verification, SDK documentation and Rust CLI integration if justified. |
 | O3D-R012 · The Final Qualification | Engineering and balance audit, adversarial tests, performance, offline size optimisation, hardware qualification, documentation and release preparation. |
 
 ## Implemented · Release checks and driver guide

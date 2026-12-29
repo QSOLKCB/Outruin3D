@@ -481,6 +481,16 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 
 [The Driver’s Seat](docs/O3D-R010.md) pairs cockpit frames for all three cars, measures the mirror pass and checks touch cancellation, controller changes and mouse capture.
 
+[The Agent Test Track](docs/O3D-R011.md) lets a driver steer the same 120 Hz game from code. From a source checkout, run `bun examples/experiments.js` to compare Mesa grip settings and try all 15 police stages. Or record a damaged Mako and verify the run locally.
+
+```sh
+out=$(mktemp -d)
+bun agent/cli.js run examples/agent/combat.json > "$out/mako.json"
+bun agent/cli.js verify "$out/mako.json"
+```
+
+See the [SDK quick start](agent/README.md), [JSON formats](docs/AGENT-API.md) and [optional Rust frontend](cli/README.md). These development tools stay outside the offline game.
+
 **The Second Run** opened the refinement programme. [Compare the Jackal GT on Mesa Slalom](docs/O3D-R001.md) or run `bun tools/second-run.js` for the three chassis. With a local server running as above, open [the optional racing-line inspector](tools/line.html). Select **Fixed input** to hold the driver's commands constant, then **Adaptive** to let it steer again. Select **Tightest pair** or a collision to zoom in.
 
 **The Thinking Highway** changes road traffic and race rivals. [See the matched handoff, roadblock and elimination runs](docs/O3D-R002.md), including a boost strategy that lost its final duel under the new rules.
