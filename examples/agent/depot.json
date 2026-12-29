@@ -1,0 +1,10 @@
+{
+  "format": "outruin3d.scenario/1",
+  "mode": "raidRace", "route": 0, "ticks": 960,
+  "commands": [
+    {"tick": 1, "input": {"forward": 1, "fire": true}},
+    {"tick": 120, "input": {"reload": true}},
+    {"tick": 250, "input": {"abort": true}},
+    {"tick": 251, "input": {"gas": true, "boost": true}}
+  ]
+}

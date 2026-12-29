@@ -1,0 +1,9 @@
+{
+  "format": "outruin3d.scenario/1",
+  "mode": "pursuit", "case": 4, "model": 2, "level": 1, "ticks": 2400,
+  "commands": [
+    {"tick": 1, "input": {"gas": true}},
+    {"tick": 980, "input": {"gas": true, "boost": true}},
+    {"tick": 1260, "input": {"gas": true, "steer": -0.08}}
+  ]
+}
