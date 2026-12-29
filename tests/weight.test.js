@@ -24,9 +24,11 @@ function move(g,steer=0,gas=0,brake=false){
 test('load follows delivered acceleration with a delay and relaxes at rest',()=>{
   const g=straight(),p=g.cars[0];
   const first=move(g,0,0,true);
-  expect(first.map(w=>w.load)).toEqual([.25,.25,.25,.25]);
+  const initial=.25+.55*17*.54/(2*2.65*9.81*1.68);
+  expect(first[0].load).toBeCloseTo(initial,12);
   for(let i=0;i<24;i++)move(g,0,0,true);
   const [fl,fr,rl,rr]=g.trial.probe.wheels;
+  expect(fl.load).toBeGreaterThan(initial);
   expect(fl.load).toBeGreaterThan(rl.load);
   expect([fr.load,rr.load]).toEqual([fl.load,rl.load]);
   for(let i=0;i<720;i++)move(g,0,0,true);
@@ -146,4 +148,14 @@ test('career progression is independent and retry retains the rules and sprung s
   const next=Ruin.courier.retry(h);
   expect(next.handling).toBe(DYNAMIC);
   expect(next.cars[0]).toEqual(p);
+});
+
+test('boost biases demand towards the loaded end without spending extra tyre capacity',()=>{
+  const g=straight(32),p=g.cars[0];
+  p.nitro=true;
+  const [front,,rear]=move(g,0,1);
+  expect(rear.load).toBeGreaterThan(front.load);
+  expect(rear.request).toBeGreaterThan(front.request);
+  expect(front.force).toBeLessThanOrEqual(front.capacity);
+  expect(rear.force).toBeLessThanOrEqual(rear.capacity);
 });

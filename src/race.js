@@ -261,13 +261,13 @@ globalThis.Ruin = (() => {
   }
   const DYNAMIC='dynamic.v1';
   const resultKey=(key,handling)=>handling===DYNAMIC?DYNAMIC+'.'+key:key;
-  // The previous tick's pitch and roll are sprung acceleration estimates.
+  // Blend immediate transfer with the previous tick's sprung response.
   // Positive roll loads the left tyres. Work per unit mass throughout.
   const pitchGain=.0018,rollGain=.0023,springs=[1,1.1,.9];
   function dynamicGrip(c,ax,ay,support,shoulder,rear=1,probe=null){
     const normal=9.81*support;
-    const front=clamp(.5-c.pitch/pitchGain*.54/(2.65*normal),.2,.8);
-    const shift=c.lean/rollGain*.54/(2*1.58*normal);
+    const front=clamp(.5-mix(c.pitch/pitchGain,ax,.55)*.54/(2.65*normal),.2,.8);
+    const shift=mix(c.lean/rollGain,ay,.55)*.54/(2*1.58*normal);
     const left=Number(Math.abs(c.x-.79)>shoulder),right=Number(Math.abs(c.x+.79)>shoulder);
     c.rough=(left+right)*.5;
     // Meter drive and braking before clipping the combined request.
@@ -279,6 +279,9 @@ globalThis.Ruin = (() => {
     const available=ceiling*Math.sqrt(1-(ax<0?.45:.65)*turn*turn);
     const drive=clamp(ax,-available,available);
     const demand=Math.hypot(drive,lateral);
+    // Retain equal drive shares on a normal launch. Redistribute some
+    // of the larger brake and boost demands towards the loaded tyres.
+    const bias=ax<0?.28:c.nitro?.35:0;
     let delivered=0,budget=0;
     if(probe)probe.wheels=[];
     for(let i=0;i<4;i++){
@@ -286,8 +289,7 @@ globalThis.Ruin = (() => {
       const load=clamp(axle*.5+(i%2?-shift:shift),0,axle);
       const loose=i%2?right:left;
       const capacity=peak*load*(loose?.57:1)*(i>=2?rear:1);
-      // Bias a fraction of the demand towards the loaded tyres.
-      const request=demand*mix(.25,load,ax<0?.28:.18);
+      const request=demand*mix(.25,load,bias);
       const force=Math.min(request,capacity);
       delivered+=force;budget+=capacity;
       if(probe)probe.wheels[i]={load,capacity,request,force,loose:!!loose};
