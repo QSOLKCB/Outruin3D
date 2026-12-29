@@ -339,6 +339,18 @@ Patrol armour loss and completed suspect contacts each map to four damage stages
 - [The depot renderer](../src/depot-view.js) uses the same mesh data in WebGL and software. It skips a driver behind cover only when one full-height blocker hides every corner of its footprint, with extra clearance for articulated parts. An active warning beam still renders. WebGL adds bevel highlights, procedural floor reflections and light pools. The software path simplifies architectural details. Both paths use the same movement and combat simulation.
 - [On-foot input](../src/raid-input.js) supports relative mouse motion, drag fallback, touch, keyboard and a standard gamepad. Pointer capture consumes the initiating click. Leaving pointer lock pauses an active raid. Buttons held when changing modes must be released before their new actions can engage.
 
+### Depot walls and bay numbers
+
+| [After PR #25](https://github.com/QSOLKCB/Outruin3D/commit/234a50c8e92c96675fd3b6952d25fdf636eb1533) | With depth writes restored |
+| --- | --- |
+| ![Back faces and floor strips visible through the Grid Zero walls](depot/grid-zero-before.webp) | ![Solid walls with bays 03 and 02 facing the player](depot/grid-zero-after.webp) |
+
+In **Neon Divide → Raid & Race**, face bay 03 from the entrance. The cyan strip should follow the base of the wall. Walk around the wall and check that the opposite face also reads 03. The two faces already carry correctly oriented digits. With depth writes disabled, the back panel could paint over the nearer one.
+
+[The renderer](../src/render.js) now caches the length of the leading floor shadow when uploading a mesh. Only that range draws with depth writes disabled. The column, trim and numbers share the same buffer and draw with depth writes enabled. This adds one draw per visible mixed mesh, including Flag Run barriers and tyre stacks. Standalone contact shadows still take one draw.
+
+Run `bun test tests/depth.test.js` to check the WebGL draw ranges and depth state, then read both faces of all 51 columns with the software rasteriser. The images above show a separate replay of the game's WebGL commands on Mesa llvmpipe, without the HUD. Both use Grid Zero at time zero, position (0, 2) in the XZ plane, yaw 0.16 radians, zero pitch, the Breach 6 (key 2) and a 1200 × 604 render target.
+
 ## Procedural sound and defeat timing
 
 [Demolab DML-005A](https://github.com/QSOLKCB/Demolab/tree/d1db26473f953745024c49f098131c06ad2ef9f0) supplies the same Rust renderer as the offline studio. The [vendor payload](../vendor/demolab.js) contains the unmodified module as gzip and Base64 so classic scripts can open from disk. The [extractor](../tools/vendor_demolab.py) checks the uncompressed SHA-256 before writing. Run `uv run --no-project python tools/vendor_demolab.py /path/to/Demolab` with that revision checked out locally. See [upstream credits](../vendor/NOTICE).
