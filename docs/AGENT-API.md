@@ -4,6 +4,10 @@
 
 The experiment runner imports the game's simulation modules. A session owns one game, input history and sampled outputs. It never writes to the Garage, casebook or personal bests. Save the source revision with each experiment. A format version identifies the data layout. Simulation updates can change results under the same layout.
 
+## Repeating qualification
+
+[The R012 audit](O3D-R012.md) uses two complementary checks. Run `bun tools/endurance.js` for 1,080 seeded recordings per path with the SDK and a second pass in a different mode order. Run `bun tools/gauntlet.js` for longer drives with the existing game constructors and reference drivers. The latter emits a JSON array of experiment summaries. Use the scenario and tape formats below for interchange. The camera and visibility tests require a browser and run separately.
+
 ## Scenario
 
 ```json

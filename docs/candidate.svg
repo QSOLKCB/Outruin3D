@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="204" height="24" role="img" aria-label="Release target v2.0.0, candidate 1">
+  <rect width="204" height="24" rx="4" fill="#ff682c"/>
+  <path fill="#192236" d="M4 0h62l-6 24H4q-4 0-4-4V4q0-4 4-4"/>
+  <g font-family="Verdana,sans-serif" font-size="12" text-anchor="middle">
+    <text fill="white" x="30" y="16">target</text>
+    <text fill="#111626" font-weight="bold" x="133" y="16">v2.0.0 · candidate 1</text>
+  </g>
+</svg>

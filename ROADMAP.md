@@ -1,12 +1,12 @@
 # Outruin 3D roadmap
 
-[Play the current release](https://qsolkcb.github.io/Outruin3D/) · [Player guide](README.md) · [Engineering notes](docs/ENGINEERING.md)
+[Play in a browser](https://qsolkcb.github.io/Outruin3D/) · [Player guide](README.md) · [Engineering notes](docs/ENGINEERING.md)
 
 The garage offers six-car combat and elimination races, on-foot supply raids, five weaponless Pursuit cases, a 15-stage police career, three solo time trials, nine night deliveries, three convoy relays, three night rally stages and three drift courses. Each mode works offline.
 
 ## The refinement phase · The Racing Line
 
-**Release target · v2.0.0.** The [v1.0.0 release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0) remains available. Each refinement needs review and a merge before the next mission begins.
+**Release target · v2.0.0.** The [v1.0.0 release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0) remains available. R001 through R011 have merged. R012 prepares candidate 1 for review. No v2.0.0 release has been published.
 
 **First drive. Take the Jackal GT through Mesa Slalom twice.** If the second run feels easier, find out whether the handling improved, the steering inputs changed or the next flag simply became easier to see. The proposals below use the current routes, garage and driving modes.
 
@@ -21,7 +21,7 @@ Keep the [Flag Run checks](tests/flag-run.test.js) as the control. Test a strike
 
 ### O3D-R001 · The Second Run
 
-**Implemented on the refinement branch.** The [engineering report](docs/O3D-R001.md) covers the archived Jackal inputs, separate fixed and adaptive sweeps, [optional inspection](tools/line.html), collision corrections, the Pursuit merge check and release of obsolete WebGL road buffers. The playable handling remains at 100%. The comparison supports Flag Run only. It uses v1.0.0 edge scoring and cannot submit results.
+**Implemented.** The [engineering report](docs/O3D-R001.md) covers the archived Jackal inputs, separate fixed and adaptive sweeps, [optional inspection](tools/line.html), collision corrections, the Pursuit merge check and release of obsolete WebGL road buffers. The playable handling remains at 100%. The comparison supports Flag Run only. It uses v1.0.0 edge scoring and cannot submit results.
 
 **Still open.** Repeat pair 16 with a person on keyboard and a physical stick. Count corrections and check self-centring. Calibrate sign recognition and glare with drivers. The current pixel differences measure contrast only. Test native GPU memory, mobile frame pacing, physical controls, speakers, headphones and mix interruptions. Browser evidence comes from headless Chromium with a software WebGL backend or the CPU renderer. Project paths were exercised locally. The proposed build has no public deployment or release. Existing saved ghosts contain positions and splits only. Recovering original steering from them is impossible.
 
@@ -29,7 +29,7 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 ### O3D-R002 · The Thinking Highway
 
-**Implemented on the refinement branch.** [Measurements and reproduction](docs/O3D-R002.md) compare the merged Second Run rules against the three changes below. The isolated four-van test found overlaps in 427 of 1,000 arrivals before and none after. The slowest group took 28 more ticks to clear. In 81 Last Car Running starts the automated player had fewer contacts overall, but lost the Rival Jackal duel with a 365 m boost trigger. The fixed input for that start ends before the final cut.
+**Implemented.** [Measurements and reproduction](docs/O3D-R002.md) compare the merged Second Run rules against the three changes below. The isolated four-van test found overlaps in 427 of 1,000 arrivals before and none after. The slowest group took 28 more ticks to clear. In 81 Last Car Running starts the automated player had fewer contacts overall, but lost the Rival Jackal duel with a 365 m boost trigger. The fixed input for that start ends before the final cut.
 
 | Situation | Change | Repeatable check |
 | --- | --- | --- |
@@ -41,55 +41,55 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 ### O3D-R003 · The Weight of Speed
 
-**Implemented as an opt-in profile on the refinement branch.** Choose **Controls (H) → Handling → Dynamic**. Classic keeps the existing records and driving rules. [The measurements](docs/O3D-R003.md) cover sprung load transfer, shared braking and cornering grip, split surfaces, drift catches and per-tyre inspection. On fixed Jackal inputs the tightest Mesa Slalom clearance shrank from 1.177 m to 0.113 m. The adaptive driver kept 1.173 m. Four of nine fixed runs missed a pair on the other courses.
+**Implemented as an opt-in profile.** Choose **Controls (H) → Handling → Dynamic**. Classic keeps the existing records and driving rules. [The measurements](docs/O3D-R003.md) cover sprung load transfer, shared braking and cornering grip, split surfaces, drift catches and per-tyre inspection. On fixed Jackal inputs the tightest Mesa Slalom clearance shrank from 1.177 m to 0.113 m. The adaptive driver kept 1.173 m. Four of nine fixed runs missed a pair on the other courses.
 
 **Still open.** Compare pair 17 on a keyboard and a physical stick, then try a split shoulder and a handbrake catch. Check Tour and Redline difficulty and the final duel with people. Keep Dynamic optional pending that feedback. Independent wheel rotation, hydraulic ABS and suspension travel remain outside this model.
 
 ### O3D-R004 · The Living Highway
 
-**Implemented on the refinement branch.** [Matched views and measurements](docs/O3D-R004.md) cover continuous terrain and mountain ridges, mixed forests, the Cinder Pass arch and settlement, Breaker Bay's inlets, bridges and fishing villages, and the changing districts of Neon Divide. Both cameras share the same sections. Small details drop out at distance while road markings and signs stay in the main mesh. Classic and Dynamic driving results reproduced R003. The offline ZIP grew by 4,743 bytes from R003.
+**Implemented.** [Matched views and measurements](docs/O3D-R004.md) cover continuous terrain and mountain ridges, mixed forests, the Cinder Pass arch and settlement, Breaker Bay's inlets, bridges and fishing villages, and the changing districts of Neon Divide. Both cameras share the same sections. Small details drop out at distance while road markings and signs stay in the main mesh. Classic and Dynamic driving results reproduced R003. The offline ZIP grew by 4,743 bytes from R003.
 
 **Still open.** Check the visibility of signs and traffic with drivers, including in the mirror and through the first bridge. Small props can appear abruptly, districts repeat and nearby CPU sections cost more triangles in Pinefall and Frostline. Test pacing and memory on a native GPU and a phone. Physical controls and listening tests remain open. Browser evidence covers local project paths and offline files. No new deployment or release was made.
 
 ### O3D-R005 · After Dark
 
-**Implemented on the refinement branch.** [Night captures and measurements](docs/O3D-R005.md) cover headlight aim, approaching fog, turn indicators and braking reflections, tyre contact shadows, lit delivery bays and wet roads. Both renderers use the actual road shape, including Afterglow. The offline ZIP grew by 3,505 bytes over R004.
+**Implemented.** [Night captures and measurements](docs/O3D-R005.md) cover headlight aim, approaching fog, turn indicators and braking reflections, tyre contact shadows, lit delivery bays and wet roads. Both renderers use the actual road shape, including Afterglow. The offline ZIP grew by 3,505 bytes over R004.
 
 **Still open.** Let drivers identify the next bend and rail marker before and inside the fog bank, with the co-driver up and muted. The tests count contrast pixels. They cannot establish recognition distance, glare comfort or a human driving improvement. Light pools approximate reflections and do not model blockers. Check frame pacing on phones, physical GPU memory, controllers and audio hardware. The browser checks cover local project paths and offline files. No release or live deployment was made.
 
 ### O3D-R006 · Between the Revs
 
-**Implemented on the refinement branch.** [The comparison and listening guide](docs/O3D-R006.md) covers phase-aligned motor loops, continuous throttle and load, gear changes, tyre and surface noise, early reflections and the Drive layer in all nine scores. Soundcheck includes three eight-second drives and editable single-motor traces for Demolab DML-R001 or newer. The offline ZIP grew by 3,912 bytes over R005.
+**Implemented.** [The comparison and listening guide](docs/O3D-R006.md) covers phase-aligned motor loops, continuous throttle and load, gear changes, tyre and surface noise, early reflections and the Drive layer in all nine scores. Soundcheck includes three eight-second drives and editable single-motor traces for Demolab DML-R001 or newer. The offline ZIP grew by 3,912 bytes over R005.
 
 **Still open.** Compare lift-off and gear changes by ear, especially with the Rampart on small speakers. Check reflections in mono, physical trigger response, phone pacing, output latency and radio intelligibility under load. Web Audio takes differed by up to one PCM16 count across browser processes. Live playback submits controls once per paint. The export approximates one engine layer. Keep the [listening checks](#next-playtests) open. Local project paths and offline checks do not qualify physical hardware or a live deployment.
 
 ### O3D-R007 · The Garage
 
-**Implemented on the refinement branch.** [The Garage report](docs/O3D-R007.md) compares the portrait menu before and after, shows the three chassis and records render costs. Press **J** for a rotatable preview, combat fittings and cutaway cabins. Paint, finish, stripes and wheels are saved per car. Both renderers use the revised body and wheel geometry. The offline ZIP grew by 7,963 bytes over R006.
+**Implemented.** [The Garage report](docs/O3D-R007.md) compares the portrait menu before and after, shows the three chassis and records render costs. Press **J** for a rotatable preview, combat fittings and cutaway cabins. Paint, finish, stripes and wheels are saved per car. Both renderers use the revised body and wheel geometry. The offline ZIP grew by 7,963 bytes over R006.
 
 **Still open.** Check the framing, finish contrast, touch gestures and right-stick shortcut on physical phones, controllers and GPUs. R010 shares the steering wheel and cabin lighting with the Garage cutaway. Local HTTP project paths and extracted builds cover offline compatibility. Live Pages deployment, other browser engines and human driving feedback remain unverified.
 
 ### O3D-R008 · The Pursuit Refinery
 
-**Implemented on the refinement branch.** [The comparison](docs/O3D-R008.md) tracks two drivers through the same 1,080 seeded starts. The adaptive driver incurred 1,136 traffic penalties, down from 1,835. Replaying the old commands incurred 2,266. Try a roadblock on Sunset Causeway, follow a van through the merge, then check the spare scans and exposure recovery on a career retry.
+**Implemented.** [The comparison](docs/O3D-R008.md) tracks two drivers through the same 1,080 seeded starts. The adaptive driver incurred 1,136 traffic penalties, down from 1,835. Replaying the old commands incurred 2,266. Try a roadblock on Sunset Causeway, follow a van through the merge, then check the spare scans and exposure recovery on a career retry.
 
 **Still open.** Test the amber cue and radio with a driver in traffic, especially on a phone. Repeat the Stormfront losses and check the close-range camera, brake timing and handling on physical controls. Keep human difficulty, native GPU timing and listening results separate from the automated evidence.
 
 ### O3D-R009 · The Art of Destruction
 
-**Implemented on the refinement branch.** [Collision tests and matched frames](docs/O3D-R009.md) cover damage on all three chassis, a pileup that collected a repair after a wreck, high-speed crossings and shots visible through cover. Try breaking a striped barrier on Neon Divide. Check the lamps on the road, then watch the body recover after a repair. All three depots have new firing and reload animations.
+**Implemented.** [Collision tests and matched frames](docs/O3D-R009.md) cover damage on all three chassis, a pileup that collected a repair after a wreck, high-speed crossings and shots visible through cover. Try breaking a striped barrier on Neon Divide. Check the lamps on the road, then watch the body recover after a repair. All three depots have new firing and reload animations.
 
 **Still open.** Check night combat and simultaneous wrecks on a physical GPU and phone. Ask drivers to identify the shot direction, headshot and takedown cues under fire. Listen for the reload latch and inspect the sight line at different aspect ratios.
 
 ### O3D-R010 · The Driver’s Seat
 
-**Implemented on the refinement branch.** [Matched frames and input checks](docs/O3D-R010.md) cover the Jackal, Mako and Rampart on both renderers. Cycle with C or Y. Try the cockpit on a busy straight, hold V to check the pack behind, then compare the standard and economy mirrors. Driving and accessibility preferences are available in Controls and pause.
+**Implemented.** [Matched frames and input checks](docs/O3D-R010.md) cover the Jackal, Mako and Rampart on both renderers. Cycle with C or Y. Try the cockpit on a busy straight, hold V to check the pack behind, then compare the standard and economy mirrors. Driving and accessibility preferences are available in Controls and pause.
 
 **Still open.** Check driver comfort at speed, distance judgement through the pillars, controller travel and touchscreen reach. Try the experimental three-axis mapping with a real wheel and pedals. Repeat frame and latency measurements on physical GPUs and phones.
 
 ### O3D-R011 · The Agent Test Track
 
-**Implemented on the refinement branch.** [Replay checks](docs/O3D-R011.md) cover 1,100 seeded scenarios across 11 mode paths and the original Mesa recording. Run a [headless experiment](agent/README.md), change one input after a seek and compare the results. The optional [Rust CLI](cli/README.md) checks and batches local files. Bun runs the game.
+**Implemented.** [Replay checks](docs/O3D-R011.md) cover 1,100 seeded scenarios across 11 mode paths and the original Mesa recording. Run a [headless experiment](agent/README.md), change one input after a seek and compare the results. The optional [Rust CLI](cli/README.md) checks and batches local files. Bun runs the game.
 
 **Still open.** Repeat across other browser engines and machines. Compare agent observations with what a human can see before drawing conclusions about difficulty.
 
@@ -105,13 +105,11 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 Save the before-and-after drive, source revision, device and driver feedback with each tuning decision. Keep the physical controller and listening checks in [Next playtests](#next-playtests) open until someone runs them.
 
-### Remaining missions for v2.0.0
+### O3D-R012 · The Final Qualification
 
-R001 through R011 are covered above. The final audit needs separate evidence and a release decision.
+**Conditional go for review.** The [audit](docs/O3D-R012.md) covers the gameplay matrix, actual visibility controls, context recovery and two identical builds. The [candidate ZIP manifest](release/ASSETS.json) records 520,784 bytes, within the 512 KiB target.
 
-| Mission | Proposed scope |
-| --- | --- |
-| O3D-R012 · The Final Qualification | Engineering and balance audit, adversarial tests, performance, offline size optimisation, hardware qualification, documentation and release preparation. |
+**Before publication** review the [hardware and human checks](docs/HARDWARE.md), exercise the merged build and confirm the checksum against the [staged files](release/SHA256SUMS). A release requires a separate decision. Keep the original v1.0.0 release and assets intact.
 
 ## Implemented · Release checks and driver guide
 
