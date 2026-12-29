@@ -56,9 +56,9 @@
   function instructions(slot,level){
     const id=Math.floor(slot/3),[min,max]=range(level);
     return [
-      'Drive through '+goal(id)+' of '+suspects[id].pattern.length+' cyan scanners. Follow the lane marker.',
+      'Drive through '+goal(id)+' of '+suspects[id].pattern.length+' cyan scanners. Keep the whole car inside.',
       'Stay '+min+'–'+max+' m behind for '+seconds(id)+' s total. Brake to avoid detection.',
-      'Close to 150 m, then land '+contacts(id)+' separate rear contacts before time runs out.'
+      'Close to 150 m. Land '+contacts(id)+' rear hits. Leave over 9 m between hits.'
     ][slot%3];
   }
   function describe(level,scores,unit){
@@ -79,12 +79,15 @@
           scores[i]=Math.max(value,scores[i]||0);
         }
       }
-      return describe(level,scores,current?.unit??data?.unit);
+      const file=describe(level,scores,current?.unit??data?.unit);
+      // Preserve a successful read even if storage disappears before Deploy.
+      if(scores.length)memory.set(level,{...file,scores:scores.slice()});
+      return file;
     }
     function write(profile){
       const {level,scores,unit}=profile;
-      memory.set(level,profile);
-      save(key(level),JSON.stringify({scores,unit}));
+      memory.set(level,{...profile,scores:scores.slice()});
+      try{save(key(level),JSON.stringify({scores,unit}));}catch{/* Session progress survives denial. */}
     }
     function launch(level,slot,unit){
       const file=load(level);
@@ -97,7 +100,8 @@
       const c=g.casework,q=g.pursuit;
       if(!c||!g.done||q.phase!=='filed'||g.handling!==handling)return null;
       const old=load(g.level),scores=old.scores.slice();
-      if(c.slot>scores.length || c.unit>old.arrests)return null;
+      if(c.slot>scores.length || c.unit>old.arrests || !Number.isSafeInteger(q.score) ||
+        q.score<1 || q.score>10000000)return null;
       const improved=q.score>(scores[c.slot]||0);
       scores[c.slot]=Math.max(scores[c.slot]||0,q.score);
       const file=describe(g.level,scores,c.unit);
@@ -162,19 +166,23 @@
       if(hit){
         c.scans++;q.score+=500;event(g,'sighted');
       }
-      g.notice=hit?'Signal copied  +500':'Signal missed';g.noticeTime=1.3;
-      pursuit.transmit(g,hit?'copied':'missed',2);
+      const spare=c.scans+c.gates.length-c.cursor-goal(c.id);
+      g.notice=hit?'Signal copied  +500':spare===0?'Missed · Need every scan':'Signal missed';
+      g.noticeTime=1.3;
+      pursuit.transmit(g,hit?'copied':'missed',hit?2:3);
       if(c.scans===goal(c.id))finish(g);
-      else if(c.scans+c.gates.length-c.cursor<goal(c.id))finish(g,'Signal lost');
+      else if(spare<0)finish(g,'Signal lost');
     }else{
       const gap=t.s-p.s,close=gap<c.near,locked=!close&&gap<=c.far;
-      if(close && !c.exposure)pursuit.transmit(g,'backOff',3);
+      if(close)pursuit.transmit(g,'backOff',5);
+      // Allow for roundoff at the exact 120 Hz exposure and lock boundaries.
       c.exposure=clamp(c.exposure+(close?dt:-dt*1.5),0,2);
-      if(gap<=0 || c.exposure>=2)return finish(g,'Cover blown');
+      if(gap<=0 || c.exposure>=2-1e-9)return finish(g,'Cover blown');
       if(locked){
-        if(!c.lock)pursuit.transmit(g,'tracking');
+        if(!c.lock || q.heard.tracking===undefined)pursuit.transmit(g,'tracking');
         c.tracked+=dt;
-        if(c.tracked>=seconds(c.id)){
+        if(c.tracked>=seconds(c.id)-1e-9){
+          c.tracked=seconds(c.id);
           q.score+=1000;finish(g);
         }
       }

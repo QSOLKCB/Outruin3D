@@ -97,7 +97,11 @@
     const origin=loc(pos,frame,0,-1.28,1.74);
     // Search the lane ahead, pick out the escape route, then lock on.
     const c=g.casework,target=t||c.gates[Math.min(c.cursor,c.gates.length-1)];
-    const gap=target.s-p.s,lock=clamp((102-gap)/44)*clamp((gap+3)/7);
+    // Hold the beam through the entire Shadow evidence band. In Trace
+    // find the next scanner before a fast car has to choose a lane.
+    const gap=target.s-p.s;
+    const reach=!t?135:c?.stage===1?c.far:58;
+    const lock=clamp((reach+44-gap)/44)*clamp((gap+3)/7);
     const block=Ruin.pursuit.nextBlock(q);
     const guide=block?clamp((104-(block.s-p.s))/49)*clamp((block.s-p.s)/15):0;
     const s=mix(mix(p.s+24+wave*8,target.s,lock),block?.s??p.s,guide);

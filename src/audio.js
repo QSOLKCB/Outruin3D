@@ -5,7 +5,7 @@ Ruin.audio = function(enabled) {
   const mix={music:.65,engine:.7,effects:.8,siren:.55,voice:.8,radio:.85};
   const buses={},active=new Map(),buffers=new Map(),pending=new Map(),failed=new Set();
   let ctx,master,call,transmission,song,session=0,previewEnd,warmed;
-  let run,controls,engine;
+  let run,controls,engine,channelFree=0;
   function volume(name,value){
     mix[name]=clamp(value);
     if(ctx)buses[name].gain.setTargetAtTime(mix[name],ctx.currentTime,.015);
@@ -82,13 +82,15 @@ Ruin.audio = function(enabled) {
   function fade(id){
     if(!active.has(id))return;
     const {node,amp}=active.get(id),t=ctx.currentTime;
+    if(id===transmission)channelFree=t+.06;
     amp.gain.setTargetAtTime(0,t,.012);
     node.stop(t+.06);active.delete(id);
   }
   function silence(){
-    session++;call=transmission=null;
+    session++;call=null;
     if(engine){engine.stop(ctx.currentTime);engine=null;}
     for(const id of active.keys())fade(id);
+    transmission=null;
     const done=previewEnd;previewEnd=null;done?.();
   }
   function loop(key,bus,time,gain,rate=1){
@@ -158,7 +160,10 @@ Ruin.audio = function(enabled) {
         if(!pending.has(key)&&!failed.has(key))prepare(key);
       }else{
         const elapsed=g.clock-call.start;
-        if(elapsed>=0&&elapsed<buffer.duration)transmission=source(buffer,'radio',1.4,elapsed).id;
+        if(elapsed>=0&&elapsed<buffer.duration){
+          const when=Math.max(ctx.currentTime,channelFree);
+          transmission=source(buffer,'radio',1.4,elapsed,null,when).id;
+        }
       }
     }
     return active.has(transmission)?mix.radio:0;
@@ -179,7 +184,13 @@ Ruin.audio = function(enabled) {
     // Prime the short first cues before the countdown ends. Keep other modes lazy.
     const keys=g.raid?['gun','step0','step1','impact','bolt','down0','down1','down2']:
       ['tick','go','tyres','impact','supply','clear','turbo','scrape','gravel','spray'];
-    if(g.pursuit)keys.unshift('radio/roll','radio/go','radio/air','wail','yelp','bump','sighted');
+    if(g.pursuit){
+      const stage=g.casework?.stage;
+      const start=stage===0?'traceStart':stage===1?'tailStart':g.pursuit.index%2?'go':'roll';
+      const side=g.pursuit.blocks[0].side<0?'left':'right';
+      keys.unshift('radio/'+start,'radio/'+(stage===1?'backOff':'air'),'radio/'+side,
+        'radio/'+(side==='left'?'right2':'left2'),'wail','yelp','bump','sighted');
+    }
     if(g.rally)for(const note of g.rally.notes||[])keys.push('radio/'+note.key);
     for(const key of keys)prepare(key,false);
   }

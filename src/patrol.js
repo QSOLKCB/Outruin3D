@@ -62,6 +62,14 @@
     if(c.van)return 'van';
     return ['saloon','cab','estate','saloon'][(c.lane+c.paint)%4];
   }
+  // Share the lenses between all paints and both detail levels. Depth
+  // testing keeps a distant indicator behind the car in front of it.
+  function warning(van,side,brake){
+    const {box,finish}=mesh(),z=van?-2.65:-2.25;
+    if(side)box(side*(van?.85:.74),van?1.18:.69,z,.4,.18,.03,0xffb51b,3);
+    if(brake)box(0,van?2.01:.84,z,.84,.11,.03,0xff1808,3);
+    return finish();
+  }
   function trafficBody(col,van,type=van?'van':'saloon',lod=false){
     const {box,quad,tube,finish}=mesh(),glass=0x132539,steel=0xa1b2be;
     const taxi=type==='cab',wagon=type==='estate',paint=taxi?0xffb320:col;
@@ -184,5 +192,5 @@
     }
     return out;
   }
-  Ruin.patrol={patrolKit,beacon,roof,trafficBody,variant,trafficOffset,damageStage,crumple};
+  Ruin.patrol={patrolKit,beacon,roof,trafficBody,warning,variant,trafficOffset,damageStage,crumple};
 })();

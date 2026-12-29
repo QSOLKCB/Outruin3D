@@ -27,6 +27,8 @@
   function spawn(g,s){
     const q=g.pursuit,roll=q.roll;
     const first=Math.floor(roll()*4);
+    const t=g.cars[1];
+    if(t && Math.abs(t.s-s)<7)return;
     for(let i=0;i<4;i++){
       const lane=(first+i)%4;
       if(q.traffic.some(c=>Math.abs(c.s-s)<(c.lane===lane?55:18)))continue;
@@ -41,7 +43,9 @@
   // pre-emption. Neither muted audio nor a missed render changes the call order.
   function transmit(g,key,priority=1){
     const q=g.pursuit;
-    if(q.call && g.clock<q.call.until && q.call.priority>=priority)return false;
+    if(q.call && g.clock<q.call.until && (priority<=q.call.priority || priority<3))return false;
+    if(g.clock-q.heard[key]<6)return false;
+    q.heard[key]=g.clock;
     q.call={key,priority,start:g.clock,until:g.clock+2.5};
     return true;
   }
@@ -49,6 +53,20 @@
     return {s,side,warned:false,result:'',hitX:0};
   }
   function nextBlock(q){return q.blocks.find(b=>!b.result);}
+  function secondBlock(g){
+    const first=g.pursuit.blocks[0],start=Math.max(first.s+560,g.cars[1].s+412);
+    const next=block(start,-first.side);
+    // Avoid a sharp bend that pulls the car away from the opening.
+    // Probe five sites once at sighting, before the cordon is visible.
+    let best=Infinity;
+    for(let s=start;s<=start+192;s+=48){
+      let peak=0;
+      for(let d=0;d<=144;d+=24)peak=Math.max(peak,next.side*Ruin.bend(g.r,s-d));
+      if(peak<best){best=peak;next.s=s;}
+      if(best<=.005)break;
+    }
+    return next;
+  }
   function unit(id,side,s,v=0){
     return {id,side,s,x:8.87*side,v,model:id===2?2:0,patrol:true,hp:100,paint:0xe9f1ff,
       lean:0,pitch:0,steer:0,vx:0};
@@ -69,6 +87,7 @@
       if(end<Infinity)desired=Math.min(desired,Math.sqrt(56*Math.max(0,end-u.s)));
       if(u.s<p.s && Math.abs(u.x-p.x)<2.6)desired=Math.min(desired,Math.max(0,p.v+(p.s-u.s-9)*2));
       u.v+=clamp(desired-u.v,-31*dt,17*dt);
+      if(u.s<p.s && Math.abs(u.x-p.x)<2.6)u.v=Math.min(u.v,follow(p,p.s-u.s));
       u.s=Math.min(end,u.s+u.v*dt);
       if(u.s===end)u.v=0;
       u.braking=desired<u.v-1||u.s===end;
@@ -81,9 +100,9 @@
     const q=g.pursuit,p=g.cars[0],b=nextBlock(q);
     if(!b)return;
     const distance=b.s-p.s;
-    if(!b.warned&&distance<=330){
+    if(distance<=330 && (!b.warned || !b.called && distance>65)){
       b.warned=true;
-      transmit(g,(b.side<0?'left':'right')+(b===q.blocks[0]?'':'2'),4);
+      b.called=transmit(g,(b.side<0?'left':'right')+(b===q.blocks[0]?'':'2'),4);
     }
     // Sweep the nose across the line and allow for the patrol car's half width.
     const plane=b.s-2.4;
@@ -119,6 +138,8 @@
       if(q.hits===q.file.hits-1)transmit(g,'last',3);
       else if(q.hits===1)transmit(g,'bump',2);
       else if(q.hits===Math.ceil(q.file.hits/2))transmit(g,'smoke',2);
+    }else if(q.phase==='contact' && !q.hits && gap>0 && q.heard.visual===undefined){
+      transmit(g,'visual',2);
     }else if(oldGap>=0&&gap<0){
       transmit(g,'behind',3);
     }else if(oldGap>70&&gap<=70){
@@ -140,7 +161,7 @@
     const q=g.pursuit={file,rule,index,entry:{score,armour},phase:'catch',remaining:rule.catch,
       score,chain:0,hits:0,passed:0,crashes:0,immune:0,spent:0,turbos:3,turbo:0,held:false,
       recover:false,latched:false,shoulder:0,traffic:[],spawn:1.4,reason:'',
-      blocks:[block(925+index*43,side)],units:[unit(2,side,18)],boxed:false,call:null,
+      blocks:[block(925+index*43,side)],units:[unit(2,side,18)],boxed:false,call:null,heard:{},
       roll:random(1988^Math.imul(index+1,0x9e3779b9))};
     for(let s=105;s<470;s+=84)spawn(g,s+q.roll()*30);
     return g;
@@ -165,41 +186,68 @@
     q.reason=g.cars[0].hp<=0?'Patrol car disabled':'Target escaped';
     event(g,'escape');
   }
-  function evade(g,dt){
+  function evade(g,dt,old){
     const q=g.pursuit,[p,t]=g.cars,gap=t.s-p.s;
     if(gap<0)q.recover=true;
-    if(gap>32)q.recover=false;
-    const career=g.casework?.stage===2,style=career?g.casework.id:-1;
-    const surge=(style===2||style===4) && g.clock%9>6;
-    const pace=q.file.speed+q.rule.pace-(q.boxed?4:0)+(surge?7:0);
+    if(gap>9)q.recover=false;
+    const style=g.casework?.id??q.index;
+    t.surge=(style===2||style===4) && g.clock%9>6 && !q.boxed && q.phase==='contact';
+    const pace=q.file.speed+q.rule.pace-(q.boxed?4:0)+(t.surge?7:0);
     t.pitch*=Math.exp(-6*dt);
     t.burst=Math.max(0,t.burst-dt);
     const sprint=q.recover || q.latched || t.burst>0;
     const desired=sprint?Math.max(p.v+16,pace+17):pace;
     t.v+=clamp(desired-t.v,-22*dt,32*dt);
-    t.s+=t.v*dt;
     let lane=4.55*Math.sin(g.clock*(.69+q.index*.041)+q.index)+Math.sin(g.clock*.24);
     if(style===0)lane+=1.22*Math.sin(g.clock*1.7);
     if(style>=3)lane=4.95*Math.sin(g.clock*1.14)+.86*Math.sin(g.clock*2);
-    // Read the next slower car in travel time, then blend around its lane.
-    let earliest=1.68;
-    for(const c of q.traffic){
-      const eta=(c.s-t.s)/Math.max(1,t.v-c.v);
-      if(eta<-.26 || eta>earliest || Math.abs(c.x-lane)>2.8)continue;
-      earliest=eta;
-      lane=c.x+(c.x>0?-3.4:3.4);
-    }
     if(q.recover && gap<8 && Math.abs(lane-p.x)<3)lane=p.x+(p.x>0?-3.8:3.8);
-    // The suspect commits to the open lane before reaching the cordon.
     const gate=q.blocks.find(b=>b.s-t.s>=-9&&b.s-t.s<192);
     if(gate)lane=gate.side*3;
-    else if(q.boxed)lane=clamp(lane,-4,4);
+    else if(q.boxed)lane*=.5;
+    // Pick the first vehicle we will catch. Favour the centre when
+    // passing, keeping the rear bumper clear before resuming the weave.
+    let earliest=1.68,obstacle;
+    for(const c of q.traffic){
+      const d=c.s-t.s,eta=Math.max(0,d-6)/Math.max(1,t.v-c.v);
+      if(d< -6 || eta>earliest || eta===earliest && obstacle && c.s>=obstacle.s)continue;
+      earliest=eta;obstacle=c;
+    }
+    if(obstacle && (!gate || gate.s-t.s>115)){
+      const x=obstacle.x;
+      const side=x>0?-1:1;
+      if((lane-x)*side<3.45)lane=x+side*3.45;
+    }
     t.vx+=clamp((lane-t.x)*13-6.2*t.vx,-20,20)*dt;
+    let braking=false;
+    for(const c of q.traffic){
+      const d=c.s-t.s,dx=t.x-c.x;
+      if(d>35 || d< -6)continue;
+      // Leave more than the 6.4 m merge reserve so a yielding driver
+      // can finish crossing instead of waiting for us to pass.
+      if(d<=6 && dx*t.vx<0 && Math.abs(dx+t.vx*dt)<2.2)t.vx=0;
+      if(d>0 && Math.abs(dx)<(d<=6?2.1:2.25)){
+        const speed=Math.max(0,c.v+(d-7.5)*2.5);
+        if(t.v>speed){t.v=speed;braking=true;}
+      }
+    }
+    t.s+=t.v*dt;
     t.x=clamp(t.x+t.vx*dt,-6.4,6.4);
+    // If traffic cut the breakaway short, stay bumper to bumper until
+    // there is room to separate. Never grant a second hit for pushing.
+    if(q.latched && gap>0 && t.s-p.s<4.75 && Math.abs(t.x-p.x)<1.9){
+      p.s=Math.max(old,t.s-4.75);p.v=Math.min(p.v,Math.max(0,t.v-4));
+    }
     t.lean=clamp(t.vx*.011,-.05,.05);
-    t.braking=t.v>desired+.5;
+    t.braking=braking || t.v>desired+.5;
   }
-  function advanceTraffic(q,dt){
+  // Brake on closing speed with a short emergency reserve. A car already
+  // inside it can wait, never reverse to manufacture a gap.
+  function follow(leader,space){
+    return Math.max(0,leader.v+Math.min((space-6.4)*2,Math.sqrt(32*Math.max(0,space-6.4))));
+  }
+  function advanceTraffic(g,dt){
+    const q=g.pursuit,[p,t]=g.cars;
     const cars=q.traffic;
     // Nose to tail. On a dead heat give the outside lane priority,
     // independent of spawn order. Speed recovers at 4 m/s².
@@ -211,20 +259,29 @@
     for(let i=0;i<cars.length;i++){
       const c=cars[i];
       c.old=c.s;
-      const merging=q.blocks.some(b=>b.s-c.s<204 && b.s-c.s> -128);
+      const merge=q.blocks.find(b=>b.s-c.s<204 && b.s-c.s> -128);
       if(c.lane!==undefined){
-        c.v=Math.min(44-c.lane*4,c.v+4*dt);
+        const cruise=44-c.lane*4;
+        c.v=Math.min(cruise,c.v+4*dt);
+        if(p.s>c.s && Math.abs(p.x-c.x)<2.45)c.v=Math.min(c.v,follow(p,p.s-c.s));
+        if(t && t.s>c.s && Math.abs(t.x-c.x)<2.45)c.v=Math.min(c.v,follow(t,t.s-c.s));
+        if(merge && merge.s>c.s && Math.abs(6*merge.side-c.x)>.01){
+          // Reserve the last eight metres even if a unit occupies the
+          // opening. A queued car can still finish its lateral move.
+          c.v=Math.min(c.v,Math.max(0,merge.s-c.s-8)*3);
+        }
         for(let j=i-1;j>=0;j--){
           const front=cars[j],space=front.s-c.s;
           if(space>33)break;
-          if(merging || Math.abs(c.x-front.x)<2.55){
+          if(merge || Math.abs(c.x-front.x)<2.55){
             // Side-by-side arrivals must open a van-length gap before
             // their lanes converge. Leave ordinary following unchanged.
-            const gain=merging && space<9?1.1:.58;
+            const gain=merge && space<9?1.1:.58;
             const speed=Math.max(0,front.v+(space-9)*gain);
             c.v=Math.min(c.v,speed);
           }
         }
+        c.braking=c.v<cruise-1;
       }
       c.s+=c.v*dt;
     }
@@ -233,16 +290,23 @@
     for(let i=0;i<cars.length;i++){
       const c=cars[i];
       if(c.lane===undefined)continue;
-      const gate=q.blocks.find(b=>b.s-c.s<148&&b.s-c.s> -100);
+      const gate=q.blocks.find(b=>b.s-c.s<180&&b.s-c.s> -100);
       const crowded=i>0 && cars[i-1].s-c.s<6.4 || i+1<cars.length && c.s-cars[i+1].s<6.4;
-      if(gate && crowded)continue;
       const target=trafficLine(c.lane,c.s,gate);
-      // Catch up gradually after yielding. Reserve the last eight metres
-      // for the clear lane if a second cordon appeared close to this car.
-      const d=gate?gate.s-c.s:0;
-      const limit=d>8?Math.max(9*dt,Math.abs(target-c.x)*Math.min(1,c.v*dt/(d-8))):12*dt;
+      const aim=gate && gate.s>c.s?6*gate.side:lanes[c.lane];
+      c.signal=Math.abs(aim-c.x)>.2?Math.sign(aim-c.x):0;
+      if(target===c.x || crowded)continue;
+      // Don't pull across a closing patrol or suspect. Wait on exits too.
+      if(crossing(c,p,aim) || t && crossing(c,t,aim))continue;
+      // Finish the move even after braking to a standstill.
+      const limit=gate && gate.s>c.s?9*dt:12*dt;
       c.x+=clamp(target-c.x,-limit,limit);
     }
+  }
+  function crossing(c,car,aim){
+    const gap=c.s-car.s;
+    return (aim-c.x)*(car.x-c.x)>0 && Math.abs(car.x-c.x)<Math.abs(aim-c.x)+2.4 &&
+      Math.abs(gap)<6.4+Math.max(0,Math.sign(gap)*(car.v-c.v))*.7;
   }
   function traffic(g,old,dt){
     const q=g.pursuit,p=g.cars[0];
@@ -251,13 +315,13 @@
       if(q.traffic.length<24)spawn(g,p.s+420+q.roll()*130);
       q.spawn=q.file.traffic*q.rule.spacing/60;
     }
-    advanceTraffic(q,dt);
+    advanceTraffic(g,dt);
     for(const c of q.traffic){
       const before=c.old-old,gap=c.s-p.s;
       if(!c.hit && Math.abs(c.x-p.x)<2.1 &&
         (Math.abs(gap)<(c.van?5.05:4.48) || before*gap<=0)){
         c.hit=true;c.deflect=p.x<c.x?1:-1;
-        if(q.immune)continue;
+        if(q.immune || before<0)continue;
         q.immune=.92;q.crashes++;q.chain=0;
         p.v*=.69;p.hp=Math.max(0,p.hp-q.rule.crash);p.hit=.23;p.pitchRate=-.36;
         p.vx=-4.9*c.deflect;g.damage=.32;
@@ -265,7 +329,7 @@
       }
       if(!c.passed && gap< -8){
         c.passed=true;
-        if(!c.hit){
+        if(!c.hit && before>=-8){
           q.passed++;q.chain=Math.min(4,q.chain+1);q.score+=100*q.chain;
         }
       }
@@ -275,8 +339,7 @@
   function contact(g){
     const q=g.pursuit,[p,t]=g.cars;
     q.hits++;q.latched=true;t.hit=.26;t.burst=.85;p.v*=.81;
-    // Transfer the closing speed into the breakaway, keeping the bumpers apart.
-    t.s=Math.max(t.s,p.s+4.75);t.v=Math.max(t.v,p.v+3);
+    t.v=Math.max(t.v,p.v+3);
     p.pitchRate=-.43;t.pitch=.032;g.damage=.18;q.score+=500;
     event(g,'impact',t);event(g,'bump');
     notice(g,'Contact  '+q.hits+' / '+q.file.hits);
@@ -291,12 +354,20 @@
   function pullOver(g,dt){
     const q=g.pursuit,[p,t]=g.cars;
     q.stop+=dt;
-    for(const c of g.cars){
+    for(let i=1;i>=0;i--){
+      const c=g.cars[i];
       c.braking=true;c.v=Math.max(0,c.v-50*dt);
-      c.s+=dt*c.v;c.vx*=Math.exp(-7*dt);c.x+=c.vx*dt;c.lean*=Math.exp(-5*dt);
+      for(const front of q.traffic){
+        if(front.s>c.s && Math.abs(front.x-c.x)<2.45)c.v=Math.min(c.v,follow(front,front.s-c.s));
+      }
+      for(const b of q.blocks){
+        if(!b.result && b.s>c.s && b.side*c.x<1.2)c.v=Math.min(c.v,Math.max(0,b.s-c.s-2.4)*4);
+      }
+      if(!i)c.v=Math.min(c.v,Math.max(0,(t.s-c.s-4.75)/dt));
+      c.s+=dt*c.v;c.vx=0;c.lean*=Math.exp(-5*dt);
       c.pitch=-.025*clamp(c.v/12);
     }
-    advanceTraffic(q,dt);
+    advanceTraffic(g,dt);
     for(const u of q.units){u.v=Math.max(0,u.v-50*dt);u.s+=u.v*dt;u.braking=true;}
     if(q.stop>=2.45){
       q.phase=g.casework?'filed':q.index===cases.length-1?'won':'cleared';g.done=true;
@@ -324,7 +395,12 @@
     // Taller pursuit gearing keeps the heavier shells competitive in case five.
     motion(g,p,input.steer||0,input.gas?1:0,p.braking,q.top??(81+Math.max(-.5,(p.spec.max-66)*.3)),dt);
     escort(g,dt);
-    if(t)evade(g,dt);
+    if(t)evade(g,dt,old);
+    // End a rear strike at the bumper before testing passes and roadblocks.
+    // Pushing the target forward could force it into a queue.
+    const strike=t && q.phase!=='shadow' && !q.latched && !q.recover && before>=4.75 && t.s-p.s<=4.75 &&
+      before>t.s-p.s && p.v>25 && Math.abs(p.x-t.x)<1.9;
+    if(strike)p.s=t.s-4.75;
     traffic(g,old,dt);
     roadblocks(g,old,oldX);
     if(Math.abs(p.x)>8.1 && p.v>25){
@@ -336,7 +412,13 @@
     const gap=t.s-p.s;
     if(q.phase==='catch' && gap<=150){
       q.phase='contact';q.remaining=q.rule.contact;
-      const next=block(Math.max(q.blocks[0].s+560,t.s+412),-q.blocks[0].side);
+      const next=secondBlock(g);
+      // Give a tight group a full approach instead of dropping a
+      // barricade on top of them. The fleet is bounded by the spawn window.
+      if(q.traffic.some(c=>Math.abs(c.s-next.s)<100 &&
+        q.traffic.some(o=>o!==c && Math.abs(c.s-o.s)<6.4))){
+        for(const c of q.traffic)next.s=Math.max(next.s,c.s+150);
+      }
       q.blocks.push(next);
       // At first sight this road is still beyond the camera. As with a
       // new spawn, initialise isolated cars already inside the opening.
@@ -344,14 +426,12 @@
         if(c.lane===undefined || Math.abs(next.s-c.s)>32)continue;
         if(!q.traffic.some(o=>o!==c && Math.abs(c.s-o.s)<6.4))c.x=6*next.side;
       }
-      transmit(g,'visual',2);
       notice(g,'In sight  ·  Bump the marked car',2.2);event(g,'sighted');
     }
     // A pass beside the suspect is legal. An overtake from behind by the
     // suspect never scores. Require separation before counting a new bump.
     if(gap>9)q.latched=false;
-    if(q.phase==='contact' && !q.latched && !q.recover && before>0 &&
-      gap<=4.75 && before>gap && p.v>25 && Math.abs(p.x-t.x)<1.9)contact(g);
+    if(q.phase==='contact' && strike && p.v>25)contact(g);
     dispatch(g,before,oldHits,oldCrashes);
   }
   Ruin.pursuit={cases,start,retry,next,step,nextBlock,transmit};
