@@ -458,7 +458,13 @@
           headlights:[tangent(r,s)+.7*player.vx/Math.max(17,player.v),slope(r,s),rally?(rally.high?3:2):1]}:null;
       renderer.begin(cam,stage,time,false,pyro.light(s),[...world(x,s),player.nitro?1:player.braking?-1:0],lighting);
       const section=Math.floor(s/96);
-      for(const [key,entry] of chunks) if(entry.profile!==r || entry.stage!==stage || entry.environment!==environment || Math.abs(entry.i-section)>6) chunks.delete(key);
+      for(const [key,entry] of chunks){
+        if(entry.profile===r && entry.stage===stage && entry.environment===environment && Math.abs(entry.i-section)<=6)continue;
+        // Road chunks have unique ownership. A static garage may never
+        // draw enough frames for the generic mesh cache to expire them.
+        renderer.release?.(entry.data);
+        chunks.delete(key);
+      }
       scenery(renderer,environment,cam.eye,section-1,section+(renderer.low?2:rally?3:5));
       if(menu) car({...player,x,s},time,true);
       else {

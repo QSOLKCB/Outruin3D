@@ -5,17 +5,21 @@ import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=root.parent)) as server, sync_playwright() as pw:
+with TemporaryDirectory() as site, ThreadingHTTPServer(
+    ('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=site)
+) as server, sync_playwright() as pw:
+    (Path(site) / 'Outruin3D').symlink_to(root, target_is_directory=True)
     Thread(target=server.serve_forever, daemon=True).start()
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     page = browser.new_page(viewport={'width': 1180, 'height': 892})
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
-    page.goto(f'http://127.0.0.1:{server.server_port}/{root.name}/tools/line.html')
+    page.goto(f'http://127.0.0.1:{server.server_port}/Outruin3D/tools/line.html')
     assert not errors, errors
     assert page.locator('#pairs tr').count() == 18
     assert '0.650 m' in page.inner_text('#summary')
