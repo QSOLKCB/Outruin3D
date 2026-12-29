@@ -1,0 +1,36 @@
+"""Classify actual ZIP members. Run with the baseline and candidate ZIP paths."""
+from pathlib import Path
+import sys
+from zipfile import ZipFile
+
+
+def section(path):
+    name = path.stem
+    if name == 'demolab':
+        return 'Embedded engine'
+    if name == 'score':
+        return 'Scores'
+    if name in ('audio', 'synth', 'bank', 'soundcheck', 'radio', 'radio-lines'):
+        return 'Audio and speech'
+    if name in ('road', 'car', 'patrol', 'armour', 'drivers', 'arsenal', 'depot', 'airwatch') or name.endswith('-view'):
+        return 'Procedural geometry and related code'
+    if name in ('render', 'software', 'view', 'pyro'):
+        return 'Renderers and effects'
+    return {'.html': 'HTML', '.css': 'CSS', '.svg': 'Icon', '.js': 'Remaining JS'}.get(path.suffix, 'Guide and notices')
+
+
+for filename in sys.argv[1:]:
+    groups = {}
+    with ZipFile(filename) as archive:
+        assert archive.testzip() is None
+        for entry in archive.infolist():
+            pair = groups.setdefault(section(Path(entry.filename)), [0, 0])
+            pair[0] += entry.file_size
+            pair[1] += entry.compress_size
+    before, compressed = map(sum, zip(*groups.values()))
+    size = Path(filename).stat().st_size
+    print(filename, 'raw / compressed bytes')
+    for group, pair in sorted(groups.items()):
+        print(group, *pair)
+    print('ZIP headers', size-compressed)
+    print('Total', before, size)
