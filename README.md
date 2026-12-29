@@ -1,20 +1,48 @@
-# Outruin 3D
+# Outruin 3D v2.0.0 — THE RACING LINE
 
-![Outruin 3D — The Racing Line](docs/racing-line.svg)
+[![Outruin 3D · The Racing Line. Play in your browser.](docs/racing-line.svg)](https://qsolkcb.github.io/Outruin3D/)
 
-[![Release target v2.0.0, candidate 1](docs/candidate.svg)](RELEASE_NOTES-v2.0.0.md) [![Main branch CI](https://github.com/QSOLKCB/Outruin3D/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/Outruin3D/actions/workflows/test.yml) [![Offline ZIP — 508.6 KiB](docs/offline.svg)](release/ASSETS.json)
+[![Release v2.0.0](docs/release.svg)](https://github.com/QSOLKCB/Outruin3D/releases/tag/v2.0.0)
+[![Outruin 3D CI on main](https://github.com/QSOLKCB/Outruin3D/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/Outruin3D/actions/workflows/test.yml?query=branch%3Amain)
+[![Offline ZIP · 508.6 KiB](docs/offline.svg)](https://github.com/QSOLKCB/Outruin3D/releases/download/v2.0.0/Outruin3D-Offline-v2.0.0.zip)
+[![Simulation · 120 Hz](docs/simulation.svg)](#development)
+[![Apache 2.0 licence](docs/licence.svg)](LICENSE)
 
-**[Play in your browser](https://qsolkcb.github.io/Outruin3D/)** · **[Download v1.0.0 for offline play (470 KiB)](https://github.com/QSOLKCB/Outruin3D/releases/download/v1.0.0/Outruin3D-Offline-8908338.zip)** · [Release notes](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0)
+**[Play in your browser](https://qsolkcb.github.io/Outruin3D/)** · **[Download v2.0.0](https://github.com/QSOLKCB/Outruin3D/releases/download/v2.0.0/Outruin3D-Offline-v2.0.0.zip)** · [Verify the ZIP](#release-downloads) · [First drive](GETTING_STARTED.md) · [Release notes](https://github.com/QSOLKCB/Outruin3D/releases/tag/v2.0.0) · [Roadmap](ROADMAP.md)
 
-Outruin 3D is a single-player arcade racer from QSOL-IMC. Fight your way past five armed rivals, raid a depot on foot or take a patrol car out on the night shift.
+Race five armed rivals through Cinder Pass, pull over for a supply raid or take the night shift on highway patrol. Outruin 3D is a single-player arcade racer from QSOL-IMC. Every mode runs offline.
 
-**The Racing Line is a v2.0.0 release candidate.** [Start driving](GETTING_STARTED.md) · [Read the candidate notes](RELEASE_NOTES-v2.0.0.md) · [See the final qualification](docs/O3D-R012.md). The published download above remains v1.0.0.
+| [Cinder Pass · Jackal GT](#first-run) | [Neon Divide · Rampart V8](#the-drivers-seat) |
+| --- | --- |
+| [![The orange Jackal fires its twin guns between the red cliffs of Cinder Pass](docs/v2/cinder-pass.webp)](docs/v2/cinder-pass.webp) | [![The Rampart cockpit at 188 km/h with the city ahead and rivals in the mirror](docs/v2/neon-cockpit.webp)](docs/v2/neon-cockpit.webp) |
 
-[![Outruin 3D. The Jackal GT at Cinder Pass.](docs/grid.webp)](https://qsolkcb.github.io/Outruin3D/)
+**Try The Racing Line.** Select the **Jackal GT** and **Cinder Pass**, then press **T** for Mesa Slalom. Drive it once on Classic and again with **H → Handling → Dynamic**. How much clearance do you have at the 17th pair of flags? On the [same recorded inputs](docs/O3D-R003.md), the Jackal finished 0.096 seconds sooner on Dynamic but cleared that pair by just 11.3 cm.
 
-## What’s in v1.0.0
+| [Pursuit · Sunset Causeway](#pursuit) | [Supply raid · Grid Zero](#supply-raids) |
+| --- | --- |
+| [![A patrol Jackal closes on Phantom Runner with Air One above the causeway](docs/v2/sunset-causeway.webp)](docs/v2/sunset-causeway.webp) | [![The Kite 36 fires past a supply case towards the numbered steel cover in Grid Zero](docs/v2/grid-zero.webp)](docs/v2/grid-zero.webp) |
 
-The first release brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together across Cinder Pass, Breaker Bay and Neon Divide.
+## Release downloads
+
+| [v2.0.0 · THE RACING LINE](https://github.com/QSOLKCB/Outruin3D/releases/tag/v2.0.0) | Size | What to do |
+| --- | ---: | --- |
+| [Outruin3D-Offline-v2.0.0.zip](https://github.com/QSOLKCB/Outruin3D/releases/download/v2.0.0/Outruin3D-Offline-v2.0.0.zip) | 520,784 bytes | Extract the entire folder and open `Outruin3D/index.html`. |
+| [ASSETS.json](https://github.com/QSOLKCB/Outruin3D/releases/download/v2.0.0/ASSETS.json) | 2,318 bytes | Check the build revision, archive hash and list of 54 files. |
+| [SHA256SUMS](https://github.com/QSOLKCB/Outruin3D/releases/download/v2.0.0/SHA256SUMS) | 173 bytes | Save alongside the ZIP and manifest using the original filenames. |
+
+On Linux, run the following in the download folder. Both files should report `OK`.
+
+```sh
+sha256sum -c SHA256SUMS
+```
+
+The playable ZIP extracts to 975,783 bytes. Its SHA-256 is `6f253be233f7ad1ed82efa3a08342075387764e2919715bcbb2c962ad13544e7`. GitHub’s source archives include development files and have different hashes.
+
+[Offline play and saves](#offline) · [What changed](RELEASE_NOTES-v2.0.0.md) · [Qualification report](docs/O3D-R012.md) · [Earlier release · v1.0.0](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0)
+
+## Choose your drive
+
+Outruin 3D brings the armed highways of [Outruin](https://github.com/QSOLKCB/Outruin) and the six-car racing of [Circuit Overdrive](https://github.com/QSOLKCB/Circuit-Overdrive) together across Cinder Pass, Breaker Bay and Neon Divide.
 
 - **[Combat racing](#first-run)** — First across wins. Slipstream for nitro, fire your [weapons](#vehicle-weapons) or pause the race for a [supply raid](#supply-raids) at one of three depots. After a wreck, your crew gets you moving with fresh armour and a short shield.
 - **[Pursuit](#pursuit)** — Take on five highway chases or start a [police career](#police-career). Trace, shadow and arrest five suspects across 15 stages to unlock five patrol vehicles.
@@ -23,17 +51,17 @@ The first release brings the armed highways of [Outruin](https://github.com/QSOL
 
 The game uses driving and lighting techniques from [GameTricks](https://github.com/QSOLKCB/GameTricks). [Demolab](https://github.com/QSOLKCB/Demolab) synthesises nine adaptive [scores](#signal-shift), sound effects and 41 captioned voice lines in your browser.
 
-[Controls](#controls) · [Offline play](#offline) · [Roadmap](ROADMAP.md) · [Under the bonnet](docs/ENGINEERING.md) · [Apache 2.0](LICENSE)
+[Controls](#controls) · [Handling](#try-dynamic-handling) · [Camera views](#the-drivers-seat) · [Agent Test Track](#development) · [Under the bonnet](docs/ENGINEERING.md)
 
 **New driver?** Open **Controls** with **H** and choose a mode in the guide. On larger screens, hover over a race or focus its button to see the objective in the garage. Pause with **P** or **Esc** for the current mode’s guide, camera and mixer. On a standard gamepad, use **Start** to pause, **D-pad left/right** to move between actions and **A** to confirm.
 
 ## The Garage
 
-In The Racing Line, choose a car with **↑ / ↓**, then press **J** or tap the **Garage** icon. Drag across the car or use **← / →** to turn it. Try **Cabin** for a roof-off look at the instruments and seats, or **Combat kit** to see the car with its weapons fitted.
+Choose a car with **↑ / ↓**, then press **J** or tap the **Garage** icon. Drag across the car or use **← / →** to turn it. Try **Cabin** for a roof-off look at the instruments and seats, or **Combat kit** to see the car with its weapons fitted.
 
-![An Iris Jackal GT with pearl paint, ice stripes and rally wheels in the Garage](docs/garage/custom-webgl.jpg)
+![A Lagoon Mako XR with pearl finish, ice stripes, rally wheels and the combat kit in the Garage](docs/v2/mako-garage.webp)
 
-Choose a paint colour, finish, stripe and wheel design. **Apply** keeps the look for that car. **Reset** previews the factory setup. **Esc** or the close button discards unapplied edits. If storage is blocked, applied choices last for the session. Handling, weapons, records, ghosts and police liveries stay independent. [See all three cars and the software renderer](docs/O3D-R007.md).
+Mix paint, finish, stripe and wheel design for 648 combinations across the three cars. **Apply** keeps the look for that car. **Reset** previews the factory setup. **Esc** or the close button discards unapplied edits. If storage is blocked, applied choices last for the session. Handling, weapons, records, ghosts and police liveries stay independent. [See all three cars and the software renderer](docs/O3D-R007.md).
 
 On a standard gamepad, tilt the **right stick right** from centre to open the Garage. Use the **D-pad** to move between controls, **A** to select, **LB / RB** to turn the car and **B** to close.
 
@@ -122,7 +150,7 @@ Tour asks for 12 m of sliding and gives you 5.6 seconds to link. Rival asks for 
 
 Select a route, car and difficulty in the garage. **Press B**, click **Blackout Rally** or click the right stick on a standard gamepad. You have the road to yourself. Beat the clock on a downhill night stage with no weapons, nitro or pit stops.
 
-![The co-driver calls a foggy left as the Mako XR approaches reflective chevrons on Pinefall](docs/blackout.webp)
+![The co-driver calls a hard left in fog as the Rampart approaches a chevron on Frostline](docs/v2/frostline.webp)
 
 | Garage route | Stage | Length | Bends | Fog banks | Gold on Rival |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -168,7 +196,7 @@ Each clean pass pays 100 points more than the last, up to 500 per car. A collisi
 
 Pick your route, car and difficulty. Press **N**, select **Midnight Courier** or press **B** on a standard gamepad. You leave the garage with three fragile cases strapped to the roof. Each customer has a separate deadline. The clock starts at GO and resets as soon as you unload.
 
-![The Rampart V8 carries two cases through Neon Divide on its way to Switchyard](docs/midnight.webp)
+![A Mako XR carrying wafer packs to Flux Tower under the lights of Neon Divide](docs/v2/neon-delivery.webp)
 
 | Route | Cargo | Delivery order |
 | --- | --- | --- |
@@ -204,7 +232,7 @@ Choose a route and car in the garage, then **press T, select Flag Run or press Y
 
 | Mesa Slalom | Night Circuit |
 | --- | --- |
-| ![The Jackal lines up between tyre stacks at Cinder Pass](docs/flag-tyres.webp) | ![The Rampart takes the inside line past a striped wall on Neon Divide](docs/flag-wall.webp) |
+| ![The Jackal GT approaches a left gate between tyre stacks on Mesa Slalom](docs/v2/mesa-slalom.webp) | ![The Rampart takes the inside line past a striped wall on Neon Divide](docs/flag-wall.webp) |
 
 **Beat your ghost.** The finish board adds penalties to your driving time. Your lowest adjusted time for that course and car saves a translucent cyan replay. Select **Run again** to chase it. It follows the original driving time, so a ghost can cross first and still lose on penalties. Gate splits compare adjusted times. A negative split means you’re ahead.
 
@@ -267,7 +295,7 @@ Use a short steering tap to adjust your line. Hold for a lane change, then relea
 
 Press **C** or **Y** on a gamepad to cycle through **Chase → Far → Close → Bonnet → Cockpit**. Pick a view directly in **Controls → Driving & accessibility** or while paused. The car remembers the camera you last chose. Hold **V**, click and hold the right stick or hold **Rear** on touch to look back. Release to face forward.
 
-![Jackal GT cockpit looking down Cinder Pass with a rival ahead and traffic in the mirror](docs/seat/jackal-webgl.jpg)
+![Bridge towers and rivals ahead of the Mako XR, seen from the cockpit on Breaker Bay](docs/v2/breaker-cockpit.webp)
 
 In the cockpit, the rev lights and gear follow the engine sound even when muted. The centre display gives your speed in km/h. In combat, check the selected special, rounds and cyan nitro bar below it. A check mark beside the gate direction means you’re lined up. The mirror appears in Pursuit, Last Car Running and the two onboard combat views. **Economy** leaves out small roadside details in the mirror. **Off** keeps the full look-back command available.
 
@@ -336,7 +364,7 @@ Choose **Raid & race** or press **Q** in the garage for an on-foot start. Prefer
 | --- | --- | --- | ---: | --- |
 | Cinder Pass | [Kiln 09](docs/depot.webp) | 32 × 48 m | 6 | Orange furnace grilles mark the outer aisles. Cut back to the middle for the gap between workshops. |
 | Breaker Bay | [Tide Lock](docs/tide.webp) | 36 × 54 m | 8 | Follow the blue turbines to flank the central barriers. Look across the hall before leaving cover. |
-| Neon Divide | [Grid Zero](docs/grid-zero.webp) | 40 × 60 m | 10 | Pink server banks flank a long second hall. Watch both sides of the numbered pillars. |
+| Neon Divide | [Grid Zero](docs/v2/ion-pike.webp) | 40 × 60 m | 10 | Pink server banks flank a long second hall. Watch both sides of the numbered pillars. |
 
 Every driver is a jointed 3D character. The orange skirmisher closes the distance, the teal marksman lines up longer shots and the red enforcer wears heavy armour. The radar shows enemies in red, cases in colour and the exit in green.
 
@@ -346,7 +374,7 @@ The **green** case gives your car 45 armour, even above its starting value. **Am
 
 All four weapons are available at the start of each raid. Each keeps its own magazine and reserve. Switching interrupts a reload. Empty magazines reload automatically while you have spare rounds.
 
-In The Racing Line, look for an **X** on a hit. Small outer ticks mark a headshot and longer bars mark a takedown. A red arc shows which way to turn towards incoming fire. Duck behind the numbered steel columns to break the line of fire.
+Look for an **X** on a hit. Small outer ticks mark a headshot and longer bars mark a takedown. A red arc shows which way to turn towards incoming fire. Duck behind the numbered steel columns to break the line of fire.
 
 | Key | Weapon | Loaded + spare | Use |
 | --- | --- | ---: | --- |
@@ -355,9 +383,9 @@ In The Racing Line, look for an **X** on a hit. Small outer ticks mark a headsho
 | 3 | Kite 36 | 36 + 144 | A compact SMG for fast targets and close encounters. |
 | 4 | Ion Pike | 4 + 20 | A scoped rail rifle. Line up multiple drivers for one shot. Steel columns stop it. |
 
-| [Kite 36 at Tide Lock](docs/tide.webp) | [Ion Pike at Grid Zero](docs/grid-zero.webp) |
+| [Kite 36 at Tide Lock](docs/tide.webp) | [Ion Pike at Grid Zero](docs/v2/ion-pike.webp) |
 | --- | --- |
-| ![The Kite 36 and a marksman in the turbine hall](docs/tide.webp) | ![The Ion Pike and its scope in Grid Zero](docs/grid-zero.webp) |
+| ![The Kite 36 and a marksman in the turbine hall](docs/tide.webp) | ![The Ion Pike and a supply case facing numbered bays 02 and 03 at Grid Zero](docs/v2/ion-pike.webp) |
 
 ### On-foot controls
 
@@ -456,24 +484,13 @@ On touchscreens the throttle is automatic. Hold steering and fire together. Tap 
 
 ## Offline
 
-In the candidate, if WebGL stops mid-drive, the game pauses and the software renderer takes over. Resume when ready. WebGL returns automatically if the browser restores the context. Your current race, depot and Garage edits survive the switch. Closing the page still ends the run.
-
-1. Download [Outruin3D-Offline-8908338.zip](https://github.com/QSOLKCB/Outruin3D/releases/download/v1.0.0/Outruin3D-Offline-8908338.zip) from the [v1.0.0 release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0).
-2. Extract the entire ZIP, keeping the folders together.
-3. Open `Outruin3D/index.html` in a modern browser. Press **H** for the mode guides and Soundcheck.
+1. Download the [v2.0.0 offline ZIP](https://github.com/QSOLKCB/Outruin3D/releases/download/v2.0.0/Outruin3D-Offline-v2.0.0.zip). The [verification steps](#release-downloads) cover both the game and its inventory.
+2. Extract the whole archive, keeping the folders together. Open `Outruin3D/index.html` and press **H** for the mode guides and Soundcheck.
+3. Keep the same browser profile and folder for repeat visits. Classic and Dynamic keep separate records. Switch back to Classic for your original ghosts and police career.
 
 All modes, graphics and audio run locally without an account, build step or further downloads. Sound requires Web Audio, WebAssembly and gzip decompression. The first preview may take a moment to render.
 
-<details>
-<summary>Verify the v1.0.0 offline ZIP</summary>
-
-The playable ZIP is 480,938 bytes. Compare its SHA-256 checksum with the value below. GitHub’s source archives include development files and screenshots and have different checksums.
-
-```text
-f26b06b1e616365af8c4a48db73c592e8d52c69d39ac18e5d32cad11b0a125a8  Outruin3D-Offline-8908338.zip
-```
-
-</details>
+If WebGL stops mid-drive, the game pauses and the CPU renderer takes over. Resume when ready. WebGL returns automatically if the browser restores the context. Your race, depot and Garage edits survive the switch. Brief effects may disappear. Closing the page ends the run.
 
 Browser storage keeps separate best driving times per route and difficulty for uninterrupted races and runs with a raid. Time spent in a depot is excluded. If storage is unavailable, the game warns you in Controls, pause and results. New bests and career progress stay available until you reload. File URLs and the Pages site can have separate records. For a consistent local origin, serve the project root and visit [localhost](http://127.0.0.1:8000/).
 
@@ -483,7 +500,9 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 
 ## Development
 
-**The Racing Line** targets v2.0.0. The published offline release is still v1.0.0. [The Pursuit Refinery](docs/O3D-R008.md) compares 1,080 encounters with the original controls and an adaptive driver, including failed stops and unfinished recordings.
+The game advances at **120 Hz**. The [final qualification](docs/O3D-R012.md) compares 1,188 long runs, including losses. The [hardware checklist](docs/HARDWARE.md) covers physical controls, listening tests, mobile performance and other browser engines. The [release build](https://github.com/QSOLKCB/Outruin3D/commit/d30cb1dc4a9b6ec0a512050dd6e8f4542d062393) reproduces the [qualified game archive](release/README.md).
+
+[The Pursuit Refinery](docs/O3D-R008.md) compares 1,080 encounters with the original controls and an adaptive driver, including failed stops and unfinished recordings.
 
 [The Art of Destruction](docs/O3D-R009.md) compares 1,080 collision scenarios and 1,080 supply raids. See the paired WebGL and software frames, the steel cover checks and the cost of three simultaneous wrecks.
 

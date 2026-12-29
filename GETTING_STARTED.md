@@ -1,8 +1,8 @@
 # Outruin 3D · First drive
 
-[Play in a browser](https://qsolkcb.github.io/Outruin3D/) · [Complete controls](README.md#controls) · [Candidate notes](RELEASE_NOTES-v2.0.0.md)
+[Play in a browser](https://qsolkcb.github.io/Outruin3D/) · [Complete controls](README.md#controls) · [v2.0.0 release notes](RELEASE_NOTES-v2.0.0.md)
 
-**Offline** — Extract the entire ZIP and open `Outruin3D/index.html`. Keep the folders together. A source checkout also opens directly through `index.html`. No account, server, package manager or network connection is required to play. The [published v1.0.0 download](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0) predates the changes in this guide.
+**Offline** — [Download the v2.0.0 ZIP](https://github.com/QSOLKCB/Outruin3D/releases/download/v2.0.0/Outruin3D-Offline-v2.0.0.zip) and [verify it](README.md#release-downloads). Extract the entire folder and open `Outruin3D/index.html`. Keep the folders together. A source checkout also opens directly through `index.html`. No account, server, package manager or network connection is required to play.
 
 ## Three minutes at Cinder Pass
 

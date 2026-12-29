@@ -1,6 +1,6 @@
 # The Racing Line · Hardware and human qualification
 
-Use [candidate 1](../release/ASSETS.json) or record the new build revision and SHA-256. Keep results per device. Save the exact browser, OS, CPU, GPU and driver, display resolution and refresh rate, device pixel ratio, game render size, camera, handling, input mapping and audio output. Record failures with the mode, route, input, expected result and a frame or replay where practical.
+Use the [v2.0.0 offline build](../README.md#release-downloads) or record the new build revision and SHA-256. Keep results per device. Save the exact browser, OS, CPU, GPU and driver, display resolution and refresh rate, device pixel ratio, game render size, camera, handling, input mapping and audio output. Record failures with the mode, route, input, expected result and a frame or replay where practical.
 
 ## Local evidence
 
@@ -20,7 +20,8 @@ Use [candidate 1](../release/ASSETS.json) or record the new build revision and S
 
 ## Publication checks
 
-- [ ] Verify merge SHA, post-merge Actions and the deployed Pages project path. Rebuild twice from the relevant commit and compare against [SHA256SUMS](../release/SHA256SUMS). Investigate any difference before selecting an asset.
+- [x] [PR #31](https://github.com/QSOLKCB/Outruin3D/pull/31) merged at [`d30cb1d`](https://github.com/QSOLKCB/Outruin3D/commit/d30cb1dc4a9b6ec0a512050dd6e8f4542d062393) and [post-merge Actions passed](https://github.com/QSOLKCB/Outruin3D/actions/runs/52505987560). Two builds matched the [R012 checksums](../release/SHA256SUMS).
+- [x] Headless Chromium 156.0.8078.79 launched the extracted game offline, at both localhost paths and on [GitHub Pages](https://qsolkcb.github.io/Outruin3D/). The live HTML, CSS, icon and scripts matched all 50 files checked. WebGL recovery and startup fallback passed separately on the extracted build.
 - [ ] Review open limitations and decide which device claims are supported. Save the final human decision and scope with the release. Preserve v1.0.0 and all published assets.
 
 | Date / tester | Device and build | Run and settings | Observation | Decision and open issue |

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="146" height="24" role="img" aria-label="Simulation 120 Hz">
+  <rect width="146" height="24" rx="4" fill="#ffce59"/>
+  <path fill="#192236" d="M4 0h79l-6 24H4q-4 0-4-4V4q0-4 4-4"/>
+  <g font-family="Verdana,sans-serif" font-size="12" text-anchor="middle">
+    <text fill="white" x="39" y="16">simulation</text>
+    <text fill="#111626" font-weight="bold" x="114" y="16">120 Hz</text>
+  </g>
+</svg>
