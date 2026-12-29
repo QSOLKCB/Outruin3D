@@ -37,22 +37,29 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 **Still open.** Have drivers check the amber signal on a phone and in a busy approach. Try the shorter gap on the West Quarry retry, the slower queue release and both boost strategies. A stopped civilian can restart. A permanently disabled vehicle or a forced lane closure is outside these fixtures. The gap checks are local decisions and cannot guarantee a clear path in arbitrary traffic. Keep physical hardware and human difficulty checks open. No release or deployment is part of this change.
 
+### O3D-R003 · The Weight of Speed
+
+**Implemented as an opt-in profile on the refinement branch.** Choose **Controls (H) → Handling → Dynamic**. Classic keeps the existing records and driving rules. [The measurements](docs/O3D-R003.md) cover sprung load transfer, shared braking and cornering grip, split surfaces, drift catches and per-tyre inspection. On fixed Jackal inputs the tightest Mesa Slalom clearance shrank from 1.177 m to 0.113 m. The adaptive driver kept 1.173 m. Four of nine fixed runs missed a pair on the other courses.
+
+**Still open.** Compare pair 17 on a keyboard and a physical stick, then try a split shoulder and a handbrake catch. Check Tour and Redline difficulty and the final duel with people. Keep Dynamic optional pending that feedback. Independent wheel rotation, hydraulic ABS and suspension travel remain outside this model.
+
 ### Then · Improve night driving within the offline budget
 
 - [ ] Take matching frames before a fog bank in [Blackout Rally](tests/rally.test.js). Compare high and low beam at the same tick. Measure when the next chevron becomes readable and whether glare hides a hazard. Repeat with the co-driver muted.
-- [ ] Compare the [WebGL](src/render.js) and [software](src/software.js) views. Log viewport, actual render scale, median and 95th-percentile frame time, and missed simulation time after a stall. A lower resolution can explain a faster frame.
-- [ ] Drive through several scenery reloads and return to the garage. Track retained buffers and memory after repeated restarts. Keep the same gate, collision and finish results with either renderer.
-- [ ] Compare the new offline ZIP with the [470 KiB release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0). Report the size difference by component. Extract into a clean directory and repeat the [storage-denied and layout checks](tests/release_browser.py).
+- [x] Compare the [WebGL](src/render.js) and [software](src/software.js) views. Log viewport, actual render scale, median and 95th-percentile frame time, and missed simulation time after a stall. A lower resolution can explain a faster frame.
+- [x] Drive through several scenery reloads and return to the garage. Track retained buffers and memory after repeated restarts. Keep the same gate, collision and finish results with either renderer.
+- [x] Compare the new offline ZIP with the [470 KiB release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0). Report the size difference by component. Extract into a clean directory and repeat the [storage-denied and layout checks](tests/release_browser.py).
+
+[R003 night checks](docs/O3D-R003.md#ember-gorge) include matched beam frames with the radio up and muted. The arrows have higher contrast under dipped beams in fog. The open item still needs human sign recognition and glare checks. Timings and retained geometry bytes cover headless Chromium. Native GPU memory, mobile pacing and audible output remain unverified.
 
 Save the before-and-after drive, source revision, device and driver feedback with each tuning decision. Keep the physical controller and listening checks in [Next playtests](#next-playtests) open until someone runs them.
 
 ### Proposed missions after R001
 
-R002 is covered [above](#o3d-r002--the-thinking-highway). The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
+[R002](#o3d-r002--the-thinking-highway) and [R003](#o3d-r003--the-weight-of-speed) are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
 
 | Mission | Proposed scope |
 | --- | --- |
-| O3D-R003 · The Weight of Speed | Suspension, dynamic load transfer, combined tyre forces, traction control, braking, surfaces and drift recovery. |
 | O3D-R004 · The Living Highway | Mountains, forests, coastlines, settlements, bridges, continuous terrain, varied scenery and distance-based geometry. |
 | O3D-R005 · After Dark | Headlights, dynamic lights, reflections, night visibility, fog, atmosphere, contact shadows and illuminated environments. |
 | O3D-R006 · Between the Revs | Proven Demolab engine changes, continuous throttle, tyre noise, environmental acoustics and adaptive scores. |
