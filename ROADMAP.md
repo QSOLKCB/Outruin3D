@@ -61,6 +61,12 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 **Still open.** Compare lift-off and gear changes by ear, especially with the Rampart on small speakers. Check reflections in mono, physical trigger response, phone pacing, output latency and radio intelligibility under load. Web Audio takes differed by up to one PCM16 count across browser processes. Live playback submits controls once per paint. The export approximates one engine layer. Keep the [listening checks](#next-playtests) open. Local project paths and offline checks do not qualify physical hardware or a live deployment.
 
+### O3D-R007 · The Garage
+
+**Implemented on the refinement branch.** [The Garage report](docs/O3D-R007.md) compares the portrait menu before and after, shows the three chassis and records render costs. Press **J** for a rotatable preview, combat fittings and cutaway cabins. Paint, finish, stripes and wheels are saved per car. Both renderers use the revised body and wheel geometry. The offline ZIP grew by 7,963 bytes over R006.
+
+**Still open.** Check the framing, finish contrast, touch gestures and right-stick shortcut on physical phones, controllers and GPUs. The cabin is an inspection cutaway. A driving cockpit remains a proposed R010 investigation. Local HTTP project paths and extracted builds cover offline compatibility. Live Pages deployment, other browser engines and human driving feedback remain unverified.
+
 ### Then · Improve night driving within the offline budget
 
 - [x] Take matching frames before a fog bank in [Blackout Rally](tests/rally.test.js). Compare high and low beam at the same tick. Repeat with the co-driver muted.
@@ -75,11 +81,10 @@ Save the before-and-after drive, source revision, device and driver feedback wit
 
 ### Proposed missions after R001
 
-[R002](#o3d-r002--the-thinking-highway), [R003](#o3d-r003--the-weight-of-speed), [R004](#o3d-r004--the-living-highway), [R005](#o3d-r005--after-dark) and [R006](#o3d-r006--between-the-revs) are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
+[R002](#o3d-r002--the-thinking-highway), [R003](#o3d-r003--the-weight-of-speed), [R004](#o3d-r004--the-living-highway), [R005](#o3d-r005--after-dark), [R006](#o3d-r006--between-the-revs) and [R007](#o3d-r007--the-garage) are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
 
 | Mission | Proposed scope |
 | --- | --- |
-| O3D-R007 · The Garage | Body geometry, materials, paint, wheels, interiors, cosmetic customisation, previews and presentation. |
 | O3D-R008 · The Pursuit Refinery | Police and civilian decisions, rolling stops, radio, career progression and encounter fairness. |
 | O3D-R009 · The Art of Destruction | Collision feedback, cosmetic damage, sparks, debris, environmental reactions, combat presentation and deterministic damage states. |
 | O3D-R010 · The Driver's Seat | Cameras, cockpit, mirrors, steering, controllers, wheel support investigation and accessibility. |
