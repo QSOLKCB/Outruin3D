@@ -2,16 +2,16 @@
 (() => {
   'use strict';
   Ruin.raidInput=function({current,pause,read,save,onTouch}) {
-    const hud=document.getElementById('raidHud'),pointers=new Map(),taps=new Set();
+    const hud=document.getElementById('raidHud'),pointers=new Map(),taps=new Map();
     const sensitivity=document.getElementById('sensitivity'),invert=document.getElementById('invert');
     sensitivity.value=read('look')||100;
     invert.checked=read('invert')==='true';
     sensitivity.oninput=()=>save('look',sensitivity.value);
     invert.onchange=()=>save('invert',invert.checked);
-    let locked=false,drag=false,mouse=0,slot=null;
+    let locked=false,drag=false,capturing=false,mouse=0,slot=null;
     const captured=()=>document.pointerLockElement===hud;
     function reset(){
-      pointers.clear();taps.clear();mouse=0;slot=null;
+      pointers.clear();taps.clear();capturing=false;mouse=0;slot=null;
       hud.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'));
       if(captured())document.exitPointerLock();
     }
@@ -33,9 +33,9 @@
     });
     // Mouse events handle simultaneous ADS and fire (chorded buttons).
     hud.addEventListener('mousedown',e=>{
-      if(current() && captured()){
-        mouse=e.buttons;
-        if(e.button===0)taps.add('fire');
+      if(current() && captured() && !capturing){
+        mouse|=e.button===0?1:e.button===2?2:0;
+        if(e.button===0)taps.set('mouse','fire');
       }
     });
     document.addEventListener('mouseup',e=>{mouse&=e.buttons;});
@@ -44,7 +44,10 @@
       if(!current()||e.target.closest('#pauseRaid'))return;
       let type;
       if(e.pointerType==='mouse') {
-        if(captured())return;
+        // A new mouse pointerdown starts a new chord. A secondary button
+        // pressed during capture must never arm the original click.
+        capturing=!captured();
+        if(!capturing)return;
         e.preventDefault(); // Suppress the corresponding mousedown on capture.
         if(hud.requestPointerLock && !drag) {
           try {hud.requestPointerLock()?.catch(()=>{drag=true;});}
@@ -56,7 +59,7 @@
         onTouch();e.preventDefault();
         const b=e.target.closest('[data-fps]');
         type=b?.dataset.fps||(e.clientX<innerWidth/2?'move':'look');
-        if(b){b.classList.add('pressed');taps.add(type);}
+        if(b){b.classList.add('pressed');taps.set(e.pointerId,type);}
       }
       hud.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId,{type,x:e.clientX,y:e.clientY,dx:0,dy:0});
@@ -73,6 +76,7 @@
     };
     hud.onpointerup=hud.onlostpointercapture=hud.onpointercancel=e=>{
       const p=pointers.get(e.pointerId);
+      if(p && e.type!=='pointerup')taps.delete(e.pointerId);
       pointers.delete(e.pointerId);
       if(p && ![...pointers.values()].some(v=>v.type===p.type))
         hud.querySelector('[data-fps="'+p.type+'"]')?.classList.remove('pressed');
@@ -87,11 +91,12 @@
     function press(k) {
       if(/^Digit[1-4]$/.test(k))slot=Number(k[5])-1;
       const action={KeyE:'use',KeyR:'reload',Space:'fire'}[k];
-      if(action)taps.add(action);
+      if(action)taps.set(k,action);
     }
     function sample(keys,pad,buttons) {
       const points=[...pointers.values()],move=points.find(p=>p.type==='move');
-      const active=key=>taps.has(key)||points.some(p=>p.type===key);
+      const presses=[...taps.values()];
+      const active=key=>presses.includes(key)||points.some(p=>p.type===key);
       const key=k=>Number(keys.has(k));
       const axis=i=>{
         const v=pad?.axes[i]||0;

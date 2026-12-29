@@ -67,7 +67,7 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 **Implemented on the refinement branch.** [The Garage report](docs/O3D-R007.md) compares the portrait menu before and after, shows the three chassis and records render costs. Press **J** for a rotatable preview, combat fittings and cutaway cabins. Paint, finish, stripes and wheels are saved per car. Both renderers use the revised body and wheel geometry. The offline ZIP grew by 7,963 bytes over R006.
 
-**Still open.** Check the framing, finish contrast, touch gestures and right-stick shortcut on physical phones, controllers and GPUs. The cabin is an inspection cutaway. A driving cockpit remains a proposed R010 investigation. Local HTTP project paths and extracted builds cover offline compatibility. Live Pages deployment, other browser engines and human driving feedback remain unverified.
+**Still open.** Check the framing, finish contrast, touch gestures and right-stick shortcut on physical phones, controllers and GPUs. R010 shares the steering wheel and cabin lighting with the Garage cutaway. Local HTTP project paths and extracted builds cover offline compatibility. Live Pages deployment, other browser engines and human driving feedback remain unverified.
 
 ### O3D-R008 · The Pursuit Refinery
 
@@ -80,6 +80,12 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 **Implemented on the refinement branch.** [Collision tests and matched frames](docs/O3D-R009.md) cover damage on all three chassis, a pileup that collected a repair after a wreck, high-speed crossings and shots visible through cover. Try breaking a striped barrier on Neon Divide. Check the lamps on the road, then watch the body recover after a repair. All three depots have new firing and reload animations.
 
 **Still open.** Check night combat and simultaneous wrecks on a physical GPU and phone. Ask drivers to identify the shot direction, headshot and takedown cues under fire. Listen for the reload latch and inspect the sight line at different aspect ratios.
+
+### O3D-R010 · The Driver’s Seat
+
+**Implemented on the refinement branch.** [Matched frames and input checks](docs/O3D-R010.md) cover the Jackal, Mako and Rampart on both renderers. Cycle with C or Y. Try the cockpit on a busy straight, hold V to check the pack behind, then compare the standard and economy mirrors. Driving and accessibility preferences are available in Controls and pause.
+
+**Still open.** Check driver comfort at speed, distance judgement through the pillars, controller travel and touchscreen reach. Try the experimental three-axis mapping with a real wheel and pedals. Repeat frame and latency measurements on physical GPUs and phones.
 
 ### Then · Improve night driving within the offline budget
 
@@ -95,11 +101,10 @@ Save the before-and-after drive, source revision, device and driver feedback wit
 
 ### Remaining missions for v2.0.0
 
-R001 through R009 are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
+R001 through R010 are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
 
 | Mission | Proposed scope |
 | --- | --- |
-| O3D-R010 · The Driver's Seat | Cameras, cockpit, mirrors, steering, controllers, wheel support investigation and accessibility. |
 | O3D-R011 · The Agent Test Track | Versioned JSON, automated drivers, headless experiments, telemetry, replay verification, SDK documentation and Rust CLI integration if justified. |
 | O3D-R012 · The Final Qualification | Engineering and balance audit, adversarial tests, performance, offline size optimisation, hardware qualification, documentation and release preparation. |
 

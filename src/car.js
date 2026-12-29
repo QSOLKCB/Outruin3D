@@ -316,10 +316,11 @@
     }
     return finish();
   }
-  // A roof-off inspection model. Nothing inside the glass is submitted on the road.
+  const cabinLight=[0xffc333,0x48ffff,0xff623c];
+  // The inspection model and driving position share the same wheel and trim.
   function cabin(model,paint){
     const {box,tube,quad,finish}=mesh();
-    const lift=[.04,0,.15][model],led=[0xffc333,0x48ffff,0xff623c][model];
+    const lift=[.04,0,.15][model],led=cabinLight[model];
     const dash=.94+lift;
     box(0,.75,0,1.96,.11,2.45,black);
     box(0,.89,-.932,1.91,.24,.53,carbon,12);
@@ -363,8 +364,11 @@
     for(let i=-1;i<=1;i++)box(i*.072,dash+.08,.356,.047,.038,.019,i?led:red,3);
     tube([0,.932,.046],[0,1.049,.046],.026,alloy,10);
     box(0,1.058,.046,.091,.071,.085,black,12);
-    const hub=[-.443,dash+.104,.113];
-    const point=(a,r,z=0)=>[hub[0]+r*Math.sin(a),hub[1]+r*Math.cos(a),hub[2]+.47*r*Math.cos(a)+z];
+    steering({box,tube,quad},[-.443,dash+.104,.113],led,.47);
+    return finish();
+  }
+  function steering({box,tube,quad},hub,led,tilt){
+    const point=(a,r,z=0)=>[hub[0]+r*Math.sin(a),hub[1]+r*Math.cos(a),hub[2]+tilt*r*Math.cos(a)+z];
     for(let i=0;i<24;i++){
       const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
       for(const r of [.158,.205])quad(point(a,.184),point(b,.184),point(b,r,.026),point(a,r,.026),
@@ -373,7 +377,6 @@
     }
     box(hub[0],hub[1],hub[2],.143,.104,.084,carbon,12);
     box(hub[0],hub[1],hub[2]-.044,.046,.025,.012,led,3);
-    return finish();
   }
   function contact(night=false) {
     const {quad,finish}=mesh();
@@ -412,5 +415,5 @@
     }
     return finish();
   }
-  Object.assign(Ruin,{body,cabin,mount,wheel,contact,rearPool});
+  Object.assign(Ruin,{body,cabin,cabinLight,steering,mount,wheel,contact,rearPool});
 })();

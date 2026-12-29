@@ -53,6 +53,8 @@
   }
   function view(canvas,fx) {
     const renderer=Ruin.renderer(canvas) || Ruin.software(canvas);
+    const options={flash:100,shake:100,mirrorMode:1,hudScale:100};
+    const battle=document.getElementById('battleMirror'),hud=document.getElementById('hud');
     const rear=document.getElementById('rear'),packMirror=document.getElementById('packMirror');
     // Share the WebGL mesh buffers. The CPU path keeps a small second z-buffer.
     const mirror=renderer.low?Ruin.software(canvas):renderer;
@@ -63,7 +65,8 @@
     const memo=(key,fn)=>{if(!store.has(key)) store.set(key,fn());return store.get(key);};
     const coach=Ruin.coachwork(renderer,memo);
     let cam,w,h,r,stage,player,menu,focus,inSight,red,patrol,courier,rally,drift,night;
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const media=matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced={get matches(){return media.matches||options.still;}};
     const world=(x,s,y=0)=>[centre(r,s)+x,height(r,s)+y,s];
     function project(pos) {
       const [x,y,z]=sub(pos,cam.eye);
@@ -140,10 +143,10 @@
         if(!p || p[0]<-80 || p[0]>w+80 || p[1]<-80 || p[1]>h+80)continue;
         const q=project(add(pos,[-a.vx*.041,(9.8*t-a.vy)*.041,-a.vz*.041]));
         if(!q)continue;
-        ctx.strokeStyle=a.col;ctx.globalAlpha=fade;
+        ctx.strokeStyle=a.col;ctx.globalAlpha=fade*options.flash/100;
         ctx.lineWidth=clamp(p[2]*a.size*fade*.31,.9,5);
         ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
-        halo(p,a.size*2,a.col,fade*.69);
+        halo(p,a.size*2,a.col,fade*.0069*options.flash);
       }
       ctx.globalAlpha=1;
     }
@@ -190,7 +193,7 @@
         const frame=[1,3,5,8,5,3,1][Math.floor((1.9-c.down)*7/.9)];
         geo=memo(['down',model,c.paint,frame].join('/'),()=>Ruin.desync(shell(c,true,trim,0),frame));
       }else if(c.scars || c.down || trim==='race')geo=damage.get(c,geo,!lod);
-      renderer.draw(geo,at,basis,c.hit>0?.54:c.down?.18:0);
+      renderer.draw(geo,at,basis,c.hit>0?.0054*options.flash:c.down?.18:0);
       if(near && c.scars && (c.down || c.hp<c.spec.hp*.42)){
         const front=Ruin.wear(c,-1,1)+Ruin.wear(c,1,1)>=Ruin.wear(c,-1,-1)+Ruin.wear(c,1,-1);
         const end=front?1:-1,side=Ruin.wear(c,-1,end)>Ruin.wear(c,1,end)?-1:1;
@@ -255,7 +258,7 @@
             }
             halo(project(point(.74*side,.33,-2.92-.2*Math.sin(time*48))),.48,'#009cff');
           }
-          if(c.flash>0) halo(project(point(.993*side,1.36,1.49)),.96,'#ff9600');
+          if(c.flash>0) halo(project(point(.993*side,1.36,1.49)),.96,'#ff9600',options.flash/100);
         }
       }
       if(!menu && c.id && !c.place && !c.down && c===focus) {
@@ -305,7 +308,7 @@
         }
       }
     }
-    function scenery(pass,environment,eye,first,last){
+    function scenery(pass,environment,eye,first,last,economy=false){
       pass.draw(memo('sky'+stage+'/'+environment,()=>horizon(stage,environment)),[eye[0],eye[1]-9,eye[2]]);
       for(let i=last;i>=first;i--){
         let chunk=chunks.get(i);
@@ -318,7 +321,7 @@
         // Measure to the nearest end of this section in either camera.
         // Only small props and trim disappear. Keep all gameplay cues.
         const gap=Math.abs(eye[2]-(i*96+48))-48;
-        if(gap<(renderer.low?112:174) && chunk.trim.length)pass.draw(chunk.trim);
+        if(!economy && gap<(renderer.low?112:174) && chunk.trim.length)pass.draw(chunk.trim);
       }
     }
     function support(g,behind=false){
@@ -387,21 +390,40 @@
       }
     }
 
-    function rearView(g,time,section,lighting){
+    function course(g,pass,time,s,behind=false){
+      if(g.trial)Ruin.flagView.drawCourse(g,pass,world,memo,reduced.matches,behind);
+      for(const gate of g.gates) {
+        if(behind?gate.s>=s||gate.s<s-150:gate.s<s-4||gate.s>s+240)continue;
+        pass.draw(memo('gate/'+gate.x+'/'+gate.half,()=>Ruin.gateMesh(gate)),world(0,gate.s));
+      }
+      for(const o of g.items) {
+        if(o.used || (behind?o.s>=s||o.s<s-150:o.s<s-4||o.s>s+185))continue;
+        const a=o.type==='barrier',v=world(o.x,o.s,a?0:1.15+.18*Math.sin(time*3));
+        pass.draw(memo(o.type,()=>supply(o.type)),v,axes(Math.atan(tangent(r,o.s))));
+        if(!behind && !a)halo(project(v),2.45,({ammo:'#ff831a',boost:'#00f5ff',repair:'#aaff00'})[o.type],.38);
+      }
+    }
+    function rearView(g,time,section,lighting,environment,full=false){
       const p=g.cars[0],q=g.pursuit;
       if(q)rear.classList.toggle('behind',p.s>g.cars[1]?.s);
-      const box=(q?rear:packMirror).getBoundingClientRect();
+      const box=full?{x:0,y:0,width:w,height:h}:(q?rear:g.lastCar?packMirror:battle).getBoundingClientRect();
       if(!box.width||!box.height)return;
       const px=canvas.width/w,py=canvas.height/h;
       const rect={x:Math.round(box.x*px),y:Math.round(box.y*py),
         w:Math.max(1,Math.round(box.width*px)),h:Math.max(1,Math.round(box.height*py))};
-      const s=p.s-1.6,eye=world(p.x,s,1.95);
+      const s=p.s-(full?2.4:1.6),eye=world(p.x,s,1.95);
       const yaw=Math.atan(tangent(r,s)),basis=axes(yaw+Math.PI,-Math.atan(slope(r,s)*Math.cos(yaw))-.117);
       // A reflection preserves the driver's left and right, even looking back.
       basis[0]=mul(basis[0],-1);
-      const lens={eye,basis,f:3.18,aspect:rect.w/rect.h};
+      const lens={eye,basis,f:full?1.45*Math.min(1,.5+w/h):3.18,aspect:box.width/box.height};
       mirror.begin(lens,stage,time,false,undefined,[...world(p.x,p.s),0],lighting,rect);
-      scenery(mirror,q?.index??-1,eye,section-2,section);
+      scenery(mirror,environment,eye,section-2,section,!full && options.mirrorMode===2);
+      if(full)course(g,mirror,time,p.s,true);
+      if(courier)traffic(courier,p.s,true);
+      for(const b of g.shots)if(b.s<s && b.s>s-150){
+        const yaw=Math.atan(tangent(r,b.s))+(b.sign<0?Math.PI:0);
+        mirror.draw(memo(b.kind,()=>ordnanceMesh(b.kind)),world(b.x,b.s,b.kind==='mine'?.05:1.16),axes(yaw));
+      }
       if(q){
         traffic(q,p.s,true);
         support(g,true);
@@ -409,7 +431,7 @@
       ctx.clearRect(box.x,box.y,box.width,box.height);
       for(const t of g.cars){
         const gap=p.s-t.s;
-        if(gap<=0 || gap>=150)continue;
+        if(gap<=0 || gap>=150 || t.place)continue;
         const yaw=Math.atan(tangent(r,t.s)),frame=axes(yaw,Math.atan(slope(r,t.s)*Math.cos(yaw)));
         const at=world(t.x,t.s,.025);
         footprint(mirror,t,t.x,frame);
@@ -481,17 +503,26 @@
     function preview(state){
       if(resize(1,true))coach.preview(w/h,state);
     }
-    function draw(g,mode,time,dt,far=false,quality=1) {
+    function draw(g,mode,time,dt,camera='chase',quality=1) {
       menu=mode==='menu';
       if(!resize(quality,menu))return;
-      if(g.raid){depot(g.raid,w,h);return;}
+      if(g.raid){depot(g.raid,w,h,options.flash/100,reduced.matches);return;}
       const aspect=w/h,vertical=aspect<.93;
       stage=g.route;r=g.r;player=g.cars[0];
       courier=g.courier;rally=g.rally;drift=g.drift;
       const q=g.pursuit,environment=rally?8+stage:courier?5+stage:q?.index??-1;
       night=Ruin.palettes[environment<0?stage:6+environment][4]>=.65;
       patrol=q;
-      red=reduced.matches?.5:.5+.48*Math.sin(time*11);
+      red=reduced.matches?.5:.5+.0048*options.flash*Math.sin(time*11);
+      const reverse=!menu && options.reverse;
+      const inside=camera==='cockpit',onboard=!menu && (inside||camera==='bonnet');
+      const battleCam=onboard && Ruin.combat(g);
+      if(battle)battle.hidden=!battleCam;
+      hud?.classList.toggle('lookBack',!!reverse);
+      hud?.classList.toggle('mirrorsOff',!options.mirrorMode);
+      hud?.classList.toggle('inside',inside);
+      hud?.classList.toggle('battleCam',battleCam);
+      const shake=reduced.matches?0:g.damage*Math.sin(time*96)*.00039*options.shake;
       const gun=Ruin.combat(g)?target(g):null;
       focus=!Ruin.combat(g)?null:player.slot===0?target(g,player,true):gun;
       if(Ruin.combat(g) && player.slot===3 && player.coils)focus=Ruin.coilTarget(g,player) || gun;
@@ -512,6 +543,9 @@
           pitch=-.152-Math.atan((1-top-bottom)/f);
         }
         cam={eye,basis:axes(angle-(vertical?0:Math.atan(.36*aspect/f)),pitch),f,aspect};
+      } else if(onboard || reverse){
+        chase=null;
+        cam=Ruin.seat.position(g,aspect,camera,reduced.matches,shake);
       } else {
         // Blend chassis travel, road ahead and the changing gap to the pack.
         const reset=!chase || chase.car!==player || !dt || Math.abs(chase.s-s)>20;
@@ -524,22 +558,25 @@
         // Lift the sight line as the bumpers close, keeping the target above the light bar.
         const ahead=g.relay?.target || (q && g.cars[1]);
         a.lift=follow(a.lift,ahead?clamp((24-Math.abs(ahead.s-s))/17):0,4);
-        a.high=follow(a.high,far?1:0,5);
+        a.high=follow(a.high,camera===true||camera==='far'?1:0,5);
+        a.close=follow(a.close,camera==='close'?1:0,6);
         a.speed=follow(a.speed,player.v,3.6);
         a.boost=follow(a.boost,player.nitro?1:0,6);
-        const travel=Math.atan2(player.vx,Math.max(16,player.v));
+        const travel=reduced.matches?0:clamp(Math.atan2(player.vx,Math.max(16,player.v)),-.38,.38);
         const preview=Math.atan(tangent(r,s+6.5+.32*a.speed));
         a.yaw=follow(a.yaw,mix(yaw,preview,.45)+travel*.46,10);
         a.bank=follow(a.bank,player.steer*player.v*.00041,5);
-        const distance=7.05+a.high*3.5+a.speed*.009+a.pack*.35;
+        const distance=7.05-1.23*a.close+a.high*3.5+a.speed*.009+a.pack*.35;
         // Leave sight of the nearest obstacle above the spoiler in solo runs.
         const raise=(g.casework?.stage===0?3.46:drift?3.38:rally?3.48:courier?3.94:g.lastCar?3.29:g.relay?3.67:g.trial?3.54:2.88)+a.high*1.88+a.pack*.22+a.lift*1.16;
         const eye=add(world(x,s,raise),[-distance*Math.sin(a.yaw),0,-distance*Math.cos(a.yaw)]);
         eye[1]-=distance*Math.cos(a.yaw)*slope(r,s);
-        const shake=drift && reduced.matches?0:g.damage*Math.sin(time*96)*.039;
-        const pitch=(g.casework?.stage===0?-.15:q?-.089:drift?-.159:rally?-.16:courier?-.205:g.lastCar?-.151:g.relay?-.18:g.trial?-.18:-.137)-.102*a.high-.112*a.lift+slope(r,s)*.83+shake;
-        cam={eye,basis:axes(a.yaw+travel*.029,pitch,a.bank+shake),
-          f:((q?1.59:1.69)-.14*a.high)*Math.min(1,.65+aspect*.51)/(1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
+        const lane=centre(r,eye[2]);
+        eye[0]=clamp(eye[0],lane-9.1,lane+9.1);
+        eye[1]=Math.max(eye[1],height(r,eye[2])+2.2);
+        const pitch=(g.casework?.stage===0?-.15:q?-.089:drift?-.159:rally?-.16:courier?-.205:g.lastCar?-.151:g.relay?-.18:g.trial?-.18:-.137)-.102*a.high-.035*a.close-.112*a.lift+slope(r,s)*.83+shake;
+        cam={eye,basis:axes(a.yaw+travel*.029,pitch,reduced.matches?0:a.bank+shake),
+          f:((q?1.59:1.69)-.14*a.high)*Math.min(1,.65+aspect*.51)/(reduced.matches?1.05:1+a.speed*.0014+a.boost*.12+a.pack*.04),aspect};
       }
       const flight=q?Ruin.airwatch.flight(g,reduced.matches):null;
       const escort=q?.units.at(-1);
@@ -548,7 +585,6 @@
         lamps?{index:environment,headlights:lamps.headlights,bank:rally?Ruin.rallyView.densities(g):null,
           dock:courier?Ruin.courier.destination(courier):null}:null;
       pyro.age(g.clock);
-      renderer.begin(cam,stage,time,false,pyro.light(s),[...world(x,s),player.nitro?1:player.braking?-1:0],lighting);
       const section=Math.floor(s/96);
       const last=section+(renderer.low?2:rally?3:5);
       for(const [key,entry] of chunks){
@@ -559,6 +595,9 @@
         renderer.release?.(entry.trim);
         chunks.delete(key);
       }
+      if(reverse)return rearView(g,time,section,lighting,environment,true);
+      const flare=pyro.light(s);flare[3]*=options.flash/100;
+      renderer.begin(cam,stage,time,false,flare,[...world(x,s),player.nitro?1:player.braking?-1:0],lighting);
       scenery(renderer,environment,cam.eye,section-1,last);
       if(menu) car({...player,x,s},time,true);
       else {
@@ -567,23 +606,13 @@
           if(g.clock-a.at>=1.5){tracks.remove(i);continue;}
           if(a.v[2]>cam.eye[2])renderer.draw(memo('skid',skid),a.u,a.frame);
         }
-        if(g.trial)Ruin.flagView.drawCourse(g,renderer,world,memo,reduced.matches);
-        for(const gate of g.gates) {
-          if(gate.s<s-4 || gate.s>s+240)continue;
-          renderer.draw(memo('gate/'+gate.x+'/'+gate.half,()=>Ruin.gateMesh(gate)),world(0,gate.s));
-        }
-        for(const o of g.items) {
-          if(o.used || o.s<s-4 || o.s>s+185)continue;
-          const a=o.type==='barrier',v=world(o.x,o.s,a?0:1.15+.18*Math.sin(time*3));
-          renderer.draw(memo(o.type,()=>supply(o.type)),v,axes(Math.atan(tangent(r,o.s))));
-          if(!a) halo(project(v),2.45,({ammo:'#ff831a',boost:'#00f5ff',repair:'#aaff00'})[o.type],.38);
-        }
+        course(g,renderer,time,s);
         if(q){traffic(q,s);support(g);}
         if(g.casework?.stage===0)Ruin.careerView.gates(g,renderer,world,memo,(v,...args)=>halo(project(v),...args));
         if(courier)traffic(courier,s);
         for(const c of [...g.cars].sort((a,b)=>b.s-a.s)){
           if(c.s<s-3 || c.s>s+215 || (c.id && c.place))continue;
-          car(c,time,c.s-s<35);
+          if(!onboard || c!==player)car(c,time,c.s-s<35);
         }
         if(g.lastCar)Ruin.lastView.draw(g,world,project,halo,ctx);
         if(drift)Ruin.driftView.draw(g,renderer,world,memo,project,halo,ctx,reduced.matches);
@@ -598,7 +627,7 @@
           if(b.kind==='bolt' && b.target===0 && b.s<s && eta>0 && eta<1.3 &&
              Math.abs(b.x+b.vx*eta-x)<1.9) {
             const a=w/2+clamp((b.x+b.vx*eta-x)*w*.045,-w*.17,w*.17);
-            const y=h*.845;
+            const y=h*(onboard?.56:.845);
             ctx.fillStyle='#ff3e14';ctx.beginPath();
             ctx.moveTo(a,y-11);ctx.lineTo(a+14,y+6);ctx.lineTo(a,y+1);ctx.lineTo(a-14,y+6);ctx.fill();
             halo([a,y,1],31,'#ff4800',.76);
@@ -608,7 +637,7 @@
           const yaw=Math.atan(tangent(r,b.s))+(b.sign<0?Math.PI:0);
           renderer.draw(memo(b.kind,()=>ordnanceMesh(b.kind)),pos,axes(yaw,Math.atan(slope(r,b.s)*Math.cos(yaw))));
         }
-        if(!rally && !drift && (player.nitro || player.v>69) && !(g.relay && reduced.matches)) {
+        if(!rally && !drift && (player.nitro || player.v>69) && !reduced.matches) {
           ctx.strokeStyle='#ccf6ff55';ctx.lineWidth=1.55;
           for(let i=0;i<39;i++){
             const k=(i*.323+time*1.8)%1;
@@ -617,19 +646,20 @@
             ctx.lineTo(w/2+dx*(.59+k*.6),h*.4+dy*(.59+k*.6));ctx.stroke();
           }
         }
-        pyro.draw();drawParticles(g.clock);
+        pyro.draw(options.flash/100);drawParticles(g.clock);
         if(q){
           aircraft(flight,g.clock);
           if(q.index===4 && !reduced.matches)rain(time);
           if(g.cars[1])marker(q,g.cars[1]);
         }
       }
+      if(onboard)Ruin.seat.interior(renderer,ctx,g,coach,memo,inside,options);
       renderer.end?.();
-      if(!menu && (q && rear || g.lastCar && packMirror))rearView(g,time,section,lighting);
+      if(!menu && options.mirrorMode && (q && rear || g.lastCar && packMirror || battleCam))rearView(g,time,section,lighting,environment);
     }
     const clear=()=>{sparks.clear();tracks.clear();pyro.clear();damage.clear();chase=null;};
     const effects=()=>({sparks:sparks.active.length,tracks:tracks.active.length,bursts:pyro.count()});
-    return {draw,effect,trail,preview,coach,clear,effects,low:!!renderer.low};
+    return {options,draw,effect,trail,preview,coach,clear,effects,low:!!renderer.low};
   }
   Ruin.view=view;
 })();

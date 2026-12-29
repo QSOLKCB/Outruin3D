@@ -46,7 +46,7 @@ layout = """()=>{
   };
   for(const [id,selector] of Object.entries(groups)){
     document.getElementById(id).click();frame();
-    check(id,selector+',#drive,#pauseGame,#touch button,#count,#notice');
+    check(id,selector+',#drive,#pauseGame,#lookBack,#touch button,#count,#notice');
     if(id==='relayStart'&&linkBar.style.transform!=='scaleX(0)')issues.push('relay meter');
     if(id==='driftStart'&&driftBar.style.transform!=='scaleX(0)')issues.push('drift meter');
     document.getElementById(id==='raidStart'?'pauseRaid':'pauseGame').click();

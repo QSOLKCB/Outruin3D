@@ -480,6 +480,9 @@
         gl.uniform1f(u.night,night);gl.uniform1f(u.time,time);
         if(u===sky) {
           gl.disable(gl.DEPTH_TEST);
+          // A section eviction can detach the previous mesh's attribute
+          // buffers. The sky triangle reads only position at location 0.
+          for(const i of attributes)if(i!==0)gl.disableVertexAttribArray(i);
           gl.bindBuffer(gl.ARRAY_BUFFER,background);
           gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
           gl.drawArrays(gl.TRIANGLES,0,3);

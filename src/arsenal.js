@@ -167,7 +167,7 @@
   }
   function arsenal(renderer) {
     const models=depot.weapons.map(build);
-    return function draw(r,aspect){
+    return function draw(r,aspect,flash=1,still=false){
       const m=models[r.slot],ads=r.ads,hip=1-ads;
       const impulse=r.recoil/.115,kick=impulse*r.weapon.kick;
       const change=r.swap/.24,phaseReload=1-r.reload/r.weapon.reload;
@@ -175,13 +175,13 @@
       const out=clamp((phaseReload-.13)*4)-clamp((phaseReload-.52)*4);
       const rack=Math.sin(Math.PI*clamp((phaseReload-.77)*5));
       const pump=r.slot===1?Math.sin(Math.PI*clamp(r.wait/r.weapon.delay))*.105:0;
-      const sway=hip*r.walk,phase=r.travel*3.48;
+      const sway=still?0:hip*r.walk,phase=r.travel*3.48;
       const gf=1.48*Math.min(1,.56+aspect*.46);
       const basis=axes((r.slot===2?-.152:-.191)*hip-.33*drop,.027*hip+.076*kick-.37*change,-.052*hip+.66*drop+.18*change);
       const hand=[hip*(r.slot===2?.171:.19)+sway*.017*Math.sin(phase),-.172-hip*(r.slot===3?.081:.055)+sway*.011*Math.sin(phase*2)+kick*.012-drop*.068-change*.29,.407-.049*kick-.04*ads+(r.slot===2?.039:0)];
       renderer.begin({eye:[0,0,0],basis:axes(),aspect,f:gf},3,r.t,true);
       const place=(x,y,z)=>point(hand,basis,x,y,z);
-      renderer.draw(m.shell,hand,basis,.133*impulse);
+      renderer.draw(m.shell,hand,basis,.133*impulse*flash);
       renderer.draw(m.slide,place(0,0,-.067*(impulse+rack)-pump),basis);
       renderer.draw(m.mag,place(-out*.081,-out*.36,0),compose(basis,axes(0,out*.45)));
       renderer.draw(m.arm,place(-out*.055,-out*.201,-pump-out*.16),basis);
@@ -190,8 +190,8 @@
         const t=1-impulse;
         renderer.draw(m.cycle,place(.1+.51*t,.038+.22*t-.27*t*t,.166-.18*t),compose(basis,axes(t*11,t*6)));
       }
-      if(impulse>.5){
-        const size=(impulse-.5)*(1.82-ads)*r.weapon.kick;
+      if(impulse>.5 && flash){
+        const size=flash*(impulse-.5)*(1.82-ads)*r.weapon.kick;
         renderer.draw(m.flash,place(0,0,m.length),basis.map(v=>Ruin.mul(v,size)));
       }
       renderer.end?.();
