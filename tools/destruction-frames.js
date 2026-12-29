@@ -60,7 +60,34 @@ window.depthProbes=()=>{
     }},0,()=>true,{p:r.p,boxes:[]});
   }
   for(const kind of ['wall','tyres'])cover(kind,Ruin.flagView.obstacle(kind,!!scene.low),.58,1.2,2);
-  for(let i=0;i<3;i++)cover('body'+i,Ruin.body(i,Ruin.garage[i].paint),.64,5.3,2);
+  for(let i=0;i<3;i++){
+    const body=Ruin.body(i,Ruin.garage[i].paint);
+    cover('body'+i,body,.64,5.3,2);
+    // Isolate the reflective windows. A roof or tailgate cannot mask a hole.
+    const glass=body.filter((_,k)=>body[k-k%10+9]===2);
+    cover('glass'+i,glass,[1.24,1.19,1.36][i],5.3,2);
+  }
+  // A bright strip just below a join reveals a hole. Move it above the same
+  // road as a positive control. Draw the chunks in both orders at this pose.
+  for(let route=0;route<3;route++)for(const index of [1,6]){
+    const r=Ruin.routes[route],z=index*96,x=Ruin.centre(r,z),y=Ruin.height(r,z);
+    const parts=[index-1,index].map(i=>Ruin.road(r,route,i,!!scene.low));
+    const band=Ruin.mesh();
+    band.box(0,0,0,8,.02,2,0x00ff00,3);
+    const data=band.finish();
+    function join(lift){
+      // Look down from below Neon Divide's overhead lighting at 576 m.
+      pass.begin({eye:[x,y+5,z],basis:Ruin.axes(0,-Math.PI/2),f:1.1,aspect:w/h},route,0);
+      for(const part of parts)pass.draw(part);
+      if(lift)pass.draw(data,[x,y+lift,z]);
+      return pixels();
+    }
+    const a=join(0);
+    const diff=p=>p.reduce((sum,v,i)=>sum+Number(i%4===1 && Math.abs(v-a[i])>12),0);
+    controls['join'+route+'-'+index]=[diff(join(-.6)),diff(join(.6))];
+    parts.reverse();
+    if(diff(join(0)))failures.push(['submission order',route,index]);
+  }
   const spill=Ruin.rearPool(true,true,false,0,pass.low);
   const panel=Ruin.mesh();
   panel.box(0,1,-3,8,4,1,0x201311);

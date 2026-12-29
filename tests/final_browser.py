@@ -32,6 +32,7 @@ with sync_playwright() as pw:
         page.goto((root / 'index.html').as_uri())
         run = page.evaluate
         run("next(); start.click(); next(); current().clock=8; next()")
+        assert run("best.textContent.includes('1:13.13')")
         assert run("scene.coach.paint(0)===0x00be96 && scene.coach.paint(1)===Ruin.garage[1].paint")
         assert run("cameraMode.value==='cockpit' && careerBest.textContent.startsWith('1 / 5')")
         if backend != 'fallback':
@@ -64,6 +65,20 @@ with sync_playwright() as pw:
             run('start.click(); next(); current().clock=8; next()')
         else:
             assert run("scene.low")
+        # Measure warm retry through the first synchronised gameplay draw.
+        restart = run("""()=>{
+            const samples=[];
+            for(let i=0;i<13;i++){
+                const old=current();
+                pauseGame.click();
+                const frame=sampleDraw(()=>{retry.click();advance(16)});
+                if(current()===old || current().clock!==-3 || !frame.draws)throw Error('Stale restart');
+                if(i)samples.push(frame.ms);
+            }
+            return samples.sort((a,b)=>a-b);
+        }""")
+        print(backend, 'retry ms median/max', round((restart[5]+restart[6])/2,2),
+              round(restart[-1],2), flush=True)
         # Hidden-tab time cannot reach the race, even across a resize.
         run("""window.before=current().clock;
             Object.defineProperty(document,'hidden',{value:true,configurable:true});

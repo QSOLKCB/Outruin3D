@@ -1,3 +1,4 @@
+import {routes} from './depot-driver.js';
 import {test,expect} from 'bun:test';
 import '../src/race.js';
 import '../src/raid.js';
@@ -158,14 +159,6 @@ test('going down or leaving loses all loot and preserves the grid',()=>{
 
 test('all three live depots can be cleared with movement, aiming, fire and use',()=>{
   // Scripted waypoint walk with perfect aim at the closest visible driver.
-  const routes=[
-    [[-2,5],[0,9],[3,9],[10,11],[10,19],[2.75,19],[2.75,27],[10,27.5],[2,27.5],[-10,28],[-10,35],
-      [-8,37.5],[0,37.5],[0,47]],
-    [[1.8,5],[.8,5],[.8,12],[11,13],[11,17],[8,21],[1,21],[1,26],[-5,26],[-5,29],
-      [-13,29],[-13,38],[-13,44],[-4,44],[-4,50],[0,53]],
-    [[-1,6],[0,9],[6,9],[6,11],[12,14],[12,18],[1.6,18],[1.6,27],[14,27],[1,27],[-5,27],[-15,28],
-      [-15,39],[-15,43],[-9,43],[-9,49],[3,49],[3,56],[0,59]]
-  ];
   for(let i=0;i<routes.length;i++){
     const g=create(i),r=depot.enter(g),p=r.p;
     for(const [x,z] of routes[i]) {

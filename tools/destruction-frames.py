@@ -9,21 +9,29 @@ import sys
 from playwright.sync_api import sync_playwright
 
 root, out = (Path(arg).resolve() for arg in sys.argv[1:3])
-assert sys.argv[3:] in ([], ['--baseline'])
+assert sys.argv[3:] in ([], ['--baseline'], ['--gpu'])
 out.mkdir(parents=True, exist_ok=True)
 tools = Path(__file__).parent
 with sync_playwright() as pw:
     poses = None
     for cpu in (False, True):
         name = 'cpu' if cpu else 'webgl'
-        browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'), args=[
-            '--disable-webgl' if cpu else '--enable-unsafe-swiftshader'])
+        args = ['--disable-webgl'] if cpu else ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']
+        if not cpu and '--gpu' in sys.argv:
+            args = ['--enable-gpu', '--use-angle=gl', '--use-gl=angle', '--disable-software-rasterizer']
+        browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'), args=args)
         page = browser.new_page(viewport={'width': 640, 'height': 360}, offline=True, reduced_motion='reduce')
         errors = []
         page.on('pageerror', lambda exc: errors.append(str(exc)))
         page.on('request', lambda r: errors.append(r.url) if not r.url.startswith(('file:', 'blob:')) else None)
         page.add_init_script((tools/'frames.js').read_text()+Path(__file__).with_suffix('.js').read_text())
         page.goto((root/'index.html').as_uri())
+        if not cpu:
+            renderer = page.evaluate("""()=>{const gl=world.getContext('webgl');
+                return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}""")
+            print(renderer, flush=True)
+            if '--gpu' in sys.argv:
+                assert 'SwiftShader' not in renderer and 'llvmpipe' not in renderer
         assert not errors, errors
         result = page.evaluate('crashFrames()')
         assert result['low'] == cpu
