@@ -257,6 +257,20 @@ Select **Cinder Pass** and the **Jackal GT**, then press **Start race**. The def
 
 Use a short steering tap to adjust your line. Hold for a lane change, then release or briefly steer back to settle the car. The chase camera looks further ahead with speed and lifts as the pack closes in.
 
+### The Driver’s Seat
+
+Press **C** or **Y** on a gamepad to cycle through **Chase → Far → Close → Bonnet → Cockpit**. Pick a view directly in **Controls → Driving & accessibility** or while paused. The car remembers the camera you last chose. Hold **V**, click and hold the right stick or hold **Rear** on touch to look back. Release to face forward.
+
+![Jackal GT cockpit looking down Cinder Pass with a rival ahead and traffic in the mirror](docs/seat/jackal-webgl.jpg)
+
+In the cockpit, the rev lights and gear follow the engine sound even when muted. The centre display gives your speed in km/h. In combat, check the selected special, rounds and cyan nitro bar below it. A check mark beside the gate direction means you’re lined up. The mirror appears in Pursuit, Last Car Running and the two onboard combat views. **Economy** leaves out small roadside details in the mirror. **Off** keeps the full look-back command available.
+
+**Driving & accessibility** also has reduced motion, shake and flash levels, instrument size, contrast and optional sound captions. The system reduced-motion preference takes priority. Turn down the flashes to soften impacts and muzzle effects. Bright headlights, projectiles and signals remain visible. Police and co-driver text stays available with the sound off.
+
+Hold **Z** while steering with the keyboard for smaller corrections. On a standard pad, try **Gentle** for finer control around the centre. Adjust the dead zone, gain and trigger threshold to suit your device. Return the sticks to centre and release held buttons after connecting during a drive.
+
+**Experimental wheel mapping** uses the first non-standard Gamepad device the browser exposes. Assign a steering axis and two separate pedal axes, choose the pedal rest direction, then centre the wheel and release both pedals. Keep a keyboard handy for other controls. Physical wheels and pedals still need testing.
+
 ![A seeker explodes ahead of the Jackal GT as it passes a Rampart on Cinder Pass](docs/cinder.webp)
 
 | Route | Sprint | What to watch |
@@ -415,7 +429,9 @@ Press **M** for master mute. Open **Controls** in the garage or pause with **P**
 | Select special | 1–4, R or mouse wheel | RB cycles |
 | Launch special | Tap E or right mouse | B |
 | Nitro | Shift | X |
-| Change chase camera | C | Y |
+| Cycle camera | C | Y |
+| Look back during a drive | Hold V | Hold R3 |
+| Half steering | Hold Z with a direction | Partial stick travel |
 | Pause / resume | Esc or P | Start |
 | Sound / fullscreen | M / F | On-screen controls |
 
@@ -462,6 +478,8 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 **The Racing Line** targets v2.0.0. The published offline release is still v1.0.0. [The Pursuit Refinery](docs/O3D-R008.md) compares 1,080 encounters with the original controls and an adaptive driver, including failed stops and unfinished recordings.
 
 [The Art of Destruction](docs/O3D-R009.md) compares 1,080 collision scenarios and 1,080 supply raids. See the paired WebGL and software frames, the steel cover checks and the cost of three simultaneous wrecks.
+
+[The Driver’s Seat](docs/O3D-R010.md) pairs cockpit frames for all three cars, measures the mirror pass and checks touch cancellation, controller changes and mouse capture.
 
 **The Second Run** opened the refinement programme. [Compare the Jackal GT on Mesa Slalom](docs/O3D-R001.md) or run `bun tools/second-run.js` for the three chassis. With a local server running as above, open [the optional racing-line inspector](tools/line.html). Select **Fixed input** to hold the driver's commands constant, then **Adaptive** to let it steer again. Select **Tightest pair** or a collision to zoom in.
 

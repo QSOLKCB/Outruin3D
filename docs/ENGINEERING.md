@@ -1,5 +1,11 @@
 # Outruin 3D · Engineering notes
 
+## The Driver’s Seat
+
+[R010](O3D-R010.md) compares camera poses, instrument layouts and mirror costs. The road renders first. [The cabin](../src/seat.js) uses the independent near pass, then the mirror draws inside its own rectangle. Looking back skips both forward passes. Keep the driver’s left on the left in both rear views. Engine controls update on fixed ticks even while muted. Drawing must leave the race, records and control history unchanged.
+
+[Calibration](../src/controls.js) maps local device snapshots to the existing bounded commands. Keep one-shot touch actions associated with their pointer until sampled. A cancellation discards that pointer’s pending action. Normal release followed by lost capture preserves a short tap. Run [the handoff checks](../tests/seat_browser.py) and [matched frames](../tools/seat-frames.py) on the extracted ZIP.
+
 ## The Art of Destruction
 
 [R009](O3D-R009.md) compares crossing, damage and combat outcomes on the merged control and the refinement branch. Run [the seeded harness](../tools/destruction.js) from the root of each trusted checkout. [The browser probes](../tools/destruction-frames.py) use the real world and weapon passes. They check both approaches to each bay, deliberately place a driver and live trace behind steel, and measure the exposed controls. Keep [the original depth tests](../tests/depth.test.js) alongside [the new regressions](../tests/destruction.test.js).
