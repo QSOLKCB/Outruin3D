@@ -577,5 +577,5 @@
     box(x,4.14,0,2*half+.52,.22,.44,0x62ffaa,3);
     return finish();
   }
-  Object.assign(Ruin,{road,horizon,gateMesh,verge});
+  Object.assign(Ruin,{road,horizon,gateMesh,verge,inlet});
 })();

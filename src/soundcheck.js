@@ -12,6 +12,7 @@ Ruin.soundcheck=function(audio){
   const modes={road:'Combat',pursuit:'Pursuit',trial:'Flag Run',courier:'Courier',relay:'Relay',
     rally:'Rally',drift:'Drift',lastCar:'Elimination',raid:'Raid'};
   choices('Tracker',Object.entries(songs).map(([key,s])=>[key,modes[key]+' · '+s.title]));
+  choices('Between the Revs',Ruin.garage.map((car,i)=>['runup'+i,car.name+' · drive']));
   const names={...Object.fromEntries(Ruin.depot.weapons.map(w=>[w.sound,w.name])),
     wail:'Patrol wail',yelp:'Close siren',rotor:'Helicopter',turbo:'Nitro',emp:'EMP',
     step0:'Left boot',step1:'Right boot',rack:'Bolt release',bolt:'Enemy blaster'};
@@ -26,16 +27,19 @@ Ruin.soundcheck=function(audio){
   ]);
   function reset(message=''){
     listen.setAttribute('aria-pressed','false');listen.textContent='Play';
-    status.textContent=message;
+    status.textContent=message||(select.value.startsWith('runup')?
+      '8 s · Accelerate, lift, brake, gravel. Motor JSON exports one layer for Demolab DML-R001 or newer.':'');
   }
   function change(){
     audio.silence();reset();
     const track=songs[select.value];
-    $('savePatch').textContent=track?'Base JSON':'Recipe JSON';
+    const drive=select.value.startsWith('runup');
+    $('savePatch').textContent=drive?'Motor JSON':track?'Base JSON':'Recipe JSON';
     $('saveDrive').hidden=!track;
   }
   function download(part){
-    const key=select.value,recipe=Ruin.bank.recipe(songs[key]?'music/'+key+'/'+part:key);
+    const key=select.value,recipe=key.startsWith('runup')?Ruin.revs.recipe(Number(key.at(-1))):
+      Ruin.bank.recipe(songs[key]?'music/'+key+'/'+part:key);
     const link=document.createElement('a');
     link.download=recipe.name+'.json';
     link.href=URL.createObjectURL(new Blob([JSON.stringify(recipe,null,2)],{type:'application/json'}));
@@ -49,7 +53,8 @@ Ruin.soundcheck=function(audio){
     if(listen.getAttribute('aria-pressed')==='true'){audio.silence();return;}
     listen.setAttribute('aria-pressed','true');listen.textContent='Stop';
     const track=songs[select.value];
-    status.textContent=track?track.bpm+' BPM · Drive joins after four seconds.':'';
+    status.textContent=track?track.bpm+' BPM · Drive joins after four seconds.':
+      select.value.startsWith('runup')?'Listen for three upshifts, lift-off and gravel. Motor JSON exports one layer.':'';
     audio.preview(select.value,reset);
   };
   change();

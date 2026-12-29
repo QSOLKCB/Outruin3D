@@ -8,7 +8,8 @@ from playwright.sync_api import sync_playwright
 url = sys.argv[1] if len(sys.argv) > 1 else (Path(__file__).resolve().parents[1] / 'index.html').as_uri()
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM'), args=['--disable-webgl'])
-    page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce',
+                            offline=url.startswith('file:'))
     errors, requests, workers = [], [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: errors.append(m.text) if 'Demolab audio unavailable' in m.text else None)
@@ -29,7 +30,7 @@ with sync_playwright() as p:
             const buf=node.buffer;
             if(buf.sampleRate!==48000||buf.numberOfChannels!==2||
               !buf.getChannelData(0).some(x=>Math.abs(x)>.01))throw Error('Missing PCM');
-            starts.push({time,offset,duration:buf.duration,loop:node.loop});
+            starts.push({time,offset,duration:buf.duration,loop:node.loop,rate:node.playbackRate.value});
             const entry=starts.at(-1);
             node.stop=t=>{entry.stopped=true;stop(t)};
             node.addEventListener('ended',()=>entry.ended=true);
@@ -42,6 +43,26 @@ with sync_playwright() as p:
     page.goto(url)
     page.evaluate('frame();world.style.display="none"')
     assert page.evaluate('!window.context && !starts.length')
+    # Feed an impulse only into the motor. Compare the exact first return
+    # positions in the dry and wet passes, independently of the simulation.
+    echoes = page.evaluate("""async ()=>{
+      async function render(wet){
+        const ctx=new OfflineAudioContext(2,12000,48000);
+        const pulse=ctx.createBuffer(2,48000,48000);
+        pulse.getChannelData(0)[4800]=.5;
+        const engine=Ruin.revs.voice(ctx,ctx.destination,new Map([['idle0',pulse]]),0);
+        const a=Ruin.revs.motor(Ruin.revs.create(),Ruin.create(0),false);
+        if(!wet)a.near=a.far=0;
+        engine.set(a,0);
+        const data=await ctx.startRendering();
+        if(data.getChannelData(1).some(x=>x!==0))throw Error('Crosstalk');
+        return data.getChannelData(0);
+      }
+      const dry=await render(false),wet=await render(true);
+      const next=(start)=>wet.findIndex((v,i)=>i>=start&&Math.abs(v-dry[i])>1e-6);
+      return [dry.findIndex(v=>Math.abs(v)>1e-6),next(0),next(7500)];
+    }""")
+    assert echoes == [4800, 4800+29*48, 4800+83*48], echoes
     page.keyboard.press('h')
 
     def exported(button):
@@ -64,12 +85,15 @@ with sync_playwright() as p:
             raise
 
     # A cancelled cold render must not leak into another preview or into the garage.
-    assert page.evaluate("audition.options.length===90")
+    assert page.evaluate("audition.options.length===95")
+    select('runup1')
+    page.evaluate('document.getElementById("listen").click()')
     select('courier')
     page.evaluate('document.getElementById("listen").click()')
     select('radio/left')
     wait("starts.some(s=>s.duration>1 && s.duration<2)")
     assert page.evaluate("context.state==='running'")
+    assert page.evaluate("starts.every(s=>s.duration!==8)")
     assert exported('savePatch')['cues'][0]['sound']['text'] == 'Keep left. Roadblock ahead.'
     assert page.evaluate("document.getElementById('audioPrefs').scrollWidth<=audioPrefs.clientWidth")
     select('pursuit')
@@ -79,10 +103,25 @@ with sync_playwright() as p:
         song = exported(button)
         assert song['name'] == 'music-pursuit-' + part
         assert song['cues'][0]['sound']['bpm'] == 124
+    for model in range(3):
+        select('runup' + str(model))
+        wait(f'starts.filter(s=>s.duration===8).length==={model+1}')
+        patch = exported('savePatch')
+        assert patch['name'] == 'runup-' + str(model)
+        motor = patch['cues'][0]['sound']
+        assert motor['duration_ms'] == 8000 and motor['drive']['mode'] == 'continuous'
+        assert all(p['frame'] % 400 == 0 for p in motor['drive']['points'])
+        assert page.evaluate("saveDrive.hidden && savePatch.textContent==='Motor JSON'")
+    select('spray')
+    assert exported('savePatch')['name'] == 'spray'
     page.keyboard.press('Escape')
     assert page.evaluate('starts.every(s=>s.ended||s.stopped)')
     page.evaluate("starts.length=0;document.getElementById('pursuitStart').click();frame(2)")
     wait("()=>{frame();return starts.some(s=>s.loop&&s.duration===1)}")
+    assert page.evaluate("""()=>{
+      const [idle,pull]=starts.filter(s=>s.loop&&s.duration===1);
+      return idle.time===pull.time && idle.rate===4*pull.rate && idle.offset===0 && pull.offset===0;
+    }""")
     wait("()=>{frame(2);return starts.some(s=>s.loop && s.duration>20)}")
     wait("()=>{frame();return starts.some(s=>!s.loop&&s.duration>1)}")
     page.keyboard.press('p')

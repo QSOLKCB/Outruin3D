@@ -22,6 +22,10 @@ with sync_playwright() as pw:
     """)
     page.goto(url)
     run = page.evaluate
+    run("""()=>{
+      const tick=Ruin.revs.tick;
+      Ruin.revs.tick=(a,g,gas)=>{window.pedal=gas;return tick(a,g,gas);};
+    }""")
     key = page.keyboard
     run('advance(16)')
     key.press('t')
@@ -50,13 +54,19 @@ with sync_playwright() as pw:
     key.up('w')
     run('pad.axes[0]=.13;advance(150)')
     assert run('current().cars[0].steer') == 0
-    run('pad.axes[0]=-.6;pad.buttons[7].pressed=true;advance(100)')
+    run('pad.axes[0]=-.6;pad.buttons[7].pressed=true;pad.buttons[7].value=.4;advance(100)')
     assert run('current().cars[0].steer') == -.6
+    assert run('window.pedal') == .4
+    key.down('w')
+    run('advance(50)')
+    assert run('window.pedal') == 1
+    key.up('w')
     key.press('p')
     key.press('p')
     v = run('current().cars[0].v')
     run('advance(16);advance(100)')
     assert run('current().cars[0].v') < v
+    assert run('window.pedal') == 0
     run('pad.connected=false;dispatchEvent(new Event("gamepaddisconnected"))')
     assert page.locator('#panel').is_visible()
     key.press('p')

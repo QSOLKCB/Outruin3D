@@ -2,6 +2,7 @@ import {test,expect} from 'bun:test';
 import '../src/race.js';
 import '../src/pursuit.js';
 import '../src/render.js';
+import '../src/road.js';
 import '../src/airwatch.js';
 import '../src/radio-lines.js';
 import '../src/radio.js';
@@ -9,6 +10,7 @@ import '../src/synth.js';
 import '../vendor/demolab.js';
 import '../src/score.js';
 import '../src/bank.js';
+import '../src/revs.js';
 import '../src/audio.js';
 import {pilot} from './patrol-driver.js';
 
