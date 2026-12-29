@@ -58,6 +58,16 @@ with TemporaryDirectory() as site, ThreadingHTTPServer(
     page.select_option('#course', '1')
     page.click('#miss')
     assert '−' in page.inner_text('#back') and 'Miss' in page.inner_text('#pairs')
+    page.select_option('#course', '0')
+    page.select_option('#handling', 'dynamic.v1')
+    assert page.input_value('#grip') == '100'
+    assert page.locator('#loads div').count() == 4
+    page.click('#pb')
+    assert 'No compatible' in page.inner_text('#status')
+    if len(sys.argv) > 1:
+        page.set_viewport_size({'width': 1280, 'height': 970})
+        page.evaluate('scrollTo(0,0)')
+        page.screenshot(path=Path(sys.argv[1]) / 'dynamic.png')
     for width in [390, 800, 1280]:
         page.set_viewport_size({'width': width, 'height': 810})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
