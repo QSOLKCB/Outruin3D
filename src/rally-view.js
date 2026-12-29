@@ -5,7 +5,7 @@
   const {random,axes,tangent,slope,mesh,mul,centre}=Ruin;
   const amber=0xffbb34,white=0xe6f6ff,red=0xff4728,black=0x0b1018,steel=0x475261;
   function road(r,route,start,low,parts){
-    const {quad,finish,pt,pole,strip,terrain,pine,mesa,cactus}=parts;
+    const {quad,finish,pt,pole,strip,terrain,pine,mesa,cactus,bank,detail}=parts;
     const roll=random(r.seed+start*23),snow=route===2;
     const ground=[0x864939,0x253e38,0xbad5e5][route];
     const asphalt=[0x52434a,0x303840,0x485870][route];
@@ -28,12 +28,7 @@
           pole(d*7.32,s,1.38,.254,.32,.22,d>0?red:white,19);
           pole(d*7.32,s,1.05,.25,.092,.21,white,19);
         }
-        const bank=(x,a)=>pt(d*x,a,terrain(d*x,a));
-        const widths=[10.6,13,19,28,46,85,190];
-        for(let j=1;j<widths.length;j++){
-          const a=widths[j-1],b=widths[j];
-          quad(bank(a,s),bank(a,end),bank(b,end),bank(b,s),ground,7);
-        }
+        bank(d,s,end,ground);
       }
     }
     for(const d of [-1,1]){
@@ -44,18 +39,28 @@
           cactus(d*(12+roll()*6),s+4,1+roll()*.48);
         }
       }else{
-        const trees=low?37:87;
-        for(let i=0;i<trees;i++){
-          const x=d*(13+roll()*38),s=start+roll()*96;
-          pine(x,s,7+roll()*13,low || Math.abs(x)>27);
+        for(let i=0;i<76;i++){
+          const x=d*(13+roll()*38),s=start+roll()*96,h=7+roll()*13;
+          // Sample every tree even when omitting alternate crowns so both
+          // banks and the boulders below keep the same random sequence.
+          if(!low || i%2===0)pine(x,s,h,low || Math.abs(x)>27);
         }
       }
       // Stagger boulders along the cut. Frostline has pale snow caps.
       for(let i=0;i<13;i++){
         const s=start+i*7+roll()*4,x=d*(10.8+roll()*7),size=.7+roll()*1.95;
-        const y=terrain(x,s);
-        pole(x,s,y+size*.21,size*1.4,size*.69,size,route?0x434959:0x894534,5);
-        if(snow)pole(x,s,y+size*.58,size*1.39,.21,size,0xd8f4ff,7);
+        const [X,Y]=pt(x,s,terrain(x,s)),tip=[X-.19*size,Y+.74*size,s];
+        const base=[],rim=[];
+        for(let j=0;j<5;j++){
+          const a=s+j*2*Math.PI/5,dx=Math.cos(a)*size,dz=Math.sin(a)*size;
+          base.push([X+dx*.9,Y-size*.32,s+dz*.71]);
+          rim.push([X+dx*.51,Y+size*(.42+.12*Math.sin(2*a)),s+dz*.38]);
+        }
+        for(let j=0;j<5;j++){
+          const k=(j+1)%5;
+          detail.quad(base[j],base[k],rim[k],rim[j],route?0x434959:0x894534,5);
+          detail.tri(rim[j],rim[k],tip,snow?0xd8f4ff:route?0x69636a:0xbc7247,5);
+        }
       }
     }
     function sign(n,s,large){

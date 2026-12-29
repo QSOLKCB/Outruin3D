@@ -43,6 +43,12 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 **Still open.** Compare pair 17 on a keyboard and a physical stick, then try a split shoulder and a handbrake catch. Check Tour and Redline difficulty and the final duel with people. Keep Dynamic optional pending that feedback. Independent wheel rotation, hydraulic ABS and suspension travel remain outside this model.
 
+### O3D-R004 · The Living Highway
+
+**Implemented on the refinement branch.** [Matched views and measurements](docs/O3D-R004.md) cover continuous terrain and mountain ridges, mixed forests, the Cinder Pass arch and settlement, Breaker Bay's inlets, bridges and fishing villages, and the changing districts of Neon Divide. Both cameras share the same sections. Small details drop out at distance while road markings and signs stay in the main mesh. Classic and Dynamic driving results reproduced R003. The offline ZIP grew by 4,743 bytes from R003.
+
+**Still open.** Check the visibility of signs and traffic with drivers, including in the mirror and through the first bridge. Small props can appear abruptly, districts repeat and nearby CPU sections cost more triangles in Pinefall and Frostline. Test pacing and memory on a native GPU and a phone. Physical controls and listening tests remain open. Browser evidence covers local project paths and offline files. No new deployment or release was made.
+
 ### Then · Improve night driving within the offline budget
 
 - [ ] Take matching frames before a fog bank in [Blackout Rally](tests/rally.test.js). Compare high and low beam at the same tick. Measure when the next chevron becomes readable and whether glare hides a hazard. Repeat with the co-driver muted.
@@ -56,11 +62,10 @@ Save the before-and-after drive, source revision, device and driver feedback wit
 
 ### Proposed missions after R001
 
-[R002](#o3d-r002--the-thinking-highway) and [R003](#o3d-r003--the-weight-of-speed) are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
+[R002](#o3d-r002--the-thinking-highway), [R003](#o3d-r003--the-weight-of-speed) and [R004](#o3d-r004--the-living-highway) are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
 
 | Mission | Proposed scope |
 | --- | --- |
-| O3D-R004 · The Living Highway | Mountains, forests, coastlines, settlements, bridges, continuous terrain, varied scenery and distance-based geometry. |
 | O3D-R005 · After Dark | Headlights, dynamic lights, reflections, night visibility, fog, atmosphere, contact shadows and illuminated environments. |
 | O3D-R006 · Between the Revs | Proven Demolab engine changes, continuous throttle, tyre noise, environmental acoustics and adaptive scores. |
 | O3D-R007 · The Garage | Body geometry, materials, paint, wheels, interiors, cosmetic customisation, previews and presentation. |

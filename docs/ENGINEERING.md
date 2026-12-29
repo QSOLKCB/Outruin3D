@@ -1,5 +1,11 @@
 # Outruin 3D · Engineering notes
 
+## The Living Highway
+
+See [O3D-R004](O3D-R004.md) for paired views, terrain interpolation, buffer counts, timings and reproduction commands. [The road builder](../src/road.js) samples both ends of each 96 m section in route coordinates. [Rally](../src/rally-view.js) shares the terrain sampler with a 4 m step in place of 6 m. Keep gameplay markers in the main mesh. Pass a separate `detail` builder for optional trim and supply the active courier stops to keep the delivery side clear of nearby buildings.
+
+[The view](../src/view.js) shares sections between the front camera and mirror. Each camera measures the distance from its own eye to the section along the route. Trim is drawn below 174 m on WebGL and 112 m on CPU. Eviction or a profile, stage or environment change releases both batches. [Bun checks](../tests/highway.test.js) exercise seams and placement. [The browser check](../tests/stream_browser.py) follows the actual draw and release calls through jumps, a return, a retry and a route change.
+
 ## The Weight of Speed
 
 The [O3D-R003 report](O3D-R003.md) covers tyre loads, brake and throttle limits, drift recovery, fixed and adaptive replays, fog contrast and costs. The garage sets `g.handling` to `dynamic.v1` for the optional profile. An absent field keeps Classic and the original tape format. Set the profile before the first step. [The driving grid](../tools/weight.js) runs both profiles through the same drivers.
@@ -27,8 +33,8 @@ This build draws on [GameTricks at 297dc59b725ed71bc5f12805278798793d66ae38](htt
 | 04 · Suspension rig | Target pitch comes from longitudinal acceleration and roll from lateral load. A damped spring on each angle moves the shell while the axles follow the grade. | Classic uses the springs for presentation. Dynamic also feeds the previous angles into the next load estimate. |
 | 05 · Reflection probes | Reflect the view direction about each body panel normal and sample the sky and horizon analytically. Fresnel weighting brightens grazing angles. | The environment approximation does not contain other cars or local scenery. |
 | 08 · Window interiors | Neon Divide shifts a second plane behind each pane by the viewing angle, with a different light per room. | A two-plane approximation of the lab's deeper rooms. The CPU path uses lit trim. |
-| 09 · Impostor forests | Breaker Bay uses three tiers of facets on near conifers and crossed silhouettes on the hillside. | Static silhouettes save triangles without an atlas. They can look thin at some angles. |
-| 13 and 15 · Lighting and soft shadows | Span and cable shadows are built once into bridge chunks. Several footprints feather the shadow edge. The 24 m lamp grid provides analytic reflection and light pools on wet asphalt. | Fixed sun and lamps. These approximations have no live shadow map or reflections of other racers. |
+| 09 · Impostor forests | Near conifers use three tiers of facets on WebGL. Distant conifers and the CPU path use crossed silhouettes. The trunks meet the sampled hillside. | Static silhouettes save triangles without an atlas. They can look thin at some angles. |
+| 13 and 15 · Lighting and soft shadows | Bands built into the bridge sections suggest shadows from the spans and cables. The 24 m lamp grid provides analytic reflection and light pools on wet asphalt. | Fixed sun and lamps. These approximations have no live shadow map or reflections of other racers. |
 | 16 and 20 · Grip and wheel loads | [The simulation](../src/race.js) apportions normal load across the four corners and limits each share of the combined acceleration request. The shoulder reduces the available grip. | Classic uses quasi-static transfer. Dynamic blends immediate and sprung transfer and samples each side of the car separately. |
 | 17 · Volumetric lighting | [Air One](../src/airwatch.js) uses nested transparent cones to suggest light scattering. The lamp and lit road share an aim point. | Geometry and an analytic falloff approximate the beam. There is no volumetric ray march or shadow map. |
 | 14 and 23 · Contact cues | A stack of translucent footprints anchors each car on the road. The same terrain function controls the footprint and the wheels. | This is a cheap contact approximation. It does not perform a screen-space ray march. |
