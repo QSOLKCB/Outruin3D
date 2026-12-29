@@ -48,6 +48,7 @@ window.driveSections=()=>{
     const state=JSON.stringify(game);
     passes=[];
     const cpu=paintTrial(game);
+    if(!cpu && world.getContext('webgl').getError())throw Error('WebGL error during road or mirror pass');
     if(JSON.stringify(game)!==state)throw Error('Simulation changed during draw');
     if(game===g)pictures.push(world.toDataURL());
     return {cpu,built,passes,batches:resident.size};
