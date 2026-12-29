@@ -75,6 +75,12 @@ with TemporaryDirectory() as site, ThreadingHTTPServer(
     for width in [390, 800, 1280]:
         page.set_viewport_size({'width': width, 'height': 810})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    # The final Classic command coasts to rest short of the line at 140%.
+    page.select_option('#course', '2')
+    page.select_option('#grip', '140')
+    assert 'Did not finish' in page.inner_text('#exp')
+    values = page.locator('#summary strong').all_text_contents()
+    assert values[:4] == ['DNF', '+12 s', '—', '11 / 22'], values
     assert page.evaluate('JSON.stringify(localStorage)') == saved
     assert not errors, errors
     browser.close()

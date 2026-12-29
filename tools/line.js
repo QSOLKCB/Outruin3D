@@ -123,7 +123,7 @@ function table(){
     const g=run.gates[i];
     return `<tr class="${g.pair===diff.worst?'active':''}"><td><button>${g.pair}</button></td><td>${g.s}</td>
       <td class="ref">${fmt(ref.gates[i].clearance)}</td><td><b>${fmt(g.clearance)}</b></td><td>${g.missed?'Miss':'Clear'}</td>
-      <td>${fmt(p.entry*3.6,1)} / ${fmt(p.exit*3.6,1)}</td><td>${signed(p.deltaRaw)}</td>
+      <td>${fmt(p.entry*3.6,1)} / ${p.exit==null?'—':fmt(p.exit*3.6,1)}</td><td>${signed(p.deltaRaw)}</td>
       <td>${signed(p.deltaAdjusted)}</td><td>${pb?signed(g.adjusted-pb.splits[i]):'—'}</td></tr>`;
   }).join('');
   $('pairs').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>pair(i+1));
@@ -136,11 +136,13 @@ function calculate(){
   const handling=$('handling').value||undefined;
   run=$('method').value==='fixed'?replay(tape,n,handling):record(r,m,n,undefined,handling);
   diff=compare(ref,run);
-  const s=run.summary,w=run.gates[diff.worst-1];
+  const s=run.summary,w=run.gates[diff.worst-1],finished=s.adjusted!==null;
+  const result=finished?fmt(s.adjusted)+' s':'Did not finish · '+fmt(s.distance,1)+' m';
   $('ref').textContent='━ Classic 100% · '+fmt(ref.summary.adjusted)+' s';
-  $('exp').textContent='━ '+$('handling').selectedOptions[0].text+' · '+$('method').selectedOptions[0].text+' '+n+'% · '+fmt(s.adjusted)+' s';
-  $('summary').innerHTML=[['Drive',fmt(s.raw)+' s'],['Penalty','+'+s.penalty+' s'],['Adjusted Δ',signed(s.adjusted-ref.summary.adjusted)+' s'],
-    ['Clear pairs',(s.pairs-s.misses)+' / '+s.pairs],['Worst · '+w.pair,fmt(w.clearance)+' m'],
+  $('exp').textContent='━ '+$('handling').selectedOptions[0].text+' · '+$('method').selectedOptions[0].text+' '+n+'% · '+result;
+  $('summary').innerHTML=[['Drive',finished?fmt(s.raw)+' s':'DNF'],['Penalty','+'+s.penalty+' s'],
+    ['Adjusted Δ',finished?signed(s.adjusted-ref.summary.adjusted)+' s':'—'],
+    ['Clear pairs',(s.pairs-s.misses)+' / '+ref.gates.length],['Worst · '+w.pair,fmt(w.clearance)+' m'],
     ['Strikes / rails',s.hits+' / '+s.rails],['Shoulder',fmt(s.shoulderTime)+' s'],['Tail',s.heldTicks+' ticks']]
     .map(([title,v])=>`<div>${title}<strong>${v}</strong></div>`).join('');
   $('diff').textContent='Motion tick '+(diff.firstTick??'—')+' · 1 mm tick '+(diff.firstMillimetre??'—')+' · changed pair '+(diff.firstFlag??'—');
