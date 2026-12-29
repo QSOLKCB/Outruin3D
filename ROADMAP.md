@@ -55,6 +55,12 @@ The fixed comparison flags any driving beyond the original tape. The adaptive pi
 
 **Still open.** Let drivers identify the next bend and rail marker before and inside the fog bank, with the co-driver up and muted. The tests count contrast pixels. They cannot establish recognition distance, glare comfort or a human driving improvement. Light pools approximate reflections and do not model blockers. Check frame pacing on phones, physical GPU memory, controllers and audio hardware. The browser checks cover local project paths and offline files. No release or live deployment was made.
 
+### O3D-R006 · Between the Revs
+
+**Implemented on the refinement branch.** [The comparison and listening guide](docs/O3D-R006.md) covers phase-aligned motor loops, continuous throttle and load, gear changes, tyre and surface noise, early reflections and the Drive layer in all nine scores. Soundcheck includes three eight-second drives and editable single-motor traces for Demolab DML-R001 or newer. The offline ZIP grew by 3,912 bytes over R005.
+
+**Still open.** Compare lift-off and gear changes by ear, especially with the Rampart on small speakers. Check reflections in mono, physical trigger response, phone pacing, output latency and radio intelligibility under load. Web Audio takes differed by up to one PCM16 count across browser processes. Live playback submits controls once per paint. The export approximates one engine layer. Keep the [listening checks](#next-playtests) open. Local project paths and offline checks do not qualify physical hardware or a live deployment.
+
 ### Then · Improve night driving within the offline budget
 
 - [x] Take matching frames before a fog bank in [Blackout Rally](tests/rally.test.js). Compare high and low beam at the same tick. Repeat with the co-driver muted.
@@ -69,11 +75,10 @@ Save the before-and-after drive, source revision, device and driver feedback wit
 
 ### Proposed missions after R001
 
-[R002](#o3d-r002--the-thinking-highway), [R003](#o3d-r003--the-weight-of-speed), [R004](#o3d-r004--the-living-highway) and [R005](#o3d-r005--after-dark) are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
+[R002](#o3d-r002--the-thinking-highway), [R003](#o3d-r003--the-weight-of-speed), [R004](#o3d-r004--the-living-highway), [R005](#o3d-r005--after-dark) and [R006](#o3d-r006--between-the-revs) are covered above. The remaining missions are future investigations in the existing game. Each needs separate evidence and a review decision.
 
 | Mission | Proposed scope |
 | --- | --- |
-| O3D-R006 · Between the Revs | Proven Demolab engine changes, continuous throttle, tyre noise, environmental acoustics and adaptive scores. |
 | O3D-R007 · The Garage | Body geometry, materials, paint, wheels, interiors, cosmetic customisation, previews and presentation. |
 | O3D-R008 · The Pursuit Refinery | Police and civilian decisions, rolling stops, radio, career progression and encounter fairness. |
 | O3D-R009 · The Art of Destruction | Collision feedback, cosmetic damage, sparks, debris, environmental reactions, combat presentation and deterministic damage states. |

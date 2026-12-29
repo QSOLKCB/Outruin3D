@@ -357,7 +357,11 @@ The first mouse click captures without firing. If capture is unavailable, drag t
 | Last Car Running | Closing Teeth | 174 | A cut approaches or you fall to last |
 | Supply raids | Cold Storage | 108 | You fire, take a hit or run low on health |
 
-The Jackal, Mako and Rampart have their own idle and power sounds. Listen for the change in revs as you shift up, the tyres breaking loose, and the rush of wind as you build speed. On foot, metal footsteps alternate with distance. Reloading has separate magazine and bolt sounds.
+**Between the Revs.** Choose **Jackal GT · drive** in Soundcheck and press **Play**. In eight seconds you'll hear three upshifts, lift-off, braking and a short run on gravel. Try the same sequence with the Mako and Rampart. **Motor JSON** exports a single engine layer with the changing revs and load for Demolab DML-R001 or newer. [Compare all three drives](docs/O3D-R006.md).
+
+On the road, listen for tyre scrub under braking, spray on wet streets and extra wind as you cross the Breaker Bay bridge. Engine reflections are shorter in Neon Divide and more distant in Cinder Pass. A standard gamepad's right trigger changes engine load with pressure once pressed. Acceleration still uses the same on/off command as before.
+
+On foot, metal footsteps alternate with distance. Reloading has separate magazine and bolt sounds.
 
 [Demolab](https://github.com/QSOLKCB/Demolab) synthesises the music, effects, radio calls, co-driver notes and cries locally. All 41 spoken lines share their scripts with the captions. The voices have a deliberately electronic arcade sound. Radio traffic briefly lowers the soundtrack, engine, siren and helicopter.
 
