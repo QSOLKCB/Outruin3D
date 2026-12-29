@@ -1,6 +1,6 @@
-# Outruin 3D v2.0.0 · The Racing Line
+# Outruin 3D v2.0.0 — THE RACING LINE
 
-**Candidate 1 · Unpublished**
+**[Play online](https://qsolkcb.github.io/Outruin3D/)** · **[Download the offline game](https://github.com/QSOLKCB/Outruin3D/releases/download/v2.0.0/Outruin3D-Offline-v2.0.0.zip)** · [Release page](https://github.com/QSOLKCB/Outruin3D/releases/tag/v2.0.0)
 
 [Getting started](GETTING_STARTED.md) · [Player guide](README.md) · [Qualification](docs/O3D-R012.md)
 
@@ -26,13 +26,15 @@ If WebGL is interrupted, the game pauses and switches to its CPU renderer. On re
 
 The [agent SDK](agent/README.md) and [optional Rust CLI](cli/README.md) let you run the same simulation headlessly, record decisions and compare a second strategy. The Rust frontend requires Bun. These tools are source-only.
 
-## Candidate package
+## Offline package
 
-The staged offline ZIP contains 54 files, 520,784 bytes compressed and 975,783 bytes extracted. Extract the whole archive and open `Outruin3D/index.html`. See the [manifest](release/ASSETS.json) and [checksums](release/SHA256SUMS). The [v1.0.0 release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0) remains the published download.
+The [game ZIP](README.md#release-downloads) contains 54 files, 520,784 bytes compressed and 975,783 bytes extracted. Extract the whole archive and open `Outruin3D/index.html`. The [inventory](https://github.com/QSOLKCB/Outruin3D/releases/download/v2.0.0/ASSETS.json) lists each file. Verify the ZIP and inventory together with [SHA256SUMS](https://github.com/QSOLKCB/Outruin3D/releases/download/v2.0.0/SHA256SUMS).
+
+Two builds of [`d30cb1d`](https://github.com/QSOLKCB/Outruin3D/commit/d30cb1dc4a9b6ec0a512050dd6e8f4542d062393) reproduced the [qualified ZIP](release/README.md). The [post-merge checks](https://github.com/QSOLKCB/Outruin3D/actions/runs/52505987560) passed. All 50 runtime resources on GitHub Pages matched the offline build.
 
 ## Known limitations
 
 - The tests cover Chromium, a local RTX 5060 Ti, SwiftShader and the CPU renderer. Browser, driver and operating system combinations vary. The CPU path uses simpler scenery and lighting.
 - Synthetic touch and controller checks cannot assess physical reach, steering feel, pedal polarity, comfort, glare or audibility. Wheel mapping remains experimental.
 - The frame measurements exclude display presentation and physical input delay. Software WebGL can be slow. Try a smaller viewport or lower mirror detail on a constrained device.
-- Real devices, other browser engines, the public Pages deployment and post-merge CI remain on the [release checklist](docs/HARDWARE.md).
+- Sustained mobile testing, physical inputs, listening tests and other browser engines remain on the [playtest checklist](docs/HARDWARE.md).

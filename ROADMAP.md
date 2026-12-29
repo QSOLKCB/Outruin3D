@@ -1,19 +1,28 @@
 # Outruin 3D roadmap
 
-[Play in a browser](https://qsolkcb.github.io/Outruin3D/) · [Player guide](README.md) · [Engineering notes](docs/ENGINEERING.md)
+[Play in a browser](https://qsolkcb.github.io/Outruin3D/) · [Release downloads](README.md#release-downloads) · [First drive](GETTING_STARTED.md) · [Engineering notes](docs/ENGINEERING.md)
 
-The garage offers six-car combat and elimination races, on-foot supply raids, five weaponless Pursuit cases, a 15-stage police career, three solo time trials, nine night deliveries, three convoy relays, three night rally stages and three drift courses. Each mode works offline.
+## v2.0.0 — THE RACING LINE
+
+**All twelve refinement missions have merged.** [PR #31](https://github.com/QSOLKCB/Outruin3D/pull/31) completed automated qualification at [`d30cb1d`](https://github.com/QSOLKCB/Outruin3D/commit/d30cb1dc4a9b6ec0a512050dd6e8f4542d062393). [Main CI passed](https://github.com/QSOLKCB/Outruin3D/actions/runs/52505987560). The [v2.0.0 package](https://github.com/QSOLKCB/Outruin3D/releases/tag/v2.0.0) contains the same 54 game files as the final candidate. The [v1.0.0 release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0) remains available.
+
+| Missions | What changed | Evidence |
+| --- | --- | --- |
+| R001–R003 | Recorded inputs, traffic decisions and optional Dynamic handling | [Second Run](docs/O3D-R001.md) · [Thinking Highway](docs/O3D-R002.md) · [Weight of Speed](docs/O3D-R003.md) |
+| R004–R006 | Continuous terrain, night visibility and engine response | [Living Highway](docs/O3D-R004.md) · [After Dark](docs/O3D-R005.md) · [Between the Revs](docs/O3D-R006.md) |
+| R007–R009 | Custom cars, police encounters, damage and depot cover | [Garage](docs/O3D-R007.md) · [Pursuit Refinery](docs/O3D-R008.md) · [Art of Destruction](docs/O3D-R009.md) |
+| R010–R012 | Cockpits, accessible controls, agent replays and recovery from WebGL loss | [Driver’s Seat](docs/O3D-R010.md) · [Agent Test Track](docs/O3D-R011.md) · [Final Qualification](docs/O3D-R012.md) |
+
+**Next up** — [physical playtests](#next-playtests). Start with steering corrections at Mesa Slalom, sign recognition in fog and the balance between the siren and dispatch. Record results on the [device checklist](docs/HARDWARE.md). The mission notes below retain the original comparisons and open questions.
 
 ## The refinement phase · The Racing Line
 
-**Release target · v2.0.0.** The [v1.0.0 release](https://github.com/QSOLKCB/Outruin3D/releases/tag/v1.0.0) remains available. R001 through R011 have merged. R012 prepares candidate 1 for review. No v2.0.0 release has been published.
-
-**First drive. Take the Jackal GT through Mesa Slalom twice.** If the second run feels easier, find out whether the handling improved, the steering inputs changed or the next flag simply became easier to see. The proposals below use the current routes, garage and driving modes.
+**Take the Jackal GT through Mesa Slalom twice.** If the second run feels easier, find out whether the handling improved, your steering inputs changed or the next flag simply became easier to see.
 
 ### First · Separate handling from driver adaptation
 
 1. Record the [Flag Run driver](tests/flag-driver.js) on the 18 pairs of Mesa Slalom. It aims at the next pair using the car's current position and speed. Save its actual 20 Hz commands and the 120 Hz simulation ticks where they took effect.
-2. Replay that fixed input on the original and proposed handling, changing one parameter such as lateral grip. Compare speed, lateral clearance at each pair, shoulder time, strikes and missed flags. Show driving time separately from the two-second penalties.
+2. Replay that fixed input on Classic and Dynamic, changing one parameter such as lateral grip. Compare speed, lateral clearance at each pair, shoulder time, strikes and missed flags. Show driving time separately from the two-second penalties.
 3. Repeat with the driver free to adjust. Report both runs. A shorter time with the adaptive driver can hide a missed gate on identical inputs. Keep the worst crossing and the approach to it.
 4. Repeat the most informative section with each chassis. Ask a driver to try the same corner on keyboard and analogue stick. Record unwanted steering corrections and whether returning to centre feels predictable.
 
@@ -107,9 +116,11 @@ Save the before-and-after drive, source revision, device and driver feedback wit
 
 ### O3D-R012 · The Final Qualification
 
-**Conditional go for review.** The [audit](docs/O3D-R012.md) covers the gameplay matrix, actual visibility controls, context recovery and two identical builds. The [candidate ZIP manifest](release/ASSETS.json) records 520,784 bytes, within the 512 KiB target.
+**Automated checks complete.** The [audit](docs/O3D-R012.md) records 242 passing Bun tests, two Rust tests, 1,188 long runs matching the control and 11,880 repeatable seeded recordings. It also covers 1,101 offline Chromium comparisons and 6,840 rendered views per backend. All 102 numbered depot faces read correctly on the RTX 5060 Ti, SwiftShader and CPU.
 
-**Before publication** review the [hardware and human checks](docs/HARDWARE.md), exercise the merged build and confirm the checksum against the [staged files](release/SHA256SUMS). A release requires a separate decision. Keep the original v1.0.0 release and assets intact.
+**Merged build.** Two builds of [`d30cb1d`](https://github.com/QSOLKCB/Outruin3D/commit/d30cb1dc4a9b6ec0a512050dd6e8f4542d062393) reproduced the [R012 ZIP hash](release/SHA256SUMS). The game occupies 520,784 bytes, 3,504 bytes under the 512 KiB target. Chromium launched the extracted game from disk, localhost and a project subpath. The live Pages launch also passed and all 50 runtime resources matched the build. [Package verification](release/README.md) explains the final filenames.
+
+**Still open.** The automated drivers lost races and missed stops. Use those replays to choose cases for human testing. Keep the small roadside reflector at 80 m in dense fog on the CPU renderer as a visibility check. The existing pixel probe could no longer distinguish it at that distance.
 
 ## Implemented · Release checks and driver guide
 
@@ -186,6 +197,9 @@ The arcade reference is the flag threading and obstacle avoidance in *Buggy Boy*
 
 ## Next playtests
 
-Check co-driver intelligibility on phone speakers, the engine balance on headphones and the siren under a radio interruption. Test the five cuts on a physical gamepad and in touch landscape. Compare how often new players survive the first line and whether they can read the gap while drafting. Check that a late boost can still change the outcome in the final duel.
+- [ ] **Handling and difficulty.** Repeat Mesa Slalom pairs 16–17 on a keyboard and physical stick. Count corrections and missed gates. Ask new drivers to try all five cuts in Last Car Running and check whether a late boost can change the final duel.
+- [ ] **Visibility and comfort.** Compare high and dipped beams in Ember Gorge with the co-driver up and muted. Record the first distance at which the driver identifies each sign. Check sightlines and camera motion from all three cockpits.
+- [ ] **Physical controls and audio.** Check pedal polarity, steering return and disconnects before judging the experimental wheel mapping. Listen for the co-driver on phone speakers, the engine on headphones and dispatch over the siren.
+- [ ] **Device coverage.** Play sustained sessions on a phone, tablet and integrated graphics. Measure heat, frame pacing and input delay. Repeat offline launch, recovery and depot cover checks in Firefox and Safari.
 
 Keep records separate by mode. Check each change on one route first, then repeat it on the other routes before adjusting shared handling.
