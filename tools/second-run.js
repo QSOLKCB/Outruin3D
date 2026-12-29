@@ -123,7 +123,7 @@ export function compare(a,b){
 if(import.meta.main){
   const args=Bun.argv.slice(2);
   if(args[0]==='replay'){
-    const data=await Bun.file(args[1]).json(),tape=data.tape??data;
+    const data=await Bun.file(args[1]).json(),tape=data.run?.tape??data.tape??data;
     console.log(JSON.stringify(replay(tape,args[2]===undefined?tape.percent:Number(args[2]))));
   }else if(args[0]==='export'){
     console.log(JSON.stringify(record(...args.slice(1).map(Number))));
